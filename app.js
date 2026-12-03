@@ -781,13 +781,49 @@ function ouvrirTest(at){
   rendreTest();
 }
 /* v6.0 : détail de la charge (barre, par côté, total) et réglage avec les vrais disques */
-function detailCharge(sup, charge){
-  /* v6.32 : une seule ligne — « 2 kg (barre) + 5 kg de chaque côté = 12 kg par haltère » */
+/* v6.37 : comment charger — dessin de la barre (disques de chaque côté, le plus lourd contre la barre),
+   consigne d'action en gros, ce qui change depuis la série d'avant, rappel des colliers. Disques gris, taille selon le poids. */
+function greedyCote(r){const l = [];r = +r.toFixed(2);for(const d of DISQUES){while(r >= d - 1e-9){l.push(d);r = +(r - d).toFixed(2)}}return r > 1e-9 ? null : l}
+function compoDisques(sup, charge, avant){
+  const s = SUPPORTS[sup], base = disquesCote(sup, charge);if(avant == null || !s || !s.disques)return base;
+  const A = disquesCote(sup, avant), delta = +((charge - avant) / 2).toFixed(2);
+  if(delta > 0){const aj = greedyCote(delta);if(aj){const l = A.concat(aj).sort((x, y) => y - x);if(l.length <= base.length + 2)return l}}
+  if(delta < 0){const n = A.length, cible = -delta;for(let m = 1; m < (1 << n); m++){let t = 0;for(let i = 0; i < n; i++)if(m >> i & 1)t += A[i];
+      if(Math.abs(t - cible) < 1e-9){const l = A.filter((_, i) => !(m >> i & 1));return l}}}
+  return base}
+function dessinBarre(sup, charge, avant){
+  const s = SUPPORTS[sup], d = compoDisques(sup, charge, avant), hal = s.unite === 'par haltère';
+  const H = {5:64, 2:50, 1:40, 0.5:32}, L = {5:14, 2:11, 1:10, 0.5:8}, W = 340, cy = 44, demi = hal ? 34 : 64;
+  let x1 = W / 2 - demi, x2 = W / 2 + demi, g = '';
+  const disque = (x, w, h, k) => `<rect x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" rx="3" fill="#6b7280" stroke="#374151"/><text x="${x + w / 2}" y="${cy - h / 2 - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#1c2128">${String(k).replace('.', ',')}</text>`;
+  const col = x => `<rect x="${x}" y="${cy - 9}" width="5" height="18" rx="1" fill="#111827"/>`;
+  let a = x1 - 6, b = x2 + 6;               // contre les butées de la barre, le plus lourd d'abord
+  for(const k of d){const w = L[k] || 9, h = H[k] || 30;g += disque(a - w, w, h, k) + disque(b, w, h, k);a -= w + 2;b += w + 2}
+  if(d.length)g += col(a - 5) + col(b);
+  const bout = 26;
+  return `<svg class="barre-svg" viewBox="0 0 ${W} 92" role="img" aria-label="Barre chargée : ${d.length ? d.map(x => String(x).replace('.', ',') + ' kg').join(' + ') + ' de chaque côté' : 'sans disque'}">
+    <rect x="${Math.max(4, a - bout)}" y="${cy - 3}" width="${Math.min(W - 8, b - a + 2 * bout)}" height="6" rx="3" fill="#9ca3af"/>
+    <rect x="${x1}" y="${cy - 4}" width="${x2 - x1}" height="8" rx="3" fill="#4b5563"/>
+    <rect x="${x1 - 6}" y="${cy - 8}" width="6" height="16" rx="1" fill="#374151"/><rect x="${x2}" y="${cy - 8}" width="6" height="16" rx="1" fill="#374151"/>
+    ${g}<text x="${W / 2}" y="${cy + 24}" text-anchor="middle" font-size="11" fill="#4b5563">${hal ? 'haltère' : 'barre'} ${fmtKg(s.vide)}</text></svg>`;
+}
+function diffDisques(sup, avant, apres){
+  const A = disquesCote(sup, avant), B = compoDisques(sup, apres, avant), enl = [...A], aj = [];
+  for(const k of B){const i = enl.indexOf(k);if(i >= 0)enl.splice(i, 1);else aj.push(k)}
+  const f = l => l.map(x => String(x).replace('.', ',') + ' kg').join(' + ');
+  if(!enl.length && !aj.length)return '';
+  return `<p class="ch-diff">${enl.length ? `➖ Enlève de chaque côté : <b>${f(enl)}</b>` : ''}${enl.length && aj.length ? '<br>' : ''}${aj.length ? `➕ Ajoute de chaque côté : <b>${f(aj)}</b>` : ''}</p>`;
+}
+function detailCharge(sup, charge, avant, sansDiff){
   const s = SUPPORTS[sup];if(!s)return '';
-  if(s.fixes)return `<p class="detail-ch"><span>Haltère fixe de <b>${fmtKg(charge)}</b></span></p>`;
+  if(s.fixes)return `<p class="detail-ch"><span>Prends <b>deux haltères de ${fmtKg(charge)}</b></span></p>`;
   if(!s.disques)return '';
-  const cote = +((charge - s.vide) / 2).toFixed(2), d = disquesCote(sup, charge), hal = s.unite === 'par haltère';
-  return `<p class="detail-ch"><span>${fmtKg(s.vide)} (${hal ? 'barre de l’haltère' : 'barre'})${cote > 0 ? ` + <b>${fmtKg(cote)}</b> de chaque côté${d.length > 1 ? ` (${d.map(x => String(x).replace('.', ',')).join(' + ')})` : ''}` : ' sans disque'} = <b>${fmtKg(charge)}</b>${hal ? ' par haltère' : ''}</span></p>`;
+  const d = compoDisques(sup, charge, avant), hal = s.unite === 'par haltère', cote = +((charge - s.vide) / 2).toFixed(2);
+  return `<div class="charger">${!sansDiff && avant != null && avant !== charge ? diffDisques(sup, avant, charge) : ''}
+   <p class="ch-action">${d.length ? `Sur <b>chaque</b> côté : ${d.map(x => `<b class="dq">${String(x).replace('.', ',')} kg</b>`).join(' + ')}` : `<b>${hal ? 'L’haltère' : 'La barre'} seule</b>, sans disque`}</p>
+   ${dessinBarre(sup, charge, avant)}
+   <p class="small muted ch-calc">${hal ? 'Haltère' : 'Barre'} ${fmtKg(s.vide)}${cote > 0 ? ` + ${fmtKg(cote)} + ${fmtKg(cote)}` : ''} = <b>${fmtKg(charge)}</b>${hal ? ' par haltère : prépare les deux haltères pareils' : ''}</p>
+   ${d.length ? `<p class="small ch-coll">🔒 Serre les colliers des deux côtés.</p>` : ''}</div>`;
 }
 function reglageCharge(sup){
   const s = SUPPORTS[sup];if(!s)return '';
@@ -812,7 +848,7 @@ function rendreTest(){
   garderTests();
   let h = ongletsTest() + `<div class="test-tete"><h3>Test 10 RM · ${titreFiche(T.at)}</h3><button type="button" class="lien small" data-act="annulerTest">✕ Quitter</button></div>${T.phase === 'recup' ? '' : `<p class="muted small">${esc(prenom(e.nom))} soulève, le partenaire compte et juge. Série ${T.series.length + (T.phase === 'serie' ? 1 : 0)} sur 5 au maximum.</p>`}${T.phase === 'serie' && !T.series.length && !T.cpt && e.rm[T.at] ? `<p class="small retour">Tu as déjà ta charge de référence ici : touche <b>✕ Quitter</b> pour choisir un autre atelier, ou refais le test.</p>` : ''}${T.phase === 'recup' ? '' : series}`;
   if(T.phase === 'serie'){
-    h += `<div class="charge-grande">${fmtKg(T.charge)}</div>${detailCharge(a.support, T.charge)}
+    h += `<div class="charge-grande">${fmtKg(T.charge)}</div>${detailCharge(a.support, T.charge, T.series.length ? T.series[T.series.length - 1].charge : undefined, true)}
      ${T.cpt === 0 ? reglageCharge(a.support) : ''}
      <div class="compteur">${T.cpt}<small>répétitions valides${T.norep ? ` · ${T.norep} No REP` : ''}</small></div>
      <div class="rangee"><button type="button" class="bt ok geant" data-act="tPlus">+ 1</button><button type="button" class="bt danger geant" data-act="tNo">No REP</button></div>
@@ -829,7 +865,7 @@ function rendreTest(){
       <div class="seg trois rec-choix">${R.map(([k, t, d]) => `<button type="button" class="rr${k}${T.reserve === k ? ' ici' : ''}" data-treserve="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></section>
      ${!T.reserve ? `<p class="small muted" style="text-align:center">Réponds d’abord à la question ① : l’appli te dira quoi faire ensuite.</p>`
       : T.reserve === '01' ? `<section class="rec-etape rec-fin"><h4><span class="rec-n">2</span>🎯 Tu as trouvé ton 10 RM : ${fmtKg(T.base)}</h4><p class="small">Arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button></section>`
-      : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${detailCharge(a.support, T.charge)}
+      : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${detailCharge(a.support, T.charge, T.base)}
          <details class="rec-disq"><summary>Changer la charge</summary>${reglageCharge(a.support)}</details>
          ${part ? `${boutonTour()}<p class="small muted" style="text-align:center;margin:4px 0 10px">Pendant que tu récupères, ${esc(part)} fait sa série. Ton chrono continue.</p>` : ''}
          <button type="button" id="tReprendre" class="bt pleine${!part || (T.recupFin || 0) <= Date.now() ? ' act' : ''}" data-act="tSuivante">${part ? 'Je reprends : ' : ''}série suivante à ${fmtKg(T.charge)}</button>
