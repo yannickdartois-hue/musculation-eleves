@@ -4,7 +4,7 @@
    Contenu (ateliers, mobiles, séances, calculs) : muscu-donnees.js, le même
    fichier que l'écran de cours cycle-musculation.
    Données : sur le téléphone seulement (localStorage). Envoi : fichier JSON
-   (Nuage) en fin de séance ; QR « Mots » sans aucun nom.
+   (Nuage) en fin de séance.
    ===================================================================== */
 'use strict';
 const CLE = 'mue-carnets', CLE_DERNIER = 'mue-dernier';
@@ -342,14 +342,12 @@ function sequences(n){
   if(n === 1){
     L.push({k:'circuit', t:'Je découvre les ateliers', obj:'Découvrir les 14 ateliers et leur placement, sans charge lourde.', faire:'Fais le circuit avec ton binôme : lis la fiche (image ou titre), fais l\'atelier, coche-le. Puis réponds à « Je me situe ».',
       valid:'le circuit et « Je me situe » remplis.', corps:() => carteCircuit() + carteSitue(), commence:() => Object.keys(sea(e, 'S1').circuit || {}).length > 0});
-    L.push({k:'fin', t:'Je fais le point', obj:'Partager tes mots avec la classe.', faire:'Montre le QR de fin de séance au professeur.', valid:'QR montré au professeur.', corps:() => carteQRMots()});
   }
   if(n === 2 || n === 3){
     L.push({k:'test', t:'Je détermine mes charges de référence (10 RM)', obj:'Trouver, pour chaque atelier, la charge que tu soulèves 10 fois proprement : elle sert à calculer toutes tes charges ensuite.',
       faire:`Lis le mode d'emploi, puis fais 4 à 5 tests aujourd'hui${n === 3 ? ' : seuls les ateliers qu\'il te reste sont proposés' : ''}. Ton partenaire compte et juge.`,
       valid:'tes tests du jour enregistrés. Un test non fait reste « à rattraper » plus tard.', corps:() => carteTest(), commence:() => Object.values(e.rm).some(r => r.S === S),
       bouton:() => ({txt:'✓ J\'ai fini mes tests du jour', ok:true})});
-    L.push({k:'fin', t:'Mots de la séance', obj:'Partager vos mots avec la classe.', faire:'Montrez le QR au professeur.', valid:'QR montré au professeur.', corps:() => carteQRMots()});
   }
   if(n >= SEANCE_MOBILE[0] && n <= SEANCE_MOBILE[1]){
     const mob = MOBILE_DU_JOUR[S], ids = listeDe(S);
@@ -804,8 +802,7 @@ function saisieDirecte(at){
    <label class="ch">Charge totale (kg, ${esc(SUPPORTS[a.support].unite)})</label><input type="number" inputmode="decimal" id="dCh"><label class="ch">Répétitions réussies</label><input type="number" inputmode="numeric" id="dRp" min="3" max="10" value="10">
    <p class="small" id="dRes"></p><div class="rangee"><button type="button" class="bt act" data-act="valDirect" data-at="${at}">Enregistrer</button><button type="button" class="bt" data-act="fermerFen">Annuler</button></div>`);
 }
-/* ---------- QR « Mots » (aucun nom) ; défi par équipes retiré en v6.19 ---------- */
-function carteQRMots(){return `<section class="carte info"><h3>Fin de séance : mots</h3><p class="small">Montre ce QR au professeur : il ajoute vos mots au nuage de la classe. Aucun nom n'est transmis.</p><button type="button" class="bt act" data-act="qrMots">Afficher le QR</button></section>`}
+/* ---------- défi par équipes (v6.23) et nuage de mots (v6.24) retirés ---------- */
 function motsSeance(S){
   const debut = [], fin = [];
   B.e.forEach(e => {const s = e.seances[S] || {}, ech = s.ech || {};if(ech.debut && ech.debut.mot)debut.push(ech.debut.mot);if(ech.fin && ech.fin.mot)fin.push(ech.fin.mot);
@@ -857,11 +854,6 @@ function dessinerQRSeance(){
    <div class="qr">${svgQR(q.L[q.i])}</div>
    ${n > 1 ? `<div class="rangee" style="justify-content:center"><button type="button" class="bt" data-act="qrPrec"${q.i ? '' : ' disabled'}>◀ Précédent</button><button type="button" class="bt act" data-act="qrSuiv"${q.i < n - 1 ? '' : ' disabled'}>Suivant ▶</button></div>` : ''}
    <button type="button" class="bt pleine" data-act="fermerFen" style="margin-top:8px">Fermer</button>`);
-}
-async function afficherQRMots(){
-  const m = motsSeance(SEANCE), o = {a:'MUS', t:'mots', b:B.id.slice(0, 8), s:SEANCE, debut:m.debut, fin:m.fin};
-  const txt = await chaineQR(o);
-  fenetre(`<h3>Mots · ${SEANCE}</h3><div class="qr">${svgQR(txt)}</div><p class="small">${m.debut.length + m.fin.length} mot(s)</p><button type="button" class="bt pleine" data-act="fermerFen">Fermer</button>`);
 }
 /* ---------- Mobile du jour et exercices ---------- */
 function carteMobile(mob){return mob ? `<div class="mob-bandeau"><img src="${MOB_IMG[mob]}" alt=""><span>${SEANCE_MOBILE[0] <= +SEANCE.slice(1) && +SEANCE.slice(1) <= SEANCE_MOBILE[1] ? 'Aujourd\'hui, je découvre le mobile' : 'Mon mobile'} ${esc(MOBILES[mob].nom)} · ${esc(MOBILES[mob].theme)}</span></div><details class="carte"><summary>📋 Le mobile ${esc(MOBILES[mob].nom)} : paramètres et sensation attendue</summary>${mobileHTML(mob)}</details>` : ''}
@@ -1139,7 +1131,7 @@ function vueEnvoyer(){
    <section class="carte"><h3>📤 Secours : fichier pour le Nuage</h3><p>En fin de séance : télécharge le fichier du carnet, puis dépose-le dans le dossier Nuage donné par le professeur.</p>
     <button type="button" class="bt act pleine" data-act="exporter">Télécharger le carnet</button>${CLASSES[B.classe] && CLASSES[B.classe].u ? `<a class="bt pleine" style="margin-top:8px" href="${esc(CLASSES[B.classe].u)}" target="_blank" rel="noopener">☁️ Ouvrir le dépôt Nuage de la classe</a>` : ''}${navigator.share ? `<button type="button" class="bt pleine" style="margin-top:8px" data-act="partager">Partager le fichier</button>` : ''}
     <p class="small muted">${der ? 'Dernier envoi : ' + esc(der) : 'Pas encore envoyé.'}</p></section>
-   <section class="carte"><h3>Mots</h3><p class="small">S1, S2 et S3 : le QR pour le nuage de mots de la classe.</p><div class="rangee">${['S1', 'S2', 'S3'].map(S => `<button type="button" class="bt mini" data-qr-s="${S}">QR ${S}</button>`).join('')}</div></section>
+
    <section class="carte"><h3>Ce téléphone</h3><p class="small">Les noms restent sur ce téléphone, dans le QR lu par la tablette du professeur et dans le fichier envoyé au professeur. Rien n'est envoyé ailleurs.</p><div class="rangee"><button type="button" class="bt mini" data-act="fermerCarnet">Fermer le carnet</button><button type="button" class="bt mini danger" data-act="supprimer">Supprimer ce carnet</button></div></section>`;
 }
 function fichierCarnet(){
@@ -1306,7 +1298,6 @@ document.addEventListener('click', async ev => {
   if(d.pas != null){const pr = EL().projet, x = pr.exos[+d.pas], k = d.k, [lo, hi] = bornes(pr.mob, k), step = k === 'pct' ? 5 : k === 'reps' ? 1 : 1;
     x[k] = Math.max(lo, Math.min(hi, x[k] + step * +d.d));sauver();rendre();return}
   if(d.pniv != null){EL().projet.exos[+d.pniv].niv = +d.k;sauver();rendre();return}
-  if(d.qrS){SEANCE = d.qrS;afficherQRMots();return}
   if(d.qrseance){afficherQRSeance(d.qrseance);return}
   switch(d.act){
     case 'creer': creer();break;
@@ -1336,7 +1327,6 @@ document.addEventListener('click', async ev => {
     case 'codeOubli': codeOubli(d.id);break;
     case 'carnetCode': ouvrir(d.id);break;
     case 'pouls': if(window.EPSPouls)EPSPouls.ouvrir({titre:'Pouls en fin d\'échauffement', onFC:v => {const s = sea(EL(), SEANCE);s.ech = s.ech || {};s.ech.pouls = v;sauver();rendre()}});else{const v = parseInt(prompt('Pulsations par minute :'), 10);if(v){const s = sea(EL(), SEANCE);s.ech = s.ech || {};s.ech.pouls = v;sauver();rendre()}}break;
-    case 'qrMots': afficherQRMots();break;
     case 'changerListe': changerListe();break;
     case 'valListe': {const l = [...new Set([...document.querySelectorAll('[data-liste]')].map(s => s.value).filter(Boolean))];if(l.length < 3)return toast('3 exercices différents au minimum.');B.listes[SEANCE] = l;sauver();fermerFen();rendre();break}
     case 'valModif': {const a = atelier(d.at), s = sea(EL(), SEANCE), p = prevuDe(EL(), SEANCE, d.at) || {};s.exos = s.exos || {};const ex = s.exos[d.at] = s.exos[d.at] || {};
