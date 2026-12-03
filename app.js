@@ -4,7 +4,7 @@
    Contenu (ateliers, mobiles, séances, calculs) : muscu-donnees.js, le même
    fichier que l'écran de cours cycle-musculation.
    Données : sur le téléphone seulement (localStorage). Envoi : fichier JSON
-   (Nuage) en fin de séance ; QR « Mots et défi » sans aucun nom.
+   (Nuage) en fin de séance ; QR « Mots » sans aucun nom.
    ===================================================================== */
 'use strict';
 const CLE = 'mue-carnets', CLE_DERNIER = 'mue-dernier';
@@ -349,7 +349,7 @@ function sequences(n){
       faire:`Lis le mode d'emploi, puis fais 4 à 5 tests aujourd'hui${n === 3 ? ' : seuls les ateliers qu\'il te reste sont proposés' : ''}. Ton partenaire compte et juge.`,
       valid:'tes tests du jour enregistrés. Un test non fait reste « à rattraper » plus tard.', corps:() => carteTest(), commence:() => Object.values(e.rm).some(r => r.S === S),
       bouton:() => ({txt:'✓ J\'ai fini mes tests du jour', ok:true})});
-    L.push({k:'fin', t:'Défi par équipes et mots de la séance', obj:'Additionner vos kilos pour votre équipe et partager vos mots.', faire:'Choisissez votre équipe, puis montrez le QR au professeur.', valid:'QR montré au professeur.', corps:() => carteDefi() + carteQRMots()});
+    L.push({k:'fin', t:'Mots de la séance', obj:'Partager vos mots avec la classe.', faire:'Montrez le QR au professeur.', valid:'QR montré au professeur.', corps:() => carteQRMots()});
   }
   if(n >= SEANCE_MOBILE[0] && n <= SEANCE_MOBILE[1]){
     const mob = MOBILE_DU_JOUR[S], ids = listeDe(S);
@@ -804,23 +804,8 @@ function saisieDirecte(at){
    <label class="ch">Charge totale (kg, ${esc(SUPPORTS[a.support].unite)})</label><input type="number" inputmode="decimal" id="dCh"><label class="ch">Répétitions réussies</label><input type="number" inputmode="numeric" id="dRp" min="3" max="10" value="10">
    <p class="small" id="dRes"></p><div class="rangee"><button type="button" class="bt act" data-act="valDirect" data-at="${at}">Enregistrer</button><button type="button" class="bt" data-act="fermerFen">Annuler</button></div>`);
 }
-/* ---------- Défi ---------- */
-function defiBinome(){
-  let kg = 0, q = 0;
-  B.e.forEach(e => ATELIERS_TEST.forEach(id => {const t = e.tests[id];if(!t || !t.series)return;
-    const dix = t.series.filter(s => s.valides >= 10).map(s => s.charge);if(dix.length)kg += Math.max(...dix);
-    t.series.forEach(s => {if(!s.norep)q++;q -= s.norep});
-    if(t.series.length >= 2 && t.series.every((s, i) => !i || s.charge > t.series[i - 1].charge))q += 2}));
-  return {kg:Math.round(kg * 10) / 10, q};
-}
-function carteDefi(){
-  const d = defiBinome();
-  return `<section class="carte"><h3>🏆 Défi par équipes (S2 et S3)</h3><p class="small"><b>À quoi ça sert ?</b> Le professeur partage la classe en 4 équipes. Les kilos de vos tests 10 RM s'ajoutent à ceux de votre équipe, et l'écran du professeur affiche le classement de la classe. Ça ne change <b>rien</b> à vos charges ni à vos séances.</p>
-   <p class="small"><b>Touchez la lettre de l'équipe annoncée par le professeur</b>, puis montrez le QR de fin de séance :</p><div class="chips">${['A','B','C','D'].map(x => `<button type="button" class="${B.equipe === x ? 'ici' : ''}" data-equipe="${x}">Équipe ${x}</button>`).join('')}</div>
-   <p>Votre binôme rapporte <b>${fmtKg(d.kg)}</b> et <b>${d.q}</b> points de qualité.</p><p class="small muted">Kilos : la meilleure charge à 10 répétitions de chacun, sur tous les ateliers testés en S2 et S3. Qualité : + 1 par série sans No REP, + 2 par montée progressive, − 1 par No REP.</p></section>`;
-}
-/* ---------- QR « Mots et défi » (aucun nom) ---------- */
-function carteQRMots(){return `<section class="carte info"><h3>Fin de séance : mots${SEANCE === 'S2' || SEANCE === 'S3' ? ' et défi' : ''}</h3><p class="small">Montre ce QR au professeur : il ajoute vos mots au nuage de la classe${SEANCE === 'S2' || SEANCE === 'S3' ? ' et vos points au défi' : ''}. Aucun nom n'est transmis.</p><button type="button" class="bt act" data-act="qrMots">Afficher le QR</button></section>`}
+/* ---------- QR « Mots » (aucun nom) ; défi par équipes retiré en v6.19 ---------- */
+function carteQRMots(){return `<section class="carte info"><h3>Fin de séance : mots</h3><p class="small">Montre ce QR au professeur : il ajoute vos mots au nuage de la classe. Aucun nom n'est transmis.</p><button type="button" class="bt act" data-act="qrMots">Afficher le QR</button></section>`}
 function motsSeance(S){
   const debut = [], fin = [];
   B.e.forEach(e => {const s = e.seances[S] || {}, ech = s.ech || {};if(ech.debut && ech.debut.mot)debut.push(ech.debut.mot);if(ech.fin && ech.fin.mot)fin.push(ech.fin.mot);
@@ -875,9 +860,8 @@ function dessinerQRSeance(){
 }
 async function afficherQRMots(){
   const m = motsSeance(SEANCE), o = {a:'MUS', t:'mots', b:B.id.slice(0, 8), s:SEANCE, debut:m.debut, fin:m.fin};
-  if((SEANCE === 'S2' || SEANCE === 'S3') && B.equipe){const d = defiBinome();o.defi = {e:B.equipe, kg:d.kg, q:d.q}}
   const txt = await chaineQR(o);
-  fenetre(`<h3>Mots${o.defi ? ' et défi' : ''} · ${SEANCE}</h3><div class="qr">${svgQR(txt)}</div><p class="small">${m.debut.length + m.fin.length} mot(s)${o.defi ? ` · équipe ${o.defi.e} : ${fmtKg(o.defi.kg)}, ${o.defi.q} pts de qualité` : SEANCE === 'S2' ? ' · ⚠️ choisis ton équipe pour le défi' : ''}</p><button type="button" class="bt pleine" data-act="fermerFen">Fermer</button>`);
+  fenetre(`<h3>Mots · ${SEANCE}</h3><div class="qr">${svgQR(txt)}</div><p class="small">${m.debut.length + m.fin.length} mot(s)</p><button type="button" class="bt pleine" data-act="fermerFen">Fermer</button>`);
 }
 /* ---------- Mobile du jour et exercices ---------- */
 function carteMobile(mob){return mob ? `<div class="mob-bandeau"><img src="${MOB_IMG[mob]}" alt=""><span>${SEANCE_MOBILE[0] <= +SEANCE.slice(1) && +SEANCE.slice(1) <= SEANCE_MOBILE[1] ? 'Aujourd\'hui, je découvre le mobile' : 'Mon mobile'} ${esc(MOBILES[mob].nom)} · ${esc(MOBILES[mob].theme)}</span></div><details class="carte"><summary>📋 Le mobile ${esc(MOBILES[mob].nom)} : paramètres et sensation attendue</summary>${mobileHTML(mob)}</details>` : ''}
@@ -1155,7 +1139,7 @@ function vueEnvoyer(){
    <section class="carte"><h3>📤 Secours : fichier pour le Nuage</h3><p>En fin de séance : télécharge le fichier du carnet, puis dépose-le dans le dossier Nuage donné par le professeur.</p>
     <button type="button" class="bt act pleine" data-act="exporter">Télécharger le carnet</button>${CLASSES[B.classe] && CLASSES[B.classe].u ? `<a class="bt pleine" style="margin-top:8px" href="${esc(CLASSES[B.classe].u)}" target="_blank" rel="noopener">☁️ Ouvrir le dépôt Nuage de la classe</a>` : ''}${navigator.share ? `<button type="button" class="bt pleine" style="margin-top:8px" data-act="partager">Partager le fichier</button>` : ''}
     <p class="small muted">${der ? 'Dernier envoi : ' + esc(der) : 'Pas encore envoyé.'}</p></section>
-   <section class="carte"><h3>Mots et défi</h3><p class="small">S1, S2 et S3 : le QR pour le nuage de mots de la classe et le défi.</p><div class="rangee">${['S1', 'S2', 'S3'].map(S => `<button type="button" class="bt mini" data-qr-s="${S}">QR ${S}</button>`).join('')}</div></section>
+   <section class="carte"><h3>Mots</h3><p class="small">S1, S2 et S3 : le QR pour le nuage de mots de la classe.</p><div class="rangee">${['S1', 'S2', 'S3'].map(S => `<button type="button" class="bt mini" data-qr-s="${S}">QR ${S}</button>`).join('')}</div></section>
    <section class="carte"><h3>Ce téléphone</h3><p class="small">Les noms restent sur ce téléphone, dans le QR lu par la tablette du professeur et dans le fichier envoyé au professeur. Rien n'est envoyé ailleurs.</p><div class="rangee"><button type="button" class="bt mini" data-act="fermerCarnet">Fermer le carnet</button><button type="button" class="bt mini danger" data-act="supprimer">Supprimer ce carnet</button></div></section>`;
 }
 function fichierCarnet(){

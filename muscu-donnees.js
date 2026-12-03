@@ -314,12 +314,12 @@ const SEANCES = [
     ["3 min : questionnaire « Je me situe » ; l'appli suggère un mobile.","2 min : rangement complet.","1 min : envoi du carnet, puis bilan : quel mot as-tu choisi en fin d'échauffement ?"],
     "Rangement complet avant de partir.","Questionnaire rempli, carnet envoyé.",null,null,null)
   ]},
- {id:"S2", titre:"Test 10 RM (1), défi par équipes", obj:"Trouver sa charge maximale sur 4 à 5 ateliers par une montée progressive ; tenir les rôles de juge et de coach ; construire l'échelle de ressentis de la classe.",
+ {id:"S2", titre:"Test 10 RM (1)", obj:"Trouver sa charge maximale sur 4 à 5 ateliers par une montée progressive ; tenir les rôles de juge et de coach ; construire l'échelle de ressentis de la classe.",
   install:"Les 14 ateliers sont installés. Chaque élève choisit 4 à 5 ateliers à tester aujourd'hui, en couvrant des groupes musculaires différents (au moins un du bas du corps sur les deux séances). Rappel : jamais d'effort à 100 %.",
   bilan:"Entre ta première série et ta dernière, qu'est-ce qui a changé dans tes muscles ? Quel mot l'a dit ?",
   prepare:["4 à 5 charges max par élève (calculées par l'appli).","L'échelle de ressentis commune à la classe.","La 2e séance de test."],
-  pronote:{bilan:"Premier test 10 RM : montée progressive sur 4 à 5 ateliers, rôles de juge et de coach ; construction de l'échelle de ressentis de la classe et défi par équipes.", contenu:"Contenu : Échauffement en 3 parties avec prise de pouls, puis 1 série de 10 à vide sur chaque atelier à tester. Règles du test 10 RM et du « No REP » : départ léger, 10 répétitions valides = on monte (+ 2 kg haltère, + 4 kg barre), 2 min de récupération, 5 séries d'essai au maximum. Tests sur 4 à 5 ateliers en 2 blocs, en alternant juge (il compte sur le téléphone) et coach (il pare et conseille). Nuage de mots et échelle de ressentis commune à la classe, résultat du défi par équipes, rangement et envoi du carnet.", retenir:"À retenir / Préparation : Bilan : Entre ta première série et ta dernière, qu'est-ce qui a changé dans tes muscles ? Quel mot l'a dit ? Chacun repart avec 4 à 5 charges max. Prochaine séance : 2e séance de test (S3)."},   /* chantier 14 : résumé pour le cahier de textes (Pronote), rédigé à partir de cette séance */
-  tl:[["Accueil, équipes, installation",8,"inst"],["Échauffement + mots",12,"ech"],["Règles du test et No REP",5,"ex"],["Tests : 1er bloc",22,"ex"],["Tests : 2e bloc",22,"ex"],["Nuage, échelle commune, défi, rangement",9,"bil"]],
+  pronote:{bilan:"Premier test 10 RM : montée progressive sur 4 à 5 ateliers, rôles de juge et de coach ; construction de l'échelle de ressentis de la classe.", contenu:"Contenu : Échauffement en 3 parties avec prise de pouls, puis 1 série de 10 à vide sur chaque atelier à tester. Règles du test 10 RM et du « No REP » : départ léger, 10 répétitions valides = on monte (+ 2 kg haltère, + 4 kg barre), 2 min de récupération, 5 séries d'essai au maximum. Tests sur 4 à 5 ateliers en 2 blocs, en alternant juge (il compte sur le téléphone) et coach (il pare et conseille). Nuage de mots et échelle de ressentis commune à la classe, rangement et envoi du carnet.", retenir:"À retenir / Préparation : Bilan : Entre ta première série et ta dernière, qu'est-ce qui a changé dans tes muscles ? Quel mot l'a dit ? Chacun repart avec 4 à 5 charges max. Prochaine séance : 2e séance de test (S3)."},   /* chantier 14 : résumé pour le cahier de textes (Pronote), rédigé à partir de cette séance */
+  tl:[["Accueil, installation",8,"inst"],["Échauffement + mots",12,"ech"],["Règles du test et No REP",5,"ex"],["Tests : 1er bloc",22,"ex"],["Tests : 2e bloc",22,"ex"],["Nuage, échelle commune, rangement",9,"bil"]],
   fiches:[
    fiche("Échauffement + mots","Échauffement",12,ECH_BASE,"Chacun pour soi.",
     ["Échauffement en 3 parties, prise de pouls à la fin de P1.","P3 : 1 série de 10 à vide sur chaque atelier que tu vas tester."],
@@ -333,16 +333,16 @@ const SEANCES = [
    fiche("Tests : 2e bloc","Test 10 RM",22,"2 ateliers de plus par élève, dans d'autres groupes musculaires.","Même fonctionnement.",
     ["Même méthode.","Viser au moins un atelier du bas du corps sur les deux séances de test."],
     "Montée progressive.","4 à 5 charges max en fin de séance.","Partir plus léger.",null,"ateliers:oiseau,curlb,extri,squath,fentes,sdtj,hip"),
-   fiche("Nuage, échelle commune, défi, rangement","Fin de séance",9,"Rangement d'abord. Chaque binôme montre son QR « mots et défi » au professeur.","Un élève du binôme montre le QR.",
-    ["3 min : rangement.","2 min : nuage de mots (1re série / dernière série) ; on range les mots de léger à maximal : c'est l'échelle de la classe.","2 min : résultat du défi par équipes (kilos + points de qualité).","Envoi du carnet."],
-    "Rangement complet.","Échelle commune affichée, défi proclamé.",null,null,"echelle")
+   fiche("Nuage, échelle commune, rangement","Fin de séance",9,"Rangement d'abord. Chaque binôme montre son QR « mots » au professeur.","Un élève du binôme montre le QR.",
+    ["3 min : rangement.","2 min : nuage de mots (1re série / dernière série) ; on range les mots de léger à maximal : c'est l'échelle de la classe.","Envoi du carnet."],
+    "Rangement complet.","Échelle commune affichée.",null,null,"echelle")
   ]},
  {id:"S3", titre:"Test 10 RM (2), compléter ses charges max", obj:"Trouver 4 à 5 charges max de plus, sur d'autres groupes musculaires : 8 à 10 au total en fin de séance.",
   install:"Les 14 ateliers sont installés. Chaque élève choisit 4 à 5 ateliers à tester aujourd'hui, en couvrant des groupes musculaires différents (au moins un du bas du corps sur les deux séances). Rappel : jamais d'effort à 100 %.",
   bilan:"Entre ta première série et ta dernière, qu'est-ce qui a changé dans tes muscles ? Quel mot l'a dit ?",
   prepare:["8 à 10 charges max par élève : les charges des 3 mobiles sont calculées.","Le premier mobile éprouvé en S4."],
-  pronote:{bilan:"Second test 10 RM sur 4 à 5 ateliers d'autres groupes musculaires, pour atteindre 8 à 10 charges max ; vérification des charges et cumul du défi par équipes.", contenu:"Contenu : Échauffement avec prise de pouls et série de 10 à vide sur les ateliers à tester. Rappel du test et choix de 4 à 5 nouveaux ateliers (au moins un du bas du corps sur S2 et S3). Tests en 2 blocs, alternance juge / coach, 2 min de récupération entre les séries. Rangement, vérification de ses 8 à 10 charges max dans l'appli, résultat du défi par équipes (cumul S2 + S3) et envoi du carnet.", retenir:"À retenir / Préparation : Bilan : Entre ta première série et ta dernière, qu'est-ce qui a changé dans tes muscles ? Quel mot l'a dit ? Les charges des 3 mobiles sont calculées. Prochaine séance : premier mobile, Tonification (S4)."},   /* chantier 14 : résumé pour le cahier de textes (Pronote), rédigé à partir de cette séance */
-  tl:[["Accueil, équipes, installation",8,"inst"],["Échauffement + mots",12,"ech"],["Rappel du test et choix des ateliers",3,"ex"],["Tests : 1er bloc",22,"ex"],["Tests : 2e bloc",22,"ex"],["Bilan des charges max, défi, rangement",10,"bil"]],
+  pronote:{bilan:"Second test 10 RM sur 4 à 5 ateliers d'autres groupes musculaires, pour atteindre 8 à 10 charges max ; vérification des charges.", contenu:"Contenu : Échauffement avec prise de pouls et série de 10 à vide sur les ateliers à tester. Rappel du test et choix de 4 à 5 nouveaux ateliers (au moins un du bas du corps sur S2 et S3). Tests en 2 blocs, alternance juge / coach, 2 min de récupération entre les séries. Rangement, vérification de ses 8 à 10 charges max dans l'appli et envoi du carnet.", retenir:"À retenir / Préparation : Bilan : Entre ta première série et ta dernière, qu'est-ce qui a changé dans tes muscles ? Quel mot l'a dit ? Les charges des 3 mobiles sont calculées. Prochaine séance : premier mobile, Tonification (S4)."},   /* chantier 14 : résumé pour le cahier de textes (Pronote), rédigé à partir de cette séance */
+  tl:[["Accueil, installation",8,"inst"],["Échauffement + mots",12,"ech"],["Rappel du test et choix des ateliers",3,"ex"],["Tests : 1er bloc",22,"ex"],["Tests : 2e bloc",22,"ex"],["Bilan des charges max, rangement",10,"bil"]],
   fiches:[
    fiche("Échauffement + mots","Échauffement",12,ECH_BASE,"Chacun pour soi.",
     ["Échauffement en 3 parties, prise de pouls à la fin de P1.","P3 : 1 série de 10 à vide sur chaque atelier que tu vas tester."],
@@ -356,9 +356,9 @@ const SEANCES = [
    fiche("Tests : 2e bloc","Test 10 RM",22,"2 ateliers de plus par élève, dans d'autres groupes musculaires.","Même fonctionnement.",
     ["Même méthode.","À la fin de la S3, chacun a 8 à 10 charges max."],
     "Montée progressive.","8 à 10 charges max en fin de séance.","Partir plus léger.",null,"ateliers:oiseau,curlb,extri,squath,fentes,sdtj,hip"),
-   fiche("Bilan des charges max, défi, rangement","Fin de séance",10,"Rangement d'abord. Chaque binôme montre son QR « mots et défi » au professeur.","Un élève du binôme montre le QR.",
-    ["3 min : rangement.","2 min : onglet Charges : chacun vérifie ses 8 à 10 charges max ; un atelier manquant se teste en saisie directe en S4.","2 min : résultat du défi par équipes (cumul S2 + S3).","Envoi du carnet."],
-    "Rangement complet.","Charges max vérifiées, défi proclamé.",null,null,"test")
+   fiche("Bilan des charges max, rangement","Fin de séance",10,"Rangement d'abord. Chaque binôme montre son QR « mots » au professeur.","Un élève du binôme montre le QR.",
+    ["3 min : rangement.","2 min : onglet Charges : chacun vérifie ses 8 à 10 charges max ; un atelier manquant se teste en saisie directe en S4.","Envoi du carnet."],
+    "Rangement complet.","Charges max vérifiées.",null,null,"test")
   ]},
  {id:"S4", titre:"Mobile Tonification", obj:"Éprouver l'endurance de force sur 3 ou 4 exercices choisis parmi ses charges max : 20 répétitions à 50 %, 17 à 55 % ou 15 à 60 %, récupération courte ; vérifier que ses sensations correspondent au mobile.",
   install:"Chaque binôme choisit 3 ou 4 exercices où il a une charge max (au moins un du haut et un du bas du corps). Les charges sont calculées par l'appli.",
