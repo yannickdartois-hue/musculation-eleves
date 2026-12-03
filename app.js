@@ -266,7 +266,7 @@ function vocab(e){
   return [...new Set(perso.concat(B.motsClasse || [], MOTS_DEPART))].slice(0, 14);
 }
 const couleurNote = n => (ECHELLE.find(x => x[0] === n) || [])[3] || '#eee';
-function ressentiHTML(cle, r, avecSens, ferme){
+function ressentiHTML(cle, r, avecSens, ferme, sansMots){
   r = r || {};
   const motChoisi = r.mot ? `<span class="chip-sel">· ${esc(r.mot)}</span>` : '';
   const sensChoisi = (avecSens && r.sens) ? `<span class="chip-sel">· ${esc(SENSATIONS.find(([k])=>k===r.sens)?.[1]||r.sens)}</span>` : '';
@@ -275,11 +275,11 @@ function ressentiHTML(cle, r, avecSens, ferme){
   return `<div class="rS ${v ? '' : 'vide'}"><div class="rS-bar"></div><input type="range" class="rSR" min="1" max="10" step="1" value="${v || 5}" data-cle="${cle}" aria-label="Note de ressenti de 1 à 10">
    <div class="rS-t">${ECHELLE.map(([n]) => `<span class="${n === v ? 'on' : ''}">${n}</span>`).join('')}</div>
    <div class="rS-l" style="${v ? `background:${couleurNote(v)}` : ''}">${v ? `<b>${v}</b><span>${esc(ECHELLE[v - 1][1])}<small>${esc(ECHELLE[v - 1][2])}</small></span>` : '<span>Fais glisser le rond sur ton ressenti</span>'}</div></div>
-   <details class="volet-mots"${ouvert ? ' open' : ''}>
+   ${sansMots ? '' : `<details class="volet-mots"${ouvert ? ' open' : ''}>
      <summary>Choisir un mot ${motChoisi}${sensChoisi}</summary>
      <div class="chips">${vocab(EL()).map(m => `<button type="button" class="${r.mot === m ? 'ici' : ''}" data-mot="${esc(m)}" data-cle="${cle}">${esc(m)}</button>`).join('')}<button type="button" data-autremot data-cle="${cle}">✏️ autre mot</button></div>
      ${avecSens ? `<div class="chips">${SENSATIONS.map(([k, t]) => `<button type="button" class="${r.sens === k ? 'ici' : ''}${k === 'douleur' ? ' stop' : ''}" data-sens="${k}" data-cle="${cle}">${esc(t)}</button>`).join('')}</div>` : ''}
-   </details>`;
+   </details>`}`;
 }
 /* cle = "chemin" dans la séance de l'élève : ex. "ech.debut" ou "exos.rowh.ressenti" ou "test.dc.premiere" */
 function objetCle(cle, creer){
@@ -820,14 +820,14 @@ function rendreTest(){
      ${T.reserve !== '01' && iPartenaire(T.el) >= 0 ? boutonTour() + `<p class="small muted" style="text-align:center;margin-top:4px">Ton chrono de récupération continue pendant sa série.</p>` : ''}
      ${T.reserve === '01' ? `<p class="retour ok">Tu es à ton <b>10 RM</b> : arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button>`
       : T.reserve ? `<p class="small">On monte : prochaine série à <b>${fmtKg(T.charge)}</b>. Tu peux l'ajuster avec les disques.</p><div class="charge-grande petite">${fmtKg(T.charge)}</div>${detailCharge(a.support, T.charge)}${reglageCharge(a.support)}` : ''}
-     ${T.series.length === 1 ? `<h4>Ressenti à la 1re série</h4>${ressentiHTML('test.' + T.at + '.premiere', (e.tests[T.at] || {ressentis:{}}).ressentis.premiere)}` : ''}
+     ${T.series.length === 1 ? `<h4>Ressenti à la 1re série</h4>${ressentiHTML('test.' + T.at + '.premiere', (e.tests[T.at] || {ressentis:{}}).ressentis.premiere, false, false, true)}` : ''}
      <div class="chrono" id="tChrono">2:00</div><p class="small muted" style="text-align:center">Récupération (2 min) : le partenaire fait sa série pendant ce temps.</p>
      ${T.reserve && T.reserve !== '01' ? `<button type="button" class="bt act pleine" data-act="tSuivante">Série suivante à ${fmtKg(T.charge)}</button>` : ''}
      ${T.reserve !== '01' ? `<button type="button" class="bt pleine" data-act="tStop" style="margin-top:8px">J'arrête ici</button>` : ''}`;
   } else {
     const best = meilleure(T.series), dix = dixRM(T.series);
     h += best ? `<p class="retour ok">${dix ? `Ton 10 RM : <b style="font-size:26px">${fmtKg(dix)}</b><br>` : `Pas de série complète de 10 : estimation d'après ${fmtKg(best.charge)} × ${best.valides}.<br>`}<span class="small">Charge max estimée : <b>${fmtKg(best.cm)}</b> (elle sert à calculer tes charges en %).</span></p>` : `<p class="retour non">Pas de série d'au moins 3 répétitions : recommence plus léger.</p>`;
-    h += `<h4>Ressenti à la dernière série</h4>${ressentiHTML('test.' + T.at + '.derniere', (e.tests[T.at] || {ressentis:{}}).ressentis.derniere)}`;
+    h += `<h4>Ressenti à la dernière série</h4>${ressentiHTML('test.' + T.at + '.derniere', (e.tests[T.at] || {ressentis:{}}).ressentis.derniere, false, false, true)}`;
     h += best ? `<button type="button" class="bt ok pleine" data-act="tValider">✓ Je valide (partenaire)</button>` : `<button type="button" class="bt act pleine" data-act="tRecommencer">Recommencer plus léger</button>`;
   }
   el.innerHTML = h;
