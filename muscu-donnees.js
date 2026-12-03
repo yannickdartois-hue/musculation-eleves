@@ -7,7 +7,7 @@
    v2.0 (20/11/2026) : menu de 14 ateliers, uniquement avec charges (menu:true) ; les ateliers au poids du corps
    servent à l'échauffement et restent décrits ici pour les anciens carnets. S1 circuit, S2-S3 tests (4 à 5 charges
    max par séance), S4 tonification, S5 volume, S6 puissance (6 ateliers, puissPct) et choix, S7 projet, S7-S8 projet, S9 évaluation sur 3 exercices tirés au sort (v5.0). */
-const MUSCU_VERSION = 'v4.1';
+const MUSCU_VERSION = 'v4.2';
 const DUREE_PRATIQUE = 70;
 
 /* ---------- Matériel (salle de judo, tatami) ---------- */
@@ -119,9 +119,9 @@ const ATELIERS = [
  {id:"sdtj", n:0, nom:"Soulevé de terre jambes semi-tendues", zone:"bas", groupe:"Ischio-jambiers", muscles:"Ischio-jambiers, fessiers, lombaires", support:"b120", type:"charge", menu:true, depart:16,
   crit:["Barre posée sur deux piles de steps à hauteur des genoux : la prendre debout, mains largeur d'épaules, paumes vers soi, genoux légèrement fléchis et fixes.","Pencher le buste en poussant les fesses vers l'arrière, dos plat, la barre glisse le long des cuisses.","Descendre jusqu'à mi-tibias, ou dès que le dos veut s'arrondir, puis remonter en serrant les fesses."],
   resp:"Inspirer en descendant, souffler en remontant.", secu:"Dos plat obligatoire : dos rond = arrêt de la série. Barre prise et reposée sur les steps, jamais au sol. Démonstration en S1, charges modérées.", moins:"Deux haltères le long des jambes, ou descente jusqu'aux genoux.", plus:"Descente en 3 s."},
- {id:"hip", n:0, nom:"Hip thrust au sol (pont fessier) haltère", zone:"bas", groupe:"Fessiers", muscles:"Grands fessiers, ischio-jambiers", support:"hreg", type:"charge", menu:true, puissance:true, puissPct:[40,60], depart:8,
-  crit:["Allongé sur le dos sur un tapis, pieds à plat près des fesses, écartés largeur de hanches.","Un haltère posé en travers du bassin sur une mousse ou un tapis plié, tenu à deux mains.","Monter le bassin jusqu'à l'alignement épaules-hanches-genoux, serrer les fesses 1 s, redescendre."],
-  resp:"Souffler en montant.", secu:"Haltère toujours calé sur la mousse ; pas de cambrure en haut (regard vers les genoux).", moins:"Haltère plus léger.", plus:"Pause de 2 s en haut."},
+ {id:"hip", n:0, nom:"Hip thrust sur banc (barre)", zone:"bas", groupe:"Fessiers", muscles:"Grands fessiers, ischio-jambiers", support:"b120", type:"charge", menu:true, puissance:true, puissPct:[40,60], depart:16,   /* v4.2 (03/12/2026) : sur banc avec barre, comme sur la vidéo (avant : au sol, haltère) */
+  crit:["Haut du dos (bas des omoplates) sur le bord du banc, épaules basses ; pieds à plat, écartés largeur d'épaules.","Barre dans le pli des hanches, posée sur la mousse, tenue à deux mains.","Pousser dans les talons pour monter le bassin jusqu'à l'alignement épaules-hanches-genoux, serrer les fesses 1 s, redescendre lentement."],
+  resp:"Souffler en montant, inspirer en redescendant.", secu:"Barre toujours calée sur la mousse ; en haut, pas de cambrure (menton rentré, regard vers les genoux).", moins:"Barre seule, ou pont fessier au sol avec un haltère.", plus:"Pause de 2 s en haut."},
  /* Anciens ateliers de puissance au poids du corps : échauffement seulement depuis la v2.0 */
  {id:"sjump", n:0, nom:"Squat jump", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers, mollets", support:"pdc", type:"variante", sautLancer:true,
   niveaux:["Saut extension depuis demi-squat, réception 2 s","Squat jump enchaîné","Squat jump avec haltères de 2 kg"],
@@ -140,7 +140,7 @@ const atelier = id => ATELIERS.find(a => a.id === id);
 const IMAGES_AT = ["curlb", "crunch", "squat", "extri", "rowb", "tirage", "dc", "fentes", "rowh", "curlh", "gainage", "pompes", "gainlat", "dips", "dch", "dm", "oiseau", "squath", "sdtj", "hip", "sbox", "sjump", "pullover"];
 const IMAGES_SVG = [];   // dessin libre de droit (Claude, 20/11/2026), en attendant la fiche
 /* Fiches d'exercice complètes (onglet « Fiches ») */
-const FICHES = {dc:"Développé couché barre", dm:"Développé militaire assis", rowh:"Rowing haltère un bras", rowb:"Rowing barre buste penché", tirage:"Tirage menton barre EZ", curlb:"Curl barre", extri:"Extension triceps allongé", squath:"Squat goblet", fentes:"Fentes avant", sdtj:"Soulevé de terre jambes semi-tendues", hip:"Hip thrust au sol", sbox:"Saut sur box", dch:"Développé couché haltères sur steps", oiseau:"Oiseau", pullover:"Pull-over barre triceps sur steps", curlh:"Variante : curl alterné avec rotation"};
+const FICHES = {dc:"Développé couché barre", dm:"Développé militaire assis", rowh:"Rowing haltère un bras", rowb:"Rowing barre buste penché", tirage:"Tirage menton barre EZ", curlb:"Curl barre", extri:"Extension triceps allongé", squath:"Squat goblet", fentes:"Fentes avant", sdtj:"Soulevé de terre jambes semi-tendues", hip:"Hip thrust sur banc", sbox:"Saut sur box", dch:"Développé couché haltères sur steps", oiseau:"Oiseau", pullover:"Pull-over barre triceps sur steps", curlh:"Variante : curl alterné avec rotation"};
 const ficheImg = id => FICHES[id] ? 'img/fiches/' + id + '.jpg' : null;
 /* Répertoire illustré de l'échauffement (onglet « Fiches ») : [id, nom, consigne] ; image img/echauf/<id>.jpg, ou img/ateliers/<id>.jpg pour les ateliers */
 const ECHAUF_LIB = [
@@ -292,7 +292,7 @@ const fiche = (titre, cat, duree, dispo, roles, deroul, crit, reussite, moins, p
 
 const SEANCES = [
  {id:"S1", titre:"Se situer, découvrir les ateliers", obj:"Connaître les règles de sécurité et les rôles du binôme ; découvrir les 14 ateliers du cycle (tous avec charges) ; commencer à mettre des mots sur ses ressentis.",
-  install:"Binômes formés pour tout le cycle. Les 14 ateliers du circuit sont installés en boucle sur le tatami, numérotés (2 bancs, steps empilés recouverts d'un tapis pour le rowing haltère et le pull-over, tapis et mousse pour le hip thrust au sol, deux piles de steps à hauteur des genoux pour poser la barre du soulevé de terre). Les élèves ouvrent l'appli élève et créent leur binôme.",
+  install:"Binômes formés pour tout le cycle. Les 14 ateliers du circuit sont installés en boucle sur le tatami, numérotés (2 bancs, steps empilés recouverts d'un tapis pour le rowing haltère et le pull-over, un banc et une mousse pour le hip thrust sur banc, deux piles de steps à hauteur des genoux pour poser la barre du soulevé de terre). Les élèves ouvrent l'appli élève et créent leur binôme.",
   bilan:"Quel mot as-tu choisi en fin d'échauffement ? Quel atelier t'a le plus fait travailler ?",
   prepare:["Le questionnaire « Je me situe » qui suggère un mobile.","Les premiers mots du nuage de la classe.","Le test 10 RM de la séance 2."],
   pronote:{bilan:"Prise en main de l'appli et constitution des binômes ; échauffement avec deux arrêts pour noter ses ressentis et nuage de mots ; règles de sécurité et rôles du binôme ; découverte des 14 ateliers avec charges en circuit (2 × 10 rép. légères, 4 min par atelier) ; questionnaire « Je me situe ».", contenu:"Contenu : Formation des binômes pour le cycle et prise en main de l'appli. Échauffement en 3 parties avec 2 arrêts pour noter son ressenti (une note et un mot), puis nuage de mots de la classe. Règles de sécurité et rôles du binôme (pratiquant ; partenaire qui compte, observe, pare et conseille), démonstration au développé couché. Circuit des 14 ateliers à charge légère : 2 × 10 répétitions chacun, 4 min par atelier (ateliers 1 à 7, puis 8 à 14). Questionnaire « Je me situe », rangement et envoi du carnet.", retenir:"À retenir / Préparation : Bilan : Quel mot as-tu choisi en fin d'échauffement ? Quel atelier t'a le plus fait travailler ? Jamais d'effort à 100 % : la précision avant la charge. Prochaine séance : test 10 RM (S2)."},   /* chantier 14 : résumé pour le cahier de textes (Pronote), rédigé à partir de cette séance */
@@ -540,7 +540,7 @@ const POINT_CLE = {dc:"Fesses collées au banc, barre sur la poitrine", dch:"Cou
  rowb:"Dos plat, barre tirée vers le nombril", tirage:"Coudes pas plus haut que les épaules, poignets droits", dm:"Dos collé au dossier, pas de cambrure",
  curlb:"Coudes fixes, pas d'élan du buste", extri:"Coudes fixes, pointés vers le plafond", fentes:"Genou avant au-dessus de la cheville, buste droit",
  pullover:"Bras presque tendus, bas du dos plaqué", oiseau:"Dos plat, les bras montent sur le côté", squath:"Dos droit, genoux dans l'axe des pieds",
- sdtj:"Dos plat, la barre frôle les cuisses", sbox:"Réception silencieuse sur les deux pieds, genoux dans l'axe", hip:"Bassin aligné en haut, haltère calé sur la mousse"};
+ sdtj:"Dos plat, la barre frôle les cuisses", sbox:"Réception silencieuse sur les deux pieds, genoux dans l'axe", hip:"Bassin aligné en haut, barre calée sur la mousse"};
 /* répétitions en réserve (RIR) : « Combien aurais-tu pu en faire encore, propres ? » */
 const RIR_Q = [["0","0"],["12","1 ou 2"],["34","3 ou 4"],["5","5 et +"]];
 const RIR_CIBLE = {tonif:[2,2], volume:[1,1], puiss:[2,3]};   // index dans RIR_Q
