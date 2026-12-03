@@ -756,6 +756,7 @@ function rendreTest(){
      ${T.cpt === 0 ? reglageCharge(a.support) : ''}
      <div class="compteur">${T.cpt}<small>répétitions valides${T.norep ? ` · ${T.norep} No REP` : ''}</small></div>
      <div class="rangee"><button type="button" class="bt ok geant" data-act="tPlus">+ 1</button><button type="button" class="bt danger geant" data-act="tNo">No REP</button></div>
+     ${T.cpt < 10 ? `<button type="button" class="bt ok pleine dix-faites" data-act="tDix">✓ 10 répétitions effectuées</button>` : ''}
      <p class="small muted">No REP : amplitude incomplète, trajet déformé, charge non freinée. Deux No REP de suite arrêtent la série.</p>
      <button type="button" class="bt pleine" data-act="tFinSerie" style="margin-top:8px">L'élève s'arrête : fin de la série</button>`;
   } else if(T.phase === 'recup'){
@@ -1339,6 +1340,7 @@ document.addEventListener('click', async ev => {
     case 'tPlus': T.cpt++;T.suite = 0;if(T.cpt >= 10)finSerie();else rendreTest();break;
     case 'tNo': T.norep++;T.suite++;if(T.suite >= 2)finSerie();else rendreTest();break;
     case 'tFinSerie': finSerie();break;
+    case 'tDix': T.cpt = 10;T.suite = 0;finSerie();break;   /* v6.25 : série de 10 validée d'un coup, sans compter chaque répétition */
     case 'tSuivante': T.phase = 'serie';rendreTest();break;
     case 'tStop': T.phase = 'fin';rendreTest();break;
     case 'tValider': validerTest();break;
