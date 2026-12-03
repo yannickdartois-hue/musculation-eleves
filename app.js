@@ -814,16 +814,21 @@ function rendreTest(){
      <p class="small muted">No REP : amplitude incomplète, trajet déformé, charge non freinée. Deux No REP de suite arrêtent la série.</p>
      <button type="button" class="bt pleine" data-act="tFinSerie" style="margin-top:8px">L'élève s'arrête : fin de la série</button>`;
   } else if(T.phase === 'recup'){
-    const R = [['5', '5 ou plus'], ['24', '2 à 4'], ['01', '0 ou 1']];
-    h += `<p class="retour ok">✓ 10 répétitions propres à ${fmtKg(T.base)}.</p>
-     <p class="bti">Combien de répétitions propres te restait-il ?</p><div class="seg trois">${R.map(([k, t]) => `<button type="button" class="${T.reserve === k ? 'ici' : ''}" data-treserve="${k}">${t}</button>`).join('')}</div>
-     ${T.reserve !== '01' && iPartenaire(T.el) >= 0 ? boutonTour() + `<p class="small muted" style="text-align:center;margin-top:4px">Ton chrono de récupération continue pendant sa série.</p>` : ''}
-     ${T.reserve === '01' ? `<p class="retour ok">Tu es à ton <b>10 RM</b> : arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button>`
-      : T.reserve ? `<p class="small">On monte : prochaine série à <b>${fmtKg(T.charge)}</b>. Tu peux l'ajuster avec les disques.</p><div class="charge-grande petite">${fmtKg(T.charge)}</div>${detailCharge(a.support, T.charge)}${reglageCharge(a.support)}` : ''}
-     ${T.series.length === 1 ? `<h4>Ressenti à la 1re série</h4>${ressentiHTML('test.' + T.at + '.premiere', (e.tests[T.at] || {ressentis:{}}).ressentis.premiere, false, false, true)}` : ''}
-     <div class="chrono" id="tChrono">2:00</div><p class="small muted" style="text-align:center">Récupération (2 min) : le partenaire fait sa série pendant ce temps.</p>
-     ${T.reserve && T.reserve !== '01' ? `<button type="button" class="bt act pleine" data-act="tSuivante">Série suivante à ${fmtKg(T.charge)}</button>` : ''}
-     ${T.reserve !== '01' ? `<button type="button" class="bt pleine" data-act="tStop" style="margin-top:8px">J'arrête ici</button>` : ''}`;
+    /* v6.30 : écran de récupération en 3 étapes, dans l'ordre où l'élève les vit (plus lisible) */
+    const R = [['5', '5 ou plus', 'trop facile'], ['24', '2 à 4', 'presque'], ['01', '0 ou 1', 'c’est mon maximum']];
+    const part = iPartenaire(T.el) >= 0 ? prenom(B.e[iPartenaire(T.el)].nom) : '';
+    h += `<p class="retour ok rec-titre">✓ Série réussie : <b>10 répétitions à ${fmtKg(T.base)}</b></p>
+     <div class="rec-chrono"><span>⏱ Récupération</span><b class="chrono" id="tChrono">2:00</b></div>
+     <section class="rec-etape"><h4><span class="rec-n">1</span>Combien de répétitions propres aurais-tu encore pu faire ?</h4>
+      <div class="seg trois rec-choix">${R.map(([k, t, d]) => `<button type="button" class="${T.reserve === k ? 'ici' : ''}" data-treserve="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></section>
+     ${T.series.length === 1 ? `<section class="rec-etape"><h4><span class="rec-n">2</span>Note ton effort (1 = très facile, 10 = maximum)</h4>${ressentiHTML('test.' + T.at + '.premiere', (e.tests[T.at] || {ressentis:{}}).ressentis.premiere, false, false, true)}</section>` : ''}
+     ${!T.reserve ? `<p class="small muted" style="text-align:center">Réponds d’abord à la question ① : l’appli te dira quoi faire ensuite.</p>`
+      : T.reserve === '01' ? `<section class="rec-etape rec-fin"><h4><span class="rec-n">${T.series.length === 1 ? 3 : 2}</span>🎯 Tu as trouvé ton 10 RM : ${fmtKg(T.base)}</h4><p class="small">Arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button></section>`
+      : `<section class="rec-etape"><h4><span class="rec-n">${T.series.length === 1 ? 3 : 2}</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${detailCharge(a.support, T.charge)}
+         <details class="rec-disq"><summary>Changer la charge</summary>${reglageCharge(a.support)}</details>
+         ${part ? `${boutonTour()}<p class="small muted" style="text-align:center;margin:4px 0 10px">Pendant que tu récupères, ${esc(part)} fait sa série. Ton chrono continue.</p>` : ''}
+         <button type="button" class="bt act pleine" data-act="tSuivante">${part ? 'Je reprends : ' : ''}série suivante à ${fmtKg(T.charge)}</button>
+         <button type="button" class="lien small" data-act="tStop" style="display:block;margin:10px auto 0">J’arrête ici (je garde ma meilleure série)</button></section>`}`;
   } else {
     const best = meilleure(T.series), dix = dixRM(T.series);
     h += best ? `<p class="retour ok">${dix ? `Ton 10 RM : <b style="font-size:26px">${fmtKg(dix)}</b><br>` : `Pas de série complète de 10 : estimation d'après ${fmtKg(best.charge)} × ${best.valides}.<br>`}<span class="small">Charge max estimée : <b>${fmtKg(best.cm)}</b> (elle sert à calculer tes charges en %).</span></p>` : `<p class="retour non">Pas de série d'au moins 3 répétitions : recommence plus léger.</p>`;
