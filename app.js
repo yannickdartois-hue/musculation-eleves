@@ -791,17 +791,21 @@ function compoDisques(sup, charge, avant){
   if(delta < 0){const n = A.length, cible = -delta;for(let m = 1; m < (1 << n); m++){let t = 0;for(let i = 0; i < n; i++)if(m >> i & 1)t += A[i];
       if(Math.abs(t - cible) < 1e-9){const l = A.filter((_, i) => !(m >> i & 1));return l}}}
   return base}
+/* v6.38 : un code couleur par poids de disque (même couleur sur le dessin et dans la consigne) */
+const COUL_DISQUES = {15:{f:'#facc15',t:'#1c2128'}, 10:{f:'#16a34a',t:'#fff'}, 5:{f:'#2563eb',t:'#fff'}, 2:{f:'#dc2626',t:'#fff'}, 1:{f:'#f97316',t:'#1c2128'}, 0.5:{f:'#9ca3af',t:'#1c2128'}};
+function coulDisque(k){return COUL_DISQUES[k] || {f:'#6b7280', t:'#fff'}}
+function pastille(k){const c = coulDisque(k);return `<b class="dq" style="background:${c.f};color:${c.t}">${String(k).replace('.', ',')} kg</b>`}
 function dessinBarre(sup, charge, avant){
   const s = SUPPORTS[sup], d = compoDisques(sup, charge, avant), hal = s.unite === 'par haltère';
-  const H = {5:64, 2:50, 1:40, 0.5:32}, L = {5:14, 2:11, 1:10, 0.5:8}, W = 340, cy = 44, demi = hal ? 34 : 64;
+  const H = {15:74, 10:68, 5:60, 2:48, 1:40, 0.5:32}, L = {15:16, 10:15, 5:13, 2:11, 1:10, 0.5:8}, W = 340, cy = 52, demi = hal ? 34 : 64;
   let x1 = W / 2 - demi, x2 = W / 2 + demi, g = '';
-  const disque = (x, w, h, k) => `<rect x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" rx="3" fill="#6b7280" stroke="#374151"/><text x="${x + w / 2}" y="${cy - h / 2 - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#1c2128">${String(k).replace('.', ',')}</text>`;
+  const disque = (x, w, h, k) => `<rect x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" rx="3" fill="${coulDisque(k).f}" stroke="#1f2937"/><text x="${x + w / 2}" y="${cy - h / 2 - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#1c2128">${String(k).replace('.', ',')}</text>`;
   const col = x => `<rect x="${x}" y="${cy - 9}" width="5" height="18" rx="1" fill="#111827"/>`;
   let a = x1 - 6, b = x2 + 6;               // contre les butées de la barre, le plus lourd d'abord
   for(const k of d){const w = L[k] || 9, h = H[k] || 30;g += disque(a - w, w, h, k) + disque(b, w, h, k);a -= w + 2;b += w + 2}
   if(d.length)g += col(a - 5) + col(b);
   const bout = 26;
-  return `<svg class="barre-svg" viewBox="0 0 ${W} 92" role="img" aria-label="Barre chargée : ${d.length ? d.map(x => String(x).replace('.', ',') + ' kg').join(' + ') + ' de chaque côté' : 'sans disque'}">
+  return `<svg class="barre-svg" viewBox="0 0 ${W} 100" role="img" aria-label="Barre chargée : ${d.length ? d.map(x => String(x).replace('.', ',') + ' kg').join(' + ') + ' de chaque côté' : 'sans disque'}">
     <rect x="${Math.max(4, a - bout)}" y="${cy - 3}" width="${Math.min(W - 8, b - a + 2 * bout)}" height="6" rx="3" fill="#9ca3af"/>
     <rect x="${x1}" y="${cy - 4}" width="${x2 - x1}" height="8" rx="3" fill="#4b5563"/>
     <rect x="${x1 - 6}" y="${cy - 8}" width="6" height="16" rx="1" fill="#374151"/><rect x="${x2}" y="${cy - 8}" width="6" height="16" rx="1" fill="#374151"/>
@@ -810,7 +814,7 @@ function dessinBarre(sup, charge, avant){
 function diffDisques(sup, avant, apres){
   const A = disquesCote(sup, avant), B = compoDisques(sup, apres, avant), enl = [...A], aj = [];
   for(const k of B){const i = enl.indexOf(k);if(i >= 0)enl.splice(i, 1);else aj.push(k)}
-  const f = l => l.map(x => String(x).replace('.', ',') + ' kg').join(' + ');
+  const f = l => l.map(pastille).join(' + ');
   if(!enl.length && !aj.length)return '';
   return `<p class="ch-diff">${enl.length ? `➖ Enlève de chaque côté : <b>${f(enl)}</b>` : ''}${enl.length && aj.length ? '<br>' : ''}${aj.length ? `➕ Ajoute de chaque côté : <b>${f(aj)}</b>` : ''}</p>`;
 }
@@ -820,7 +824,7 @@ function detailCharge(sup, charge, avant, sansDiff){
   if(!s.disques)return '';
   const d = compoDisques(sup, charge, avant), hal = s.unite === 'par haltère', cote = +((charge - s.vide) / 2).toFixed(2);
   return `<div class="charger">${!sansDiff && avant != null && avant !== charge ? diffDisques(sup, avant, charge) : ''}
-   <p class="ch-action">${d.length ? `Sur <b>chaque</b> côté : ${d.map(x => `<b class="dq">${String(x).replace('.', ',')} kg</b>`).join(' + ')}` : `<b>${hal ? 'L’haltère' : 'La barre'} seule</b>, sans disque`}</p>
+   <p class="ch-action">${d.length ? `Sur <b>chaque</b> côté : ${d.map(pastille).join(' + ')}` : `<b>${hal ? 'L’haltère' : 'La barre'} seule</b>, sans disque`}</p>
    ${dessinBarre(sup, charge, avant)}
    <p class="small muted ch-calc">${hal ? 'Haltère' : 'Barre'} ${fmtKg(s.vide)}${cote > 0 ? ` + ${fmtKg(cote)} + ${fmtKg(cote)}` : ''} = <b>${fmtKg(charge)}</b>${hal ? ' par haltère : prépare les deux haltères pareils' : ''}</p>
    ${d.length ? `<p class="small ch-coll">🔒 Serre les colliers des deux côtés.</p>` : ''}</div>`;
@@ -829,8 +833,8 @@ function reglageCharge(sup){
   const s = SUPPORTS[sup];if(!s)return '';
   if(s.fixes)return `<div class="disq"><button type="button" data-tfix="-1">− haltère plus léger</button><button type="button" data-tfix="1">+ haltère plus lourd</button></div>`;
   return `<p class="small" style="text-align:center;margin:6px 0 2px">Disques <b>de chaque côté</b>${s.unite === 'par haltère' ? ' de l\'haltère' : ' de la barre'} :</p>
-   <div class="disq">${[10, 5, 2, 1].map(d => `<button type="button" class="moins" data-tdisq="-${d}" aria-label="retirer ${d} kg de chaque côté">− ${d}</button>`).join('')}</div>
-   <div class="disq">${[1, 2, 5, 10].map(d => `<button type="button" class="plus" data-tdisq="${d}" aria-label="ajouter ${d} kg de chaque côté">+ ${d}</button>`).join('')}</div>`;
+   <div class="disq">${[15, 10, 5, 2, 1].map(d => `<button type="button" class="moins" data-tdisq="-${d}" aria-label="retirer ${d} kg de chaque côté">− ${d}</button>`).join('')}</div>
+   <div class="disq">${[1, 2, 5, 10, 15].map(d => `<button type="button" class="plus" data-tdisq="${d}" aria-label="ajouter ${d} kg de chaque côté">+ ${d}</button>`).join('')}</div>`;
 }
 /* montée conseillée selon la réserve annoncée après 10 répétitions */
 function monteeConseillee(sup, base, reserve){

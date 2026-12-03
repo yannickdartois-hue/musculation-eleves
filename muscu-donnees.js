@@ -24,7 +24,7 @@ const SUPPORTS = {
  mb:    {nom:"Medecine ball", unite:"variante"},
  box:   {nom:"Box de pliométrie en bois (40 / 50 cm)", unite:"variante"}
 };
-const DISQUES = [5, 2, 1, 0.5];   // disques disponibles au lycée (paires, alésage 28 mm) — pas de 10 kg (déc. 2026)
+const DISQUES = [15, 10, 5, 2, 1, 0.5];   // disques disponibles au lycée (paires, alésage 28 mm) — 15, 10, 5, 2, 1 et 0,5 kg (déc. 2026)
 
 /* ---------- Ateliers ----------
    n : numéro du circuit d'origine (fiche « Musculation : suivi du travail des élèves ») ; 0 = atelier ajouté.
