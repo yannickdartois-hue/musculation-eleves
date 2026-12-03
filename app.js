@@ -778,11 +778,12 @@ function ouvrirTest(at){
 }
 /* v6.0 : détail de la charge (barre, par côté, total) et réglage avec les vrais disques */
 function detailCharge(sup, charge){
+  /* v6.32 : une seule ligne — « 2 kg (barre) + 5 kg de chaque côté = 12 kg par haltère » */
   const s = SUPPORTS[sup];if(!s)return '';
-  if(s.fixes)return `<p class="detail-ch"><span>Haltère fixe : <b>${fmtKg(charge)}</b></span></p>`;
+  if(s.fixes)return `<p class="detail-ch"><span>Haltère fixe de <b>${fmtKg(charge)}</b></span></p>`;
   if(!s.disques)return '';
-  const cote = +((charge - s.vide) / 2).toFixed(2), d = disquesCote(sup, charge);
-  return `<p class="detail-ch"><span>${esc(s.nom)} : <b>${fmtKg(s.vide)}</b></span><span>Par côté : <b>${fmtKg(cote)}</b>${d.length ? ` (${d.map(x => String(x).replace('.', ',')).join(' + ')})` : ' (aucun disque)'}</span><span>Total : <b>${fmtKg(charge)}</b>${s.unite === 'par haltère' ? ' par haltère' : ''}</span></p>`;
+  const cote = +((charge - s.vide) / 2).toFixed(2), d = disquesCote(sup, charge), hal = s.unite === 'par haltère';
+  return `<p class="detail-ch"><span>${fmtKg(s.vide)} (${hal ? 'barre de l’haltère' : 'barre'})${cote > 0 ? ` + <b>${fmtKg(cote)}</b> de chaque côté${d.length > 1 ? ` (${d.map(x => String(x).replace('.', ',')).join(' + ')})` : ''}` : ' sans disque'} = <b>${fmtKg(charge)}</b>${hal ? ' par haltère' : ''}</span></p>`;
 }
 function reglageCharge(sup){
   const s = SUPPORTS[sup];if(!s)return '';
@@ -793,9 +794,10 @@ function reglageCharge(sup){
 }
 /* montée conseillée selon la réserve annoncée après 10 répétitions */
 function monteeConseillee(sup, base, reserve){
+  /* v6.32 : montée plus douce et plus sûre — haltère : +2 kg (5 ou plus) ou +1 kg (2 à 4) ; barre : +4 kg ou +2 kg ; haltères fixes : poids suivant */
   const s = SUPPORTS[sup], p = chargesPossibles(sup);if(!s || reserve === '01')return base;
-  if(s.fixes){const i = p.indexOf(base), k = reserve === '5' ? 2 : 1;return p[Math.min(p.length - 1, i + k)] != null ? p[Math.min(p.length - 1, i + k)] : base}
-  const cote = s.vide <= 2 ? (reserve === '5' ? 2 : 1) : (reserve === '5' ? 5 : 2);
+  if(s.fixes){const i = p.indexOf(base);return p[Math.min(p.length - 1, i + 1)] != null ? p[Math.min(p.length - 1, i + 1)] : base}
+  const cote = s.vide <= 2 ? (reserve === '5' ? 1 : 0.5) : (reserve === '5' ? 2 : 1);
   return +(base + 2 * cote).toFixed(1);
 }
 function rendreTest(){
@@ -804,7 +806,7 @@ function rendreTest(){
   let el = $('ecranTest');if(!el){el = document.createElement('div');el.className = 'ecran';el.id = 'ecranTest';document.body.appendChild(el)}
   const series = `<div class="series">${T.series.map((s, i) => `<span class="${s.valides >= 10 ? 'ok' : ''}">S${i + 1} : ${fmtKg(s.charge)} × ${s.valides}${s.norep ? ` (${s.norep} No REP)` : ''}</span>`).join('')}</div>`;
   garderTests();
-  let h = ongletsTest() + `<div class="rangee" style="justify-content:space-between"><h3>Test 10 RM · ${titreFiche(T.at)}</h3><button type="button" class="bt mini" data-act="annulerTest">Quitter</button></div><p class="muted small">${esc(prenom(e.nom))} soulève, le partenaire compte et juge. Série ${T.series.length + (T.phase === 'serie' ? 1 : 0)} sur 5 au maximum.</p>${T.phase === 'serie' && !T.series.length && !T.cpt && e.rm[T.at] ? `<p class="small retour">Tu as déjà ta charge de référence ici : touche <b>Quitter</b> pour choisir un autre atelier, ou refais le test.</p>` : ''}${series}`;
+  let h = ongletsTest() + `<div class="test-tete"><h3>Test 10 RM · ${titreFiche(T.at)}</h3><button type="button" class="lien small" data-act="annulerTest">✕ Quitter</button></div>${T.phase === 'recup' ? '' : `<p class="muted small">${esc(prenom(e.nom))} soulève, le partenaire compte et juge. Série ${T.series.length + (T.phase === 'serie' ? 1 : 0)} sur 5 au maximum.</p>`}${T.phase === 'serie' && !T.series.length && !T.cpt && e.rm[T.at] ? `<p class="small retour">Tu as déjà ta charge de référence ici : touche <b>✕ Quitter</b> pour choisir un autre atelier, ou refais le test.</p>` : ''}${T.phase === 'recup' ? '' : series}`;
   if(T.phase === 'serie'){
     h += `<div class="charge-grande">${fmtKg(T.charge)}</div>${detailCharge(a.support, T.charge)}
      ${T.cpt === 0 ? reglageCharge(a.support) : ''}
@@ -818,7 +820,7 @@ function rendreTest(){
     const R = [['5', '5 ou plus', 'trop facile'], ['24', '2 à 4', 'presque'], ['01', '0 ou 1', 'c’est mon maximum']];
     const part = iPartenaire(T.el) >= 0 ? prenom(B.e[iPartenaire(T.el)].nom) : '';
     h += `<p class="retour ok rec-titre">✓ Série réussie : <b>10 répétitions à ${fmtKg(T.base)}</b></p>
-     <div class="rec-chrono"><span>⏱ Récupération</span><b class="chrono" id="tChrono">2:00</b></div>
+     <div class="rec-chrono"><span>⏱ Récupération</span><b class="chrono" id="tChrono">${(r => Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'))(Math.max(0, Math.round(((T.recupFin || Date.now()) - Date.now()) / 1000)))}</b></div>
      <section class="rec-etape"><h4><span class="rec-n">1</span>Combien de répétitions propres aurais-tu encore pu faire ?</h4>
       <div class="seg trois rec-choix">${R.map(([k, t, d]) => `<button type="button" class="${T.reserve === k ? 'ici' : ''}" data-treserve="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></section>
      ${!T.reserve ? `<p class="small muted" style="text-align:center">Réponds d’abord à la question ① : l’appli te dira quoi faire ensuite.</p>`
@@ -826,7 +828,7 @@ function rendreTest(){
       : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${detailCharge(a.support, T.charge)}
          <details class="rec-disq"><summary>Changer la charge</summary>${reglageCharge(a.support)}</details>
          ${part ? `${boutonTour()}<p class="small muted" style="text-align:center;margin:4px 0 10px">Pendant que tu récupères, ${esc(part)} fait sa série. Ton chrono continue.</p>` : ''}
-         <button type="button" class="bt act pleine" data-act="tSuivante">${part ? 'Je reprends : ' : ''}série suivante à ${fmtKg(T.charge)}</button>
+         <button type="button" id="tReprendre" class="bt pleine${!part || (T.recupFin || 0) <= Date.now() ? ' act' : ''}" data-act="tSuivante">${part ? 'Je reprends : ' : ''}série suivante à ${fmtKg(T.charge)}</button>
          <button type="button" class="lien small" data-act="tStop" style="display:block;margin:10px auto 0">J’arrête ici (je garde ma meilleure série)</button></section>`}`;
   } else {
     const best = meilleure(T.series), dix = dixRM(T.series);
@@ -850,7 +852,7 @@ function finSerie(){
 setInterval(() => {if(!T)return;for(const k of [0, 1]){const st = k === T.el ? T : TS[k], b = $('tt-' + k);if(!b || !st)continue;const et = etatTest(st);
   b.querySelector('span').textContent = et.t;b.classList.toggle('recup', et.k === 'recup');b.classList.toggle('pret', et.k === 'pret');
   if(k !== T.el && et.k === 'pret' && !st.repSif){st.repSif = 1;garderTests();try{window.EPSSifflet && EPSSifflet.reprise()}catch(e){}toast(prenom(B.e[k].nom) + ' a fini sa récupération ✓')}}}, 500);
-setInterval(() => {const c = $('tChrono');if(!c || !T)return;const r = Math.max(0, Math.round((T.recupFin - Date.now()) / 1000));c.textContent = Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0');if(r === 0){c.style.color = 'var(--ok)';if(!T.repSif){T.repSif = 1;try{window.EPSSifflet && EPSSifflet.reprise()}catch(e){}}}}, 500);
+setInterval(() => {const c = $('tChrono');if(!c || !T)return;const r = Math.max(0, Math.round((T.recupFin - Date.now()) / 1000));c.textContent = Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0');if(r === 0){c.style.color = 'var(--ok)';const j = $('tReprendre');if(j && !j.classList.contains('act')){j.classList.add('act');j.textContent = '▶ C’est reparti : ' + j.textContent.replace('Je reprends : ', '')}if(!T.repSif){T.repSif = 1;try{window.EPSSifflet && EPSSifflet.reprise()}catch(e){}}}}, 500);
 function validerTest(){
   const e = B.e[T.el], best = meilleure(T.series);if(!best)return;
   if(rmVerrou(e))return toast('Charges max bloquées pendant l\'évaluation (S9).');
