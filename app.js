@@ -821,10 +821,9 @@ function rendreTest(){
      <div class="rec-chrono"><span>⏱ Récupération</span><b class="chrono" id="tChrono">2:00</b></div>
      <section class="rec-etape"><h4><span class="rec-n">1</span>Combien de répétitions propres aurais-tu encore pu faire ?</h4>
       <div class="seg trois rec-choix">${R.map(([k, t, d]) => `<button type="button" class="${T.reserve === k ? 'ici' : ''}" data-treserve="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></section>
-     ${T.series.length === 1 ? `<section class="rec-etape"><h4><span class="rec-n">2</span>Note ton effort (1 = très facile, 10 = maximum)</h4>${ressentiHTML('test.' + T.at + '.premiere', (e.tests[T.at] || {ressentis:{}}).ressentis.premiere, false, false, true)}</section>` : ''}
      ${!T.reserve ? `<p class="small muted" style="text-align:center">Réponds d’abord à la question ① : l’appli te dira quoi faire ensuite.</p>`
-      : T.reserve === '01' ? `<section class="rec-etape rec-fin"><h4><span class="rec-n">${T.series.length === 1 ? 3 : 2}</span>🎯 Tu as trouvé ton 10 RM : ${fmtKg(T.base)}</h4><p class="small">Arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button></section>`
-      : `<section class="rec-etape"><h4><span class="rec-n">${T.series.length === 1 ? 3 : 2}</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${detailCharge(a.support, T.charge)}
+      : T.reserve === '01' ? `<section class="rec-etape rec-fin"><h4><span class="rec-n">2</span>🎯 Tu as trouvé ton 10 RM : ${fmtKg(T.base)}</h4><p class="small">Arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button></section>`
+      : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${detailCharge(a.support, T.charge)}
          <details class="rec-disq"><summary>Changer la charge</summary>${reglageCharge(a.support)}</details>
          ${part ? `${boutonTour()}<p class="small muted" style="text-align:center;margin:4px 0 10px">Pendant que tu récupères, ${esc(part)} fait sa série. Ton chrono continue.</p>` : ''}
          <button type="button" class="bt act pleine" data-act="tSuivante">${part ? 'Je reprends : ' : ''}série suivante à ${fmtKg(T.charge)}</button>
@@ -832,7 +831,6 @@ function rendreTest(){
   } else {
     const best = meilleure(T.series), dix = dixRM(T.series);
     h += best ? `<p class="retour ok">${dix ? `Ton 10 RM : <b style="font-size:26px">${fmtKg(dix)}</b><br>` : `Pas de série complète de 10 : estimation d'après ${fmtKg(best.charge)} × ${best.valides}.<br>`}<span class="small">Charge max estimée : <b>${fmtKg(best.cm)}</b> (elle sert à calculer tes charges en %).</span></p>` : `<p class="retour non">Pas de série d'au moins 3 répétitions : recommence plus léger.</p>`;
-    h += `<h4>Ressenti à la dernière série</h4>${ressentiHTML('test.' + T.at + '.derniere', (e.tests[T.at] || {ressentis:{}}).ressentis.derniere, false, false, true)}`;
     h += best ? `<button type="button" class="bt ok pleine" data-act="tValider">✓ Je valide (partenaire)</button>` : `<button type="button" class="bt act pleine" data-act="tRecommencer">Recommencer plus léger</button>`;
   }
   el.innerHTML = h;

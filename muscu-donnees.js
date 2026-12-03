@@ -334,7 +334,7 @@ const SEANCES = [
     ["Même méthode.","Viser au moins un atelier du bas du corps sur les deux séances de test."],
     "Montée progressive.","4 à 5 charges max en fin de séance.","Partir plus léger.",null,"ateliers:oiseau,curlb,extri,squath,fentes,sdtj,hip"),
    fiche("Échelle commune, rangement","Fin de séance",9,"Rangement d'abord, puis la classe se réunit.","Chaque binôme range son atelier.",
-    ["3 min : rangement.","2 min : à l'oral, quelques binômes disent en un mot ce qu'ils ont ressenti à la 1re et à la dernière série (note de 1 à 10 dans l'appli) ; on les range au tableau de léger à maximal : c'est l'échelle de la classe.","Envoi du carnet."],
+    ["3 min : rangement.","2 min : à l'oral, quelques binômes disent en un mot ce qu'ils ont ressenti à la 1re et à la dernière série ; on les range au tableau de léger à maximal : c'est l'échelle de la classe.","Envoi du carnet."],
     "Rangement complet.","Échelle commune affichée.",null,null,"echelle")
   ]},
  {id:"S3", titre:"Test 10 RM (2), compléter ses charges max", obj:"Trouver 4 à 5 charges max de plus, sur d'autres groupes musculaires : 8 à 10 au total en fin de séance.",
