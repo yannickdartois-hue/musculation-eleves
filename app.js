@@ -475,7 +475,7 @@ function vignette(id){
 function ouvrirFiche(id){
   const a = atelier(id), im = imgAtelier(id);
   fenetre(`<div class="rangee" style="justify-content:space-between"><h3>${a.n ? a.n + '. ' : ''}${esc(a.nom)}</h3><button type="button" class="bt mini" data-act="fermerFen">Fermer</button></div>${im ? `<img class="illu" src="${im}" alt="${esc(a.nom)}">` : ''}
-   <p class="small muted">${esc(a.muscles)} · ${esc(SUPPORTS[a.support].nom)}</p><h4>Placement</h4><ul class="ats">${a.crit.map(c => `<li>${esc(c)}</li>`).join('')}</ul><h4>Respiration</h4><p>${esc(a.resp)}</p><h4>Sécurité</h4><p>${esc(a.secu)}</p>
+   <p class="small muted">${esc(a.muscles)} · ${esc(SUPPORTS[a.support].nom)}</p>${videosHTML(id)}<h4>Placement</h4><ul class="ats">${a.crit.map(c => `<li>${esc(c)}</li>`).join('')}</ul><h4>Respiration</h4><p>${esc(a.resp)}</p><h4>Sécurité</h4><p>${esc(a.secu)}</p>
    ${a.niveaux ? `<h4>Niveaux</h4><ol class="ats">${a.niveaux.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : ''}${a.moins ? `<p class="small"><b>− Plus facile.</b> ${esc(a.moins)}</p>` : ''}${a.plus ? `<p class="small"><b>+ Plus difficile.</b> ${esc(a.plus)}</p>` : ''}
    ${ficheImg(id) ? `<button type="button" class="bt pleine" data-poster="${id}" style="margin-top:10px">📖 Voir la fiche complète</button>` : ''}
    <button type="button" class="bt pleine" data-act="fermerFen" style="margin-top:10px">Fermer</button>`);
@@ -580,11 +580,32 @@ function lancerChrono(at){
     recupS:M.recupS || 90, approche:(approche(a, p) || {}).txt || '', cle:POINT_CLE[at] || '', crit:a.crit || [], signes:SIGNES, partenaire:aut ? prenom(aut.nom) : '',
     onFait:() => {const b = document.createElement('button');b.type = 'button';b.dataset.fait = at;b.hidden = true;document.body.appendChild(b);b.click();b.remove()}});
 }
+
+/* v6.18 : vidéos des exercices (media/), gardées sur le téléphone comme en gym : bouton « Télécharger les vidéos » dans Fiches */
+const VIDEOS={"dc": [["dc-1", "Barre, prise et trajet"], ["dc-2", "Développé couché"]], "dm": [["dm-1", "Développé épaules haltères"]], "oiseau": [["oiseau-1", "Oiseau debout"], ["oiseau-2", "Écartement des bras, buste penché"]], "rowh": [["rowh-1", "Tirage horizontal haltère, appui sur banc"]], "elev": [["elev-1", "Élévation latérale des bras"]], "fentes": [["fentes-1", "Fentes avant"]], "curlb": [["curlb-1", "Biceps curl barre"]], "curlh": [["curlh-1", "Curl alterné assis"]], "tirage": [["tirage-1", "Tirage vertical (menton)"]], "pullover": [["pullover-1", "Pull-over haltère"], ["pullover-2", "Pull-over bras tendus"]], "ecarte": [["ecarte-1", "Rapprochement des bras (écarté couché)"]]};
+const TAILLES_V={"curlb-1.mp4": 598593, "curlh-1.mp4": 220712, "dc-1.mp4": 755079, "dc-2.mp4": 1759959, "dm-1.mp4": 408993, "ecarte-1.mp4": 1921127, "elev-1.mp4": 600111, "fentes-1.mp4": 985232, "oiseau-1.mp4": 399280, "oiseau-2.mp4": 1044452, "pullover-1.mp4": 989435, "pullover-2.mp4": 516227, "rowh-1.mp4": 411625, "tirage-1.mp4": 245447};
+const MEDIA_RX=/^musculation-eleves-media-v\d+$/;
+let HLV=new Set();
+const moV=o=>o<1e6?(o?'< 1 Mo':'0 Mo'):Math.round(o/1e6)+' Mo';
+const tousV=()=>[...new Set(Object.values(VIDEOS).flat().map(v=>v[0]+'.mp4'))];
+async function etatV(){try{const ks=await caches.keys(),k=ks.find(x=>MEDIA_RX.test(x));HLV=new Set();if(k){const c=await caches.open(k);(await c.keys()).forEach(r=>HLV.add(new URL(r.url).pathname.split('/').pop()))}}catch(e){}}
+function videosHTML(id,petit){const L=VIDEOS[id];if(!L)return '';
+  return `<h4>🎬 Vidéo${L.length>1?'s':''}</h4>${L.map(([f,t])=>`<figure class="vid"><video src="media/${f}.mp4" poster="media/${f}.jpg" controls playsinline muted loop preload="none"></video><figcaption class="small muted">${esc(t)}${HLV.has(f+'.mp4')?'':' · <span class="alerte-txt">pas encore sur le téléphone</span>'}</figcaption></figure>`).join('')}`}
+function carteVideos(){const T=tousV(),n=T.filter(f=>HLV.has(f)),reste=T.filter(f=>!HLV.has(f)),po=L=>L.reduce((a,f)=>a+(TAILLES_V[f]||0),0);
+  return `<section class="carte" id="carte-vid"><h3>🎬 Vidéos des exercices</h3>${reste.length?`<p class="small"><b>⚠ ${n.length} / ${T.length} vidéos sur ce téléphone.</b> Télécharge-les une fois, <b>avec le Wi-Fi</b>, dans l’appli ouverte depuis son icône : elles marcheront ensuite en salle, sans réseau.</p>
+   <div class="rangee"><button type="button" class="bt act" data-act="dlvid">⬇ Télécharger ${n.length?'le reste':'les vidéos'} (${moV(po(reste))})</button></div><div class="prog" id="progv" hidden><i></i></div>`
+   :`<p class="small">✓ ${T.length} vidéos sur le téléphone : elles marchent sans réseau. <button type="button" class="lien small" data-act="videvid">Les effacer</button></p>`}</section>`}
+async function dlVideos(){const T=tousV().filter(f=>!HLV.has(f));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  const p=$('progv'),b=document.querySelector('[data-act="dlvid"]');if(p)p.hidden=false;if(b){b.disabled=true;b.textContent='Téléchargement… reste sur cet écran'}
+  let n=0,err=0;for(const f of T){try{const r=await fetch('media/'+f);if(!r.ok)err++;else await r.arrayBuffer();await fetch('media/'+f.replace('.mp4','.jpg')).catch(()=>{})}catch(e){err++}n++;if(p)p.firstChild.style.width=Math.round(100*n/T.length)+'%'}
+  await etatV();toast(err?err+' vidéo(s) non téléchargée(s) : réessaie avec le Wi-Fi.':'Vidéos gardées sur le téléphone ✓');rendre()}
+async function videVideos(){try{const ks=await caches.keys();await Promise.all(ks.filter(x=>MEDIA_RX.test(x)).map(k=>caches.delete(k)))}catch(e){}HLV=new Set();toast('Vidéos effacées du téléphone.');rendre()}
+etatV().then(()=>{try{rendre()}catch(e){}});
 /* v2.6 : fiches d'exercice complètes et répertoire de l'échauffement */
 function ouvrirPoster(id){
   const src = ficheImg(id);
   fenetre(`<div class="rangee" style="justify-content:space-between"><h3>${esc(FICHES[id])}</h3><button type="button" class="bt mini" data-act="fermerFen">Fermer</button></div>
-   <a href="${src}" target="_blank" rel="noopener"><img class="poster" src="${src}" alt="Fiche : ${esc(FICHES[id])}"></a>
+   ${videosHTML(id)}<a href="${src}" target="_blank" rel="noopener"><img class="poster" src="${src}" alt="Fiche : ${esc(FICHES[id])}"></a>
    <p class="small muted">Touche la fiche pour l'ouvrir en grand et zoomer.</p><button type="button" class="bt pleine" data-act="fermerFen">Fermer</button>`);
 }
 function ouvrirEchauf(id){
@@ -595,17 +616,17 @@ function ouvrirEchauf(id){
 function vueFiches(){
   const ids = Object.keys(FICHES);
   return `<h2>🎯 Les 3 mobiles</h2><section class="carte"><p class="small muted">Touche une affiche pour voir le tableau complet : %, séries, répétitions, récupération, sensation attendue.</p><div class="mob-choix">${MOBILES_ORDRE.map(m => `<button type="button" style="--mc:${MOBILES[m].coul}" data-act="mobiles"><img src="${MOB_IMG[m]}" alt=""><span>${MOBILES[m].nom}</span></button>`).join('')}</div></section>
-   <h2>📖 Fiches d'exercice</h2>
+   <h2>📖 Fiches d'exercice</h2>${carteVideos()}
    ${[['haut','💪 Haut du corps'],['tronc','🧱 Tronc'],['bas','🦵 Bas du corps']].map(([z, t]) => {
      const l = ids.filter(id => (atelier(id) || {}).zone === z).sort((x, y) => atelier(x).groupe.localeCompare(atelier(y).groupe, 'fr') || FICHES[x].localeCompare(FICHES[y], 'fr'));
      const tr = z === 'tronc' ? ['gainage','gainlat','crunch','crunch_inv','deadbug','birddog','mclimb','taps','rtwist'].filter(k => ECH_ITEM[k]) : [];
-     return `<section class="carte"><h3>${t}</h3>${l.length ? `<div class="fiches-grille">${l.map(id => `<button type="button" class="fiche-vig" data-poster="${id}"><img src="${imgAtelier(id) || ficheImg(id)}" alt="" loading="lazy"><span>${esc(FICHES[id])}</span><small class="muted">${esc(atelier(id).groupe)}</small></button>`).join('')}</div>` : ''}
+     return `<section class="carte"><h3>${t}</h3>${l.length ? `<div class="fiches-grille">${l.map(id => `<button type="button" class="fiche-vig" data-poster="${id}"><img src="${imgAtelier(id) || ficheImg(id)}" alt="" loading="lazy"><span>${VIDEOS[id]?'🎬 ':''}${esc(FICHES[id])}</span><small class="muted">${esc(atelier(id).groupe)}</small></button>`).join('')}</div>` : ''}
       ${tr.length ? `<p class="small muted">Pas d'atelier à charge pour le tronc : abdominaux et gainage au poids du corps.</p><div class="fiches-grille">${tr.map(k => `<button type="button" class="fiche-vig" data-ech="${k}"><img src="${imgEchauf(k)}" alt="" loading="lazy"><span>${esc(ECH_ITEM[k][1])}</span><small class="muted">Abdominaux</small></button>`).join('')}</div>` : ''}</section>`}).join('')}
    <h2>🔥 Échauffement</h2>${ECHAUF_LIB.map(g => `<section class="carte"><h3>${esc(g.t)}</h3><p class="small muted">${esc(g.i)}</p><div class="ech-liste">${g.l.map(([id, nom, txt]) => `<button type="button" class="ech-it" data-ech="${id}"><img src="${imgEchauf(id)}" alt="" loading="lazy"><span><b>${esc(nom)}</b><br><span class="small">${esc(txt)}</span></span></button>`).join('')}</div></section>`).join('')}`;
 }
 function ficheAtelier(a){
   const im = imgAtelier(a.id);
-  return `<details><summary>Fiche : placement, respiration, sécurité</summary>${im ? `<img class="illu" src="${im}" alt="${esc(a.nom)}" loading="lazy">` : ''}<p class="small muted">${esc(a.muscles)} · ${esc(SUPPORTS[a.support].nom)}</p><ul class="ats small">${a.crit.map(c => `<li>${esc(c)}</li>`).join('')}</ul><p class="small"><b>Respiration.</b> ${esc(a.resp)}</p><p class="small"><b>Sécurité.</b> ${esc(a.secu)}</p>${a.moins ? `<p class="small"><b>− Plus facile.</b> ${esc(a.moins)}</p>` : ''}${a.plus ? `<p class="small"><b>+ Plus difficile.</b> ${esc(a.plus)}</p>` : ''}</details>`;
+  return `<details><summary>Fiche : placement, respiration, sécurité${VIDEOS[a.id]?' · 🎬 vidéo':''}</summary>${videosHTML(a.id)}${im ? `<img class="illu" src="${im}" alt="${esc(a.nom)}" loading="lazy">` : ''}<p class="small muted">${esc(a.muscles)} · ${esc(SUPPORTS[a.support].nom)}</p><ul class="ats small">${a.crit.map(c => `<li>${esc(c)}</li>`).join('')}</ul><p class="small"><b>Respiration.</b> ${esc(a.resp)}</p><p class="small"><b>Sécurité.</b> ${esc(a.secu)}</p>${a.moins ? `<p class="small"><b>− Plus facile.</b> ${esc(a.moins)}</p>` : ''}${a.plus ? `<p class="small"><b>+ Plus difficile.</b> ${esc(a.plus)}</p>` : ''}</details>`;
 }
 function carteCircuit(){
   const s = sea(EL(), 'S1'), c = s.circuit || {};
@@ -1313,6 +1334,8 @@ document.addEventListener('click', async ev => {
     case 'fichesRetour': FICHES_LIBRES = false;rendre();window.scrollTo(0, 0);break;
     case 'calcLibre': calcLibre();break;
     case 'fermerFen': fermerFen();break;
+    case 'dlvid': dlVideos();break;
+    case 'videvid': videVideos();break;
     case 'valCode': validerCode(d.id);break;
     case 'codeOubli': codeOubli(d.id);break;
     case 'carnetCode': ouvrir(d.id);break;

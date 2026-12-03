@@ -1,7 +1,8 @@
 /* Hors ligne : l'appli est gardée sur le téléphone après la 1re ouverture.
    À chaque mise en ligne : augmenter VERSION (musculation-eleves-vN). */
-const VERSION='musculation-eleves-v6.17';
+const VERSION='musculation-eleves-v6.18';
 // Toutes les applis partagent le même stockage (même adresse github.io) : on n'efface QUE les anciennes versions de CETTE appli.
+const MEDIA='musculation-eleves-media-v1';   // vidéos : cache à part, gardé d'une version à l'autre
 const MES_CACHES=/^musculation-eleves-v\d+(?:\.\d+)?$/;
 const sous3s=p=>{p.catch(()=>{});return Promise.race([p,new Promise((_,non)=>setTimeout(()=>non(new Error('réseau lent')),3000))])};
 const FICHIERS=['./','index.html','app.js','eps-seances.js','minuteur.js','eps-sifflet.js','muscu-donnees.js','aide.js','eps-aide.js','eps-maj.js','eps-demo.js','eps-rappel.js','eps-pouls.js','qrcode.js','jsqr.js','eps-code.js','eps-charte-v1.css',
@@ -10,8 +11,15 @@ const FICHIERS=['./','index.html','app.js','eps-seances.js','minuteur.js','eps-s
   'polices/archivo.woff2','polices/atkinson-400.woff2','polices/atkinson-700.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FICHIERS.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>MES_CACHES.test(k)&&k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+// Vidéos (comme en gym) : gardées entières au premier chargement, puis servies depuis le téléphone, par morceaux si le lecteur le demande.
+async function media(req){const c=await caches.open(MEDIA),url=new URL(req.url).pathname;let r=await c.match(url);
+  if(!r){r=await fetch(url);if(r.status!==200)return r;await c.put(url,r.clone())}
+  if(!/\.mp4$/.test(url))return r;const range=req.headers.get('range');if(!range)return r;
+  const buf=await r.arrayBuffer(),m=/bytes=(\d*)-(\d*)/.exec(range),tot=buf.byteLength,d=m&&m[1]?+m[1]:0,f=m&&m[2]?Math.min(+m[2],tot-1):tot-1;
+  return new Response(buf.slice(d,f+1),{status:206,headers:{'Content-Type':'video/mp4','Content-Range':`bytes ${d}-${f}/${tot}`,'Content-Length':String(f-d+1),'Accept-Ranges':'bytes'}})}
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
+  if(/\/media\/[\w-]+\.(mp4|jpg)$/.test(new URL(e.request.url).pathname)){e.respondWith(media(e.request));return}
   const net=fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.status===200){const c=r.clone();caches.open(VERSION).then(x=>x.put(e.request,c))}return r});
   e.respondWith(sous3s(net).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(h=>h||net)));
 });
