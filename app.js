@@ -424,6 +424,7 @@ function carteEchauffement(s1){   // v3.0 : échauffement guidé en 5 parties, c
      <details class="wdet"${OUV_ECH.has(x.k) ? ' open' : ''} data-wdet="${x.k}"><summary>Voir le détail${x.compte ? ' · ' + x.compte(has) : ''}</summary>${x.intro ? `<p class="small muted">${esc(x.intro)}</p>` : ''}<div class="wgrid">${x.l.map(id => typeof id === 'string' ? carte(id, (x.star || []).includes(id)) : id.html).join('')}</div></details></div>`}).join('');
   const aut = autre(), renf = renfEch();
   return `<section class="carte"><h3>🔥 Mon échauffement · ${esc(prenom(EL().nom))} · ${faites}/${P.length}</h3>
+   <p><a class="bt" href="fiche-echauffement-musculation.pdf" target="_blank" rel="noopener">📄 Fiche échauffement illustrée (PDF)</a></p>
    <p class="small muted">Environ 15 min. Touche une étape quand elle est faite, ou coche les exercices dans « Voir le détail ». Les coches sont à toi${aut ? ` : si ${esc(prenom(aut.nom))} a fait la même chose, reporte-les-lui en une touche (bouton sous les étapes)` : ''}.</p>
    <div class="wtimer" id="wtimer"${WT ? '' : ' hidden'}><span id="wtt">0:00</span><button type="button" class="bt mini" data-wta="stop">Arrêter</button></div>
    ${parts}
@@ -629,7 +630,7 @@ function vueFiches(){
      const tr = z === 'tronc' ? ['gainage','gainlat','crunch','crunch_inv','deadbug','birddog','mclimb','taps','rtwist'].filter(k => ECH_ITEM[k]) : [];
      return `<section class="carte"><h3>${t}</h3>${l.length ? `<div class="fiches-grille">${l.map(id => `<button type="button" class="fiche-vig" data-poster="${id}"><img src="${imgAtelier(id) || ficheImg(id)}" alt="" loading="lazy"><span>${VIDEOS[id]?'🎬 ':''}${esc(FICHES[id])}</span><small class="muted">${esc(atelier(id).groupe)}</small></button>`).join('')}</div>` : ''}
       ${tr.length ? `<p class="small muted">Pas d'atelier à charge pour le tronc : abdominaux et gainage au poids du corps.</p><div class="fiches-grille">${tr.map(k => `<button type="button" class="fiche-vig" data-ech="${k}"><img src="${imgEchauf(k)}" alt="" loading="lazy"><span>${esc(ECH_ITEM[k][1])}</span><small class="muted">Abdominaux</small></button>`).join('')}</div>` : ''}</section>`}).join('')}
-   <h2>🔥 Échauffement</h2>${ECHAUF_LIB.map(g => `<section class="carte"><h3>${esc(g.t)}</h3><p class="small muted">${esc(g.i)}</p><div class="ech-liste">${g.l.map(([id, nom, txt]) => `<button type="button" class="ech-it" data-ech="${id}"><img src="${imgEchauf(id)}" alt="" loading="lazy"><span><b>${esc(nom)}</b><br><span class="small">${esc(txt)}</span></span></button>`).join('')}</div></section>`).join('')}`;
+   <h2>🔥 Échauffement</h2><p><a class="bt" href="fiche-echauffement-musculation.pdf" target="_blank" rel="noopener">📄 Fiche échauffement illustrée (PDF)</a></p>${ECHAUF_LIB.map(g => `<section class="carte"><h3>${esc(g.t)}</h3><p class="small muted">${esc(g.i)}</p><div class="ech-liste">${g.l.map(([id, nom, txt]) => `<button type="button" class="ech-it" data-ech="${id}"><img src="${imgEchauf(id)}" alt="" loading="lazy"><span><b>${esc(nom)}</b><br><span class="small">${esc(txt)}</span></span></button>`).join('')}</div></section>`).join('')}`;
 }
 function ficheAtelier(a){
   const im = imgAtelier(a.id);
