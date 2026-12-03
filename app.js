@@ -88,6 +88,7 @@ function rendre(){
   const corps = {seance:vueSeance, charges:vueCharges, projet:vueProjet, carnet:vueCarnet, fiches:vueFiches, envoyer:vueEnvoyer}[ONGLET]();
   main.style.minHeight = main.offsetHeight + 'px';
   main.innerHTML = demo + `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>` + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + corps;
+  {const q = main.querySelector('.qui');document.documentElement.style.setProperty('--qh', (q ? q.offsetHeight : 0) + 'px')}   /* la barre des séquences se colle sous « Qui pratique ? » */
   const bs = $('btnSeance');if(bs)EPSSeances.bouton(bs, {cle:'musculation-eleves:seance', rang:SEANCES_IDS.indexOf(SEANCE), total:SEANCES_IDS.length, texte:SEANCE + ' <span aria-hidden="true">▾</span>'});
   window.scrollTo(0, y);
   if(anc){try{const n = main.querySelector(anc.sel);if(n){const d = n.getBoundingClientRect().top - anc.top;if(Math.abs(d) > 1)window.scrollBy(0, d)}}catch(e){}}
@@ -307,7 +308,9 @@ function vueSeance(){
   let h = puces + `<div class="rangee" style="justify-content:flex-end"><button type="button" class="bt mini" data-act="scanClasse" data-libre>📷 QR de la classe</button></div><h2>${SEANCE} · ${esc(s.titre)}</h2><p class="muted small">${esc(s.obj)}</p>` + carteAbsence();
   const L = sequences(n), sq = etatSeq(e, SEANCE), ouv = seqOuverte(L, sq);
   const faitesN = L.filter(x => sq.fini[x.k]).length;
-  h += `<div class="seq-prog" aria-label="progression"><span>Séquences terminées : ${faitesN} / ${L.length}</span><span class="seq-barre"><i style="width:${Math.round(faitesN / L.length * 100)}%"></i></span></div>`;
+  /* charte (03/12/2026) : barre compacte commune aux applis élèves : terminé = vert ✓, en cours = bleu nuit + titre, à faire = blanc ; toucher ouvre la séquence */
+  h += `<nav class="sb2" aria-label="Séquences terminées : ${faitesN} sur ${L.length}"><div class="sbar2">${L.map((x, i) => {const fini = !!sq.fini[x.k], c = x.k === ouv;
+    return `<button type="button" class="sb2-c${fini ? ' ok' : ''}${c ? ' cur' : ''}" data-seqgo="${x.k}" aria-label="Séquence ${i + 1}${fini ? ' (terminée)' : ''}">${c ? `<span class="sb2-n">${fini ? '✓' : i + 1}</span><span class="sb2-t">${esc(x.t)}</span>` : fini ? '✓' : i + 1}</button>`}).join('')}</div></nav>`;
   L.forEach((x, i) => {
     const fini = !!sq.fini[x.k], ouvert = x.k === ouv, st = fini ? ['fini', '✓ Terminé'] : ouvert || (x.commence && x.commence()) ? ['cours', '◐ En cours'] : ['faire', '○ À réaliser'];
     h += `<section class="seq st-${st[0]}${ouvert ? ' ouv' : ''}" id="seq-${x.k}"><button type="button" class="seq-tete" data-seq="${x.k}" aria-expanded="${ouvert}"><span class="seq-n">${fini ? '✓' : i + 1}</span><span class="seq-t"><b>Séquence ${i + 1} · ${esc(x.t)}</b><small>${st[1]}</small></span><span class="seq-ch" aria-hidden="true">${ouvert ? '▴' : '▾'}</span></button>`;
@@ -1288,6 +1291,7 @@ document.addEventListener('click', async ev => {
   if(d.tdisq){const sp = SUPPORTS[atelier(T.at).support];T.charge = Math.max(sp.vide, +(T.charge + 2 * +d.tdisq).toFixed(1));rendreTest();return}
   if(d.tfix){const p = chargesPossibles(atelier(T.at).support), k = p.indexOf(T.charge), n = p[Math.max(0, Math.min(p.length - 1, (k < 0 ? 0 : k) + +d.tfix))];if(n != null)T.charge = n;rendreTest();return}
   if(d.treserve){T.reserve = d.treserve;T.charge = monteeConseillee(atelier(T.at).support, T.base, d.treserve);rendreTest();return}
+  if(d.seqgo){const sq = etatSeq(EL(), SEANCE);sq.ouv = d.seqgo;sauver();rendre();setTimeout(() => {const x = document.getElementById('seq-' + d.seqgo);if(x)x.scrollIntoView({block:'start'})}, 0);return}
   if(d.seq){const sq = etatSeq(EL(), SEANCE), L = sequences(+SEANCE.slice(1)), cur = seqOuverte(L, sq);sq.ouv = cur === d.seq ? '' : d.seq;sauver();rendre();return}
   if(d.seqfin){if(d.conf && !confirm(d.conf))return;const sq = etatSeq(EL(), SEANCE), L = sequences(+SEANCE.slice(1));sq.fini[d.seqfin] = jour();
     const i = L.findIndex(x => x.k === d.seqfin), nx = L.slice(i + 1).concat(L.slice(0, i)).find(x => !sq.fini[x.k]);sq.ouv = nx ? nx.k : '';ANCRE = null;sauver();rendre();
@@ -1405,7 +1409,7 @@ window.addEventListener('eps-avant-maj', () => sauver());
 /* ---------- Séance du jour (eps-code.js v2) : la saisie n'est ouverte qu'en cours, avec le QR du jour du professeur ---------- */
 if(window.EPSCode)EPSCode.eleve({app:'mue', qrApp:'MUS', scanner:v => scanner(async t => {let o;try{o = await decoderQR(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}await v(o);return recevoirClasse(o)}, '📷 QR du jour'), classe:() => B && !DEMO ? B.classe || '' : '', seance:() => SEANCE, seances:() => SEANCES_IDS,
   nom:x => x + ' · ' + (seanceById(x) || {titre:''}).titre, ouvrir:x => {SEANCE = x;ONGLET = 'seance';rendre()}, zone:'#main',
-  actif:() => !!B && ONGLET === 'seance', libreSel:'.seq-tete,.titre-fiche,.protocole summary,.puces button,.se-bt,.qui button,[data-fiche],[data-poster],[data-ech],[data-libre],details summary,[data-act="mobiles"]', demo:() => DEMO, bandeau:true});
+  actif:() => !!B && ONGLET === 'seance', libreSel:'.seq-tete,.sb2-c,.titre-fiche,.protocole summary,.puces button,.se-bt,.qui button,[data-fiche],[data-poster],[data-ech],[data-libre],details summary,[data-act="mobiles"]', demo:() => DEMO, bandeau:true});
 
 /* ---------- Démarrage ---------- */
 if(/[?&]demo\b/.test(location.search)){DEMO = true;B = binomeDemo();SEANCE = 'S5'}
