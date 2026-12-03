@@ -468,7 +468,9 @@ function wTimer(sec){clearInterval(WT && WT.i);const fin = Date.now() + sec * 10
   WT = {fin, i:setInterval(maj, 500)};maj();
 }
 /* v6.0 : le titre ouvre la même fiche que l'image */
-function titreFiche(id, txt){return `<button type="button" class="titre-fiche" data-fiche="${id}">${esc(txt || atelier(id).nom)}</button>`}
+/* v6.34 : numéro de la fiche dans la salle (1 à 16) devant le nom, pour se repérer */
+const numF=id=>{const a=atelier(id);return a&&a.n?`<span class="num-f" title="Fiche n° ${a.n}">${a.n}</span>`:''};
+function titreFiche(id, txt){return `<button type="button" class="titre-fiche" data-fiche="${id}">${numF(id)}${esc(txt || atelier(id).nom)}</button>`}
 function vignette(id){
   const im = imgAtelier(id), a = atelier(id);
   return im ? `<button type="button" class="vign-bt" data-fiche="${id}" aria-label="Fiche : ${esc(a.nom)}"><img class="vign" src="${im}" alt="" loading="lazy"></button>`
@@ -615,7 +617,7 @@ const libCharge=(sup,mot)=>{const S=SUPPORTS[sup]||{};return S.unite==='par halt
 /* v2.6 : fiches d'exercice complètes et répertoire de l'échauffement */
 function ouvrirPoster(id){
   const src = ficheImg(id);
-  fenetre(`<div class="rangee" style="justify-content:space-between"><h3>${esc(FICHES[id])}</h3><button type="button" class="bt mini" data-act="fermerFen">Fermer</button></div>
+  fenetre(`<div class="rangee" style="justify-content:space-between"><h3>${numF(id)}${esc(FICHES[id])}</h3><button type="button" class="bt mini" data-act="fermerFen">Fermer</button></div>
    ${videosHTML(id)}<a href="${src}" target="_blank" rel="noopener"><img class="poster" src="${src}" alt="Fiche : ${esc(FICHES[id])}"></a>
    <p class="small muted">Touche la fiche pour l'ouvrir en grand et zoomer.</p><button type="button" class="bt pleine" data-act="fermerFen">Fermer</button>`);
 }
@@ -628,10 +630,12 @@ function vueFiches(){
   const ids = Object.keys(FICHES);
   return `<h2>🎯 Les 3 mobiles</h2><section class="carte"><p class="small muted">Touche une affiche pour voir le tableau complet : %, séries, répétitions, récupération, sensation attendue.</p><div class="mob-choix">${MOBILES_ORDRE.map(m => `<button type="button" style="--mc:${MOBILES[m].coul}" data-act="mobiles"><img src="${MOB_IMG[m]}" alt=""><span>${MOBILES[m].nom}</span></button>`).join('')}</div></section>
    <h2>📖 Fiches d'exercice</h2>${carteVideos()}
+   ${(() => {const sal = ATELIERS.filter(a => a.n).sort((x, y) => x.n - y.n).map(a => a.id);
+     return sal.length ? `<section class="carte"><h3>🔢 Les ${sal.length} ateliers de la salle</h3><p class="small muted">Dans l’ordre des numéros affichés dans la salle : n° 1 côté Vitres → n° ${sal.length} côté Vestiaire.</p><div class="fiches-grille">${sal.map(id => `<button type="button" class="fiche-vig" ${FICHES[id] ? `data-poster="${id}"` : `data-fiche="${id}"`}><img src="${imgAtelier(id) || (FICHES[id] ? ficheImg(id) : '')}" alt="" loading="lazy"><span>${numF(id)}${VIDEOS[id]?'🎬 ':''}${esc(FICHES[id] || atelier(id).nom)}</span><small class="muted">${esc(atelier(id).groupe)}</small></button>`).join('')}</div></section><h2 style="font-size:18px">Autres exercices</h2>` : ''})()}
    ${[['haut','💪 Haut du corps'],['tronc','🧱 Tronc'],['bas','🦵 Bas du corps']].map(([z, t]) => {
-     const l = ids.filter(id => (atelier(id) || {}).zone === z).sort((x, y) => atelier(x).groupe.localeCompare(atelier(y).groupe, 'fr') || FICHES[x].localeCompare(FICHES[y], 'fr'));
+     const l = ids.filter(id => (atelier(id) || {}).zone === z && !(atelier(id) || {}).n).sort((x, y) => atelier(x).groupe.localeCompare(atelier(y).groupe, 'fr') || FICHES[x].localeCompare(FICHES[y], 'fr'));
      const tr = z === 'tronc' ? ['gainage','gainlat','crunch','crunch_inv','deadbug','birddog','mclimb','taps','rtwist'].filter(k => ECH_ITEM[k]) : [];
-     return `<section class="carte"><h3>${t}</h3>${l.length ? `<div class="fiches-grille">${l.map(id => `<button type="button" class="fiche-vig" data-poster="${id}"><img src="${imgAtelier(id) || ficheImg(id)}" alt="" loading="lazy"><span>${VIDEOS[id]?'🎬 ':''}${esc(FICHES[id])}</span><small class="muted">${esc(atelier(id).groupe)}</small></button>`).join('')}</div>` : ''}
+     return `<section class="carte"><h3>${t}</h3>${l.length ? `<div class="fiches-grille">${l.map(id => `<button type="button" class="fiche-vig" data-poster="${id}"><img src="${imgAtelier(id) || ficheImg(id)}" alt="" loading="lazy"><span>${numF(id)}${VIDEOS[id]?'🎬 ':''}${esc(FICHES[id])}</span><small class="muted">${esc(atelier(id).groupe)}</small></button>`).join('')}</div>` : ''}
       ${tr.length ? `<p class="small muted">Pas d'atelier à charge pour le tronc : abdominaux et gainage au poids du corps.</p><div class="fiches-grille">${tr.map(k => `<button type="button" class="fiche-vig" data-ech="${k}"><img src="${imgEchauf(k)}" alt="" loading="lazy"><span>${esc(ECH_ITEM[k][1])}</span><small class="muted">Abdominaux</small></button>`).join('')}</div>` : ''}</section>`}).join('')}
    <h2>🔥 Échauffement</h2><p><a class="bt" href="fiche-echauffement-musculation.pdf" target="_blank" rel="noopener">📄 Fiche échauffement illustrée (PDF)</a></p>${ECHAUF_LIB.map(g => `<section class="carte"><h3>${esc(g.t)}</h3><p class="small muted">${esc(g.i)}</p><div class="ech-liste">${g.l.map(([id, nom, txt]) => `<button type="button" class="ech-it" data-ech="${id}"><img src="${imgEchauf(id)}" alt="" loading="lazy"><span><b>${esc(nom)}</b><br><span class="small">${esc(txt)}</span></span></button>`).join('')}</div></section>`).join('')}`;
 }
