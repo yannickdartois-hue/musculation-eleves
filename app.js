@@ -610,6 +610,8 @@ async function dlVideos(){const T=tousV().filter(f=>!HLV.has(f));try{navigator.s
   await etatV();toast(err?err+' vidéo(s) non téléchargée(s) : réessaie avec le Wi-Fi.':'Vidéos gardées sur le téléphone ✓');rendre()}
 async function videVideos(){try{const ks=await caches.keys();await Promise.all(ks.filter(x=>MEDIA_RX.test(x)).map(k=>caches.delete(k)))}catch(e){}HLV=new Set();toast('Vidéos effacées du téléphone.');rendre()}
 etatV().then(()=>{try{rendre()}catch(e){}});
+/* v6.28 : libellé clair de la charge — un seul haltère, ou la barre chargée (barre + disques) */
+const libCharge=(sup,mot)=>{const S=SUPPORTS[sup]||{};return S.unite==='par haltère'?`${mot||'Charge'} d’<b>un</b> haltère (kg)`:S.disques?`${mot||'Charge'} de la barre chargée (kg, barre + disques)`:`${mot||'Charge'} (kg)`};
 /* v2.6 : fiches d'exercice complètes et répertoire de l'échauffement */
 function ouvrirPoster(id){
   const src = ficheImg(id);
@@ -860,7 +862,7 @@ function validerTest(){
 function saisieDirecte(at){
   const a = atelier(at);
   fenetre(`<h3>Saisie directe · ${esc(a.nom)}</h3><p class="small">Tu connais déjà ta charge, sans refaire de test : indique une série réussie <b>proprement</b>, sans aide. Idéalement 10 répétitions (ton 10 RM) ; entre 3 et 10 accepté.</p>
-   <label class="ch">Charge totale (kg, ${esc(SUPPORTS[a.support].unite)})</label><input type="number" inputmode="decimal" id="dCh"><label class="ch">Répétitions réussies</label><input type="number" inputmode="numeric" id="dRp" min="3" max="10" value="10">
+   <label class="ch">${libCharge(a.support)}</label><input type="number" inputmode="decimal" id="dCh"><label class="ch">Répétitions réussies</label><input type="number" inputmode="numeric" id="dRp" min="3" max="10" value="10">
    <p class="small" id="dRes"></p><div class="rangee"><button type="button" class="bt act" data-act="valDirect" data-at="${at}">Enregistrer</button><button type="button" class="bt" data-act="fermerFen">Annuler</button></div>`);
 }
 /* ---------- défi par équipes (v6.23) et nuage de mots (v6.24) retirés ---------- */
@@ -1002,7 +1004,7 @@ function modifierExo(at){
   fenetre(`<h3>Fait autrement · ${esc(a.nom)}</h3><p class="small muted">Note seulement ce qui a changé par rapport au prévu.</p>
    <label class="ch">Séries faites</label><input type="number" inputmode="numeric" id="mSe" value="${re.series || p.series || ''}">
    <label class="ch">${a.temps ? 'Secondes tenues' : 'Répétitions par série'}</label><input type="number" inputmode="numeric" id="mRp" value="${re.reps || p.reps || ''}">
-   ${a.type === 'charge' ? `<label class="ch">Charge (kg, ${esc(SUPPORTS[a.support].unite)})</label><input type="number" inputmode="decimal" id="mCh" value="${re.charge || (p.charge ? p.charge.charge : '')}">` : ''}
+   ${a.type === 'charge' ? `<label class="ch">${libCharge(a.support)}</label><input type="number" inputmode="decimal" id="mCh" value="${re.charge || (p.charge ? p.charge.charge : '')}">` : ''}
    <div class="rangee" style="margin-top:12px"><button type="button" class="bt act" data-act="valModif" data-at="${at}">Enregistrer</button><button type="button" class="bt" data-act="fermerFen">Annuler</button></div>`);
 }
 function changerListe(){
@@ -1107,13 +1109,13 @@ function rendreCalc(){
   let corps = '';
   if(CALC.mode === 'cm'){
     const ch = num(CALC.ch), rp = +CALC.rp, cm = ch && brzycki(ch, rp);
-    corps = `<div class="calc-serie"><div><label class="ch">Charge soulevée (kg)</label><input class="calc-gros" type="number" inputmode="decimal" id="cCh" value="${CALC.ch}" placeholder="ex. 20"></div>
+    corps = `<div class="calc-serie"><div><label class="ch">${libCharge(CALC.sup,'Charge soulevée')}</label><input class="calc-gros" type="number" inputmode="decimal" id="cCh" value="${CALC.ch}" placeholder="ex. 20"></div>
       <div><label class="ch">Répétitions réussies</label><div class="calc-pas"><button type="button" data-crp="-1">−</button><b>${rp}</b><button type="button" data-crp="1">+</button></div></div></div>
       <div class="calc-res">${cm ? `<span>Ta charge max estimée (± 10 %)</span><b>${fmtKg(cm)}</b><small>${fmtKg(ch)} × ${rp} rép. → ${fmtKg(ch)} × 36 ÷ (37 − ${rp})</small><button type="button" class="bt act" data-act="calcUtiliser" data-cm="${cm}">Voir mes charges à chaque % →</button>` : `<span>Entre une charge et 3 à 10 répétitions</span>`}</div>
       <p class="small muted">Plus la série est courte (3 à 6 répétitions), plus l'estimation est juste. Au-delà de 10, elle n'est plus fiable.</p>`;
   } else {
     const cm = num(CALC.cm), p = +CALC.p, r = cm > 0 ? chargeReelle(CALC.sup, cm * p / 100) : null, mob = MOBILES_ORDRE.filter(k => p >= MOBILES[k].pct[0] && p <= MOBILES[k].pct[1]);
-    corps = `<label class="ch">Ma charge max estimée (kg)</label><input class="calc-gros" type="number" inputmode="decimal" id="cCm" value="${CALC.cm}" placeholder="ex. 30">
+    corps = `<label class="ch">${libCharge(CALC.sup,'Ma charge max estimée')}</label><input class="calc-gros" type="number" inputmode="decimal" id="cCm" value="${CALC.cm}" placeholder="ex. 30">
       ${cm > 0 ? `<div class="calc-res" id="cRes"><span>À <b>${p} %</b>${mob.length ? ' · ' + mob.map(k => `<i style="background:${MOBILES[k].coul}">${MOBILES[k].nom}</i>`).join(' ') : ''}</span><b>${r ? fmtKg(r.charge) : '—'}</b>${r ? `<small>${esc(r.compo)}</small>` : ''}</div>
       <input type="range" id="cP" min="30" max="85" step="5" value="${p}" class="calc-curseur" aria-label="Pourcentage">
       <div class="calc-grille">${[40,50,55,60,65,70,75,80].map(q => {const x = chargeReelle(CALC.sup, cm * q / 100), mb = MOBILES_ORDRE.filter(k => q >= MOBILES[k].pct[0] && q <= MOBILES[k].pct[1]);
