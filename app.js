@@ -868,7 +868,8 @@ function saisieDirecte(at){
   const a = atelier(at);
   fenetre(`<h3>Saisie directe · ${esc(a.nom)}</h3><p class="small">Tu connais déjà ta charge, sans refaire de test : indique une série réussie <b>proprement</b>, sans aide. Idéalement 10 répétitions (ton 10 RM) ; entre 3 et 10 accepté.</p>
    <label class="ch">${libCharge(a.support)}</label><input type="number" inputmode="decimal" id="dCh"><label class="ch">Répétitions réussies</label><input type="number" inputmode="numeric" id="dRp" min="3" max="10" value="10">
-   <p class="small" id="dRes"></p><div class="rangee"><button type="button" class="bt act" data-act="valDirect" data-at="${at}">Enregistrer</button><button type="button" class="bt" data-act="fermerFen">Annuler</button></div>`);
+   <p class="small" id="dRes"></p><div class="rangee"><button type="button" class="bt act" data-act="valDirect" data-at="${at}">Enregistrer</button><button type="button" class="bt" data-act="fermerFen">Annuler</button></div>
+   ${EL().rm[at] && !rmVerrou(EL()) ? `<p class="small muted" style="margin-top:14px">Atelier saisi par erreur ? <button type="button" class="lien small" data-act="supprRM" data-at="${at}">🗑 Supprimer ma charge max de cet atelier</button></p>` : ''}`);
 }
 /* ---------- défi par équipes (v6.23) et nuage de mots (v6.24) retirés ---------- */
 function motsSeance(S){
@@ -1390,6 +1391,8 @@ document.addEventListener('click', async ev => {
     case 'fichesRetour': FICHES_LIBRES = false;rendre();window.scrollTo(0, 0);break;
     case 'calcLibre': calcLibre();break;
     case 'fermerFen': fermerFen();break;
+    case 'supprRM': {const at = d.at, e = EL();if(!e.rm[at] || rmVerrou(e))break;if(!confirm('Supprimer la charge max de « ' + atelier(at).nom + ' » pour ' + prenom(e.nom) + ' ?'))break;
+      delete e.rm[at];if(e.tests)delete e.tests[at];sauver();fermerFen();rendre();toast('Charge max supprimée : tu pourras refaire le test.');break}
     case 'dlvid': dlVideos();break;
     case 'videvid': videVideos();break;
     case 'valCode': validerCode(d.id);break;
