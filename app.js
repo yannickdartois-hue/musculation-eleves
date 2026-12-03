@@ -87,7 +87,7 @@ function rendre(){
   const demo = DEMO ? `<div class="demo-bandeau"><span>👀 <b>Mode démo</b> : rien n'est enregistré.</span><button type="button" class="bt mini" data-act="quitterDemo">Quitter</button></div>` : '';
   const corps = {seance:vueSeance, charges:vueCharges, projet:vueProjet, carnet:vueCarnet, fiches:vueFiches, envoyer:vueEnvoyer}[ONGLET]();
   main.style.minHeight = main.offsetHeight + 'px';
-  main.innerHTML = demo + `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>` + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + corps;
+  main.innerHTML = demo + `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>` + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + (ONGLET === 'seance' ? repriseTests() : '') + corps;
   {const q = main.querySelector('.qui');document.documentElement.style.setProperty('--qh', (q ? q.offsetHeight : 0) + 'px')}   /* la barre des séquences se colle sous « Qui pratique ? » */
   const bs = $('btnSeance');if(bs)EPSSeances.bouton(bs, {cle:'musculation-eleves:seance', rang:SEANCES_IDS.indexOf(SEANCE), total:SEANCES_IDS.length, texte:SEANCE + ' <span aria-hidden="true">▾</span>'});
   window.scrollTo(0, y);
@@ -151,7 +151,7 @@ async function codeOubli(id){
 async function validerCode(id){
   const c = CARNETS[id];if(!c)return;
   if(await empreinte(id, $('oCode').value.trim()) !== c.code){$('oErr').textContent = 'Code faux.';return}
-  B = c;P = 0;ONGLET = 'seance';SEANCE = seanceEnCours();ecrire(CLE_DERNIER, id);fermerFen();rendre();window.scrollTo(0, 0);
+  B = c;P = 0;reprendreTests();ONGLET = 'seance';SEANCE = seanceEnCours();ecrire(CLE_DERNIER, id);fermerFen();rendre();window.scrollTo(0, 0);
 }
 function seanceEnCours(){ // première séance sans saisie, sinon la dernière
   for(const S of SEANCES_IDS)if(!B.e.some(e => (e.seances[S] && Object.keys(e.seances[S]).length) || (S === 'S2' && Object.keys(e.tests).length)))return S;
@@ -716,11 +716,62 @@ function carteRattrapage(ids){
   return `<section class="carte alerte-c"><h3>⏳ À rattraper · ${esc(prenom(e.nom))}</h3><p class="small">Pas encore de charge de référence sur ${m.length > 1 ? 'ces exercices' : 'cet exercice'} : fais le test 10 RM au début de l'exercice (5 min environ), ou une saisie directe si tu connais ta charge. Rien n'est bloqué.</p>
    ${m.map(at => `<div class="rangee ratt"><b>${esc(atelier(at).nom)}</b><button type="button" class="bt mini act" data-test="${at}">Test 10 RM</button><button type="button" class="bt mini" data-direct="${at}">Saisie directe</button></div>`).join('')}</section>`;
 }
-let T = null; // test en cours
-function ouvrirTest(at){
-  const a = atelier(at), e = EL(), pas = pasMontee(a.support);
+let T = null; // test en cours (élève affiché)
+/* v6.26 : un test en cours par élève du binôme (TS[index]) : on passe de l'un à l'autre sans rien perdre,
+   le chrono de récupération de l'un continue pendant la série de l'autre. Gardé jusqu'au lendemain (rechargement, mise à jour). */
+let TS = {};
+const CLE_TESTS = id => 'muscu-tests-en-cours-' + id;
+function garderTests(){
+  if(T)TS[T.el] = T;
+  if(!B || DEMO)return;
+  try{Object.keys(TS).length ? localStorage.setItem(CLE_TESTS(B.id), JSON.stringify({j:jour(), ts:TS})) : localStorage.removeItem(CLE_TESTS(B.id))}catch(e){}
+}
+function reprendreTests(){
+  TS = {};T = null;if(!B || DEMO)return;
+  try{const o = JSON.parse(localStorage.getItem(CLE_TESTS(B.id)) || 'null');if(o && o.j === jour() && o.ts)TS = o.ts}catch(e){}
+}
+function finirTest(el){delete TS[el];if(T && T.el === el)T = null;garderTests()}
+/* partenaire présent du binôme (aucun s'il est seul ou absent) */
+function iPartenaire(el){if(!B || B.e.length < 2)return -1;const i = el === 0 ? 1 : 0;return absent(B.e[i]) ? -1 : i}
+const mmss = r => Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0');
+function etatTest(st){
+  if(!st)return {t:'aucun test', k:''};
+  if(st.phase === 'serie')return {t:'série ' + (st.series.length + 1), k:''};
+  if(st.phase === 'recup'){const r = Math.max(0, Math.round((st.recupFin - Date.now()) / 1000));return r ? {t:'récup ' + mmss(r), k:'recup'} : {t:'prêt ✓', k:'pret'}}
+  return {t:'à valider', k:''};
+}
+function ongletsTest(){
+  const i = iPartenaire(T.el);if(i < 0)return '';
+  return `<div class="tt-onglets">${[0, 1].map(k => {const st = k === T.el ? T : TS[k], et = etatTest(st);
+    return `<button type="button" id="tt-${k}" class="tt t${'ab'[k]}${k === T.el ? ' ici' : ''}${et.k ? ' ' + et.k : ''}" data-tsw="${k}"><b>${esc(prenom(B.e[k].nom))}</b><span>${et.t}</span></button>`}).join('')}</div>`;
+}
+function boutonTour(){
+  const i = iPartenaire(T.el);if(i < 0)return '';
+  return `<button type="button" class="bt pleine au-tour t${'ab'[i]}" data-tsw="${i}">Au tour de ${esc(prenom(B.e[i].nom))} ▶</button>`;
+}
+/* bandeau « Test en cours » en haut de la page séance, quand on est sorti de l'écran de test */
+function repriseTests(){
+  if(!B || T)return '';const enCours = Object.keys(TS).map(Number).filter(k => B.e[k] && TS[k]);if(!enCours.length)return '';
+  return `<section class="carte reprise-test"><h3>⏱️ Test 10 RM en cours</h3>${enCours.map(k => `<button type="button" class="bt act pleine" data-act="reprendreTest" data-el="${k}" style="margin-top:6px">▶ ${esc(prenom(B.e[k].nom))} · ${esc(atelier(TS[k].at).nom)} · ${etatTest(TS[k]).t}</button>`).join('')}</section>`;
+}
+function nouveauTest(at, el){
+  const a = atelier(at), pas = pasMontee(a.support);
   const dep = chargeReelle(a.support, a.depart || SUPPORTS[a.support].vide || 4);
-  T = {at, el:P, series:[], charge:dep ? dep.charge : 4, cpt:0, norep:0, suite:0, phase:'serie', pas, recupFin:0, reserve:''};
+  return {at, el, series:[], charge:dep ? dep.charge : 4, cpt:0, norep:0, suite:0, phase:'serie', pas, recupFin:0, reserve:''};
+}
+function changerTest(i){
+  garderTests();
+  const at = T ? T.at : null;P = i;
+  T = TS[i] || (at ? nouveauTest(at, i) : null);
+  if(T)TS[i] = T;garderTests();rendreTest();rendre();
+  const el = $('ecranTest');if(el)el.scrollTop = 0;
+  toast('✏️ Test de ' + prenom(B.e[i].nom));
+}
+function ouvrirTest(at){
+  const st = TS[P];
+  if(st && st.at === at){T = st;rendreTest();return}   /* v6.26 : test déjà en cours sur cet atelier : on le reprend */
+  if(st && st.series.length && !confirm('Un test est déjà en cours sur ' + atelier(st.at).nom + '. L\'abandonner ?'))return;
+  T = nouveauTest(at, P);TS[P] = T;garderTests();
   rendreTest();
 }
 /* v6.0 : détail de la charge (barre, par côté, total) et réglage avec les vrais disques */
@@ -750,7 +801,8 @@ function rendreTest(){
   const a = atelier(T.at), e = B.e[T.el];
   let el = $('ecranTest');if(!el){el = document.createElement('div');el.className = 'ecran';el.id = 'ecranTest';document.body.appendChild(el)}
   const series = `<div class="series">${T.series.map((s, i) => `<span class="${s.valides >= 10 ? 'ok' : ''}">S${i + 1} : ${fmtKg(s.charge)} × ${s.valides}${s.norep ? ` (${s.norep} No REP)` : ''}</span>`).join('')}</div>`;
-  let h = `<div class="rangee" style="justify-content:space-between"><h3>Test 10 RM · ${titreFiche(T.at)}</h3><button type="button" class="bt mini" data-act="annulerTest">Quitter</button></div><p class="muted small">${esc(prenom(e.nom))} soulève, le partenaire compte et juge. Série ${T.series.length + (T.phase === 'serie' ? 1 : 0)} sur 5 au maximum.</p>${series}`;
+  garderTests();
+  let h = ongletsTest() + `<div class="rangee" style="justify-content:space-between"><h3>Test 10 RM · ${titreFiche(T.at)}</h3><button type="button" class="bt mini" data-act="annulerTest">Quitter</button></div><p class="muted small">${esc(prenom(e.nom))} soulève, le partenaire compte et juge. Série ${T.series.length + (T.phase === 'serie' ? 1 : 0)} sur 5 au maximum.</p>${T.phase === 'serie' && !T.series.length && !T.cpt && e.rm[T.at] ? `<p class="small retour">Tu as déjà ta charge de référence ici : touche <b>Quitter</b> pour choisir un autre atelier, ou refais le test.</p>` : ''}${series}`;
   if(T.phase === 'serie'){
     h += `<div class="charge-grande">${fmtKg(T.charge)}</div>${detailCharge(a.support, T.charge)}
      ${T.cpt === 0 ? reglageCharge(a.support) : ''}
@@ -763,6 +815,7 @@ function rendreTest(){
     const R = [['5', '5 ou plus'], ['24', '2 à 4'], ['01', '0 ou 1']];
     h += `<p class="retour ok">✓ 10 répétitions propres à ${fmtKg(T.base)}.</p>
      <p class="bti">Combien de répétitions propres te restait-il ?</p><div class="seg trois">${R.map(([k, t]) => `<button type="button" class="${T.reserve === k ? 'ici' : ''}" data-treserve="${k}">${t}</button>`).join('')}</div>
+     ${T.reserve !== '01' && iPartenaire(T.el) >= 0 ? boutonTour() + `<p class="small muted" style="text-align:center;margin-top:4px">Ton chrono de récupération continue pendant sa série.</p>` : ''}
      ${T.reserve === '01' ? `<p class="retour ok">Tu es à ton <b>10 RM</b> : arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button>`
       : T.reserve ? `<p class="small">On monte : prochaine série à <b>${fmtKg(T.charge)}</b>. Tu peux l'ajuster avec les disques.</p><div class="charge-grande petite">${fmtKg(T.charge)}</div>${detailCharge(a.support, T.charge)}${reglageCharge(a.support)}` : ''}
      ${T.series.length === 1 ? `<h4>Ressenti à la 1re série</h4>${ressentiHTML('test.' + T.at + '.premiere', (e.tests[T.at] || {ressentis:{}}).ressentis.premiere)}` : ''}
@@ -789,13 +842,20 @@ function finSerie(){
   if(ok && T.series.length < 5){T.base = T.charge;T.reserve = '';T.phase = 'recup';T.recupFin = Date.now() + 120000;T.repSif = 0;rendreTest();return}
   T.phase = 'fin';rendreTest();
 }
+setInterval(() => {if(!T)return;for(const k of [0, 1]){const st = k === T.el ? T : TS[k], b = $('tt-' + k);if(!b || !st)continue;const et = etatTest(st);
+  b.querySelector('span').textContent = et.t;b.classList.toggle('recup', et.k === 'recup');b.classList.toggle('pret', et.k === 'pret');
+  if(k !== T.el && et.k === 'pret' && !st.repSif){st.repSif = 1;garderTests();try{window.EPSSifflet && EPSSifflet.reprise()}catch(e){}toast(prenom(B.e[k].nom) + ' a fini sa récupération ✓')}}}, 500);
 setInterval(() => {const c = $('tChrono');if(!c || !T)return;const r = Math.max(0, Math.round((T.recupFin - Date.now()) / 1000));c.textContent = Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0');if(r === 0){c.style.color = 'var(--ok)';if(!T.repSif){T.repSif = 1;try{window.EPSSifflet && EPSSifflet.reprise()}catch(e){}}}}, 500);
 function validerTest(){
   const e = B.e[T.el], best = meilleure(T.series);if(!best)return;
   if(rmVerrou(e))return toast('Charges max bloquées pendant l\'évaluation (S9).');
   majRM(e, T.at, {cm:best.cm, charge:best.charge, reps:best.valides, dix:dixRM(T.series), date:jour(), mode:'test', S:SEANCE});
   const t = e.tests[T.at] = e.tests[T.at] || {ressentis:{}};t.series = T.series;t.date = jour();
-  sauver();T = null;rendreTest();rendre();toast('Charge de référence enregistrée');
+  sauver();
+  /* v6.26 : on passe au partenaire : son test en cours, ou le même atelier s'il n'a pas encore sa charge */
+  const at = T.at, i = iPartenaire(T.el);finirTest(T.el);
+  if(i >= 0 && (TS[i] || !B.e[i].rm[at])){P = i;T = TS[i] || nouveauTest(at, i);TS[i] = T;garderTests();rendreTest();rendre();toast('Enregistré ✓ · au tour de ' + prenom(B.e[i].nom));return}
+  rendreTest();rendre();toast('Charge de référence enregistrée');
 }
 function saisieDirecte(at){
   const a = atelier(at);
@@ -1264,6 +1324,7 @@ document.addEventListener('click', async ev => {
   if(d.poster){ouvrirPoster(d.poster);return}
   if(d.ech){ouvrirEchauf(d.ech);return}
   if(d.test){ouvrirTest(d.test);return}
+  if(d.tsw != null){const i = +d.tsw;if(T && i === T.el)return;changerTest(i);return}
   if(d.direct){saisieDirecte(d.direct);return}
   if(d.tdisq){const sp = SUPPORTS[atelier(T.at).support];T.charge = Math.max(sp.vide, +(T.charge + 2 * +d.tdisq).toFixed(1));rendreTest();return}
   if(d.tfix){const p = chargesPossibles(atelier(T.at).support), k = p.indexOf(T.charge), n = p[Math.max(0, Math.min(p.length - 1, (k < 0 ? 0 : k) + +d.tfix))];if(n != null)T.charge = n;rendreTest();return}
@@ -1305,8 +1366,8 @@ document.addEventListener('click', async ev => {
     case 'scanClasse': scanner();break;
     case 'scanPuiss': scanner(validerPuiss, '⚡ QR Niveau confirmé');break;
     case 'fermerScan': fermerFen();break;
-    case 'demo': DEMO = true;B = binomeDemo();P = 0;ONGLET = 'seance';SEANCE = 'S5';rendre();window.scrollTo(0, 0);break;
-    case 'quitterDemo': DEMO = false;B = null;rendre();break;
+    case 'demo': DEMO = true;T = null;TS = {};B = binomeDemo();P = 0;ONGLET = 'seance';SEANCE = 'S5';rendre();window.scrollTo(0, 0);break;
+    case 'quitterDemo': DEMO = false;B = null;T = null;TS = {};rendreTest();rendre();break;
     case 'mobiles': panneauMobiles();break;
     case 'debloquerPuiss': debloquerPuiss();break;
     case 'valPuiss': {if(!DEMO)break;EL().puissOk = jour();fermerFen();rendre();toast('⚡ Démo : niveau confirmé débloqué.');break}
@@ -1336,7 +1397,8 @@ document.addEventListener('click', async ev => {
       ex.real = {series:se, reps:rp, charge:ch, niv:p.niv, diff:true};sauver();fermerFen();rendre();break}
     case 'valDirect': {const ch = num($('dCh').value), rp = parseInt($('dRp').value, 10), cm = brzycki(ch, rp);if(!cm){$('dRes').textContent = 'Une charge et 3 à 10 répétitions.';return}
       if(rmVerrou(EL()))return toast('Charges max bloquées pendant l\'évaluation (S9).');majRM(EL(), d.at, {cm, charge:ch, reps:rp, dix:rp === 10 ? ch : null, date:jour(), mode:'direct', S:SEANCE});sauver();fermerFen();rendre();toast((rp === 10 ? '10 RM : ' + fmtKg(ch) + ' · ' : '') + 'charge max estimée ' + fmtKg(cm));break}
-    case 'annulerTest': if(T.series.length && !confirm('Quitter le test sans enregistrer ?'))return;T = null;rendreTest();rendre();break;
+    case 'annulerTest': if(T.series.length && !confirm('Quitter le test sans enregistrer ?'))return;finirTest(T.el);rendreTest();rendre();break;
+    case 'reprendreTest': {const k = +d.el;if(TS[k]){P = k;T = TS[k];rendreTest();rendre()}break}
     case 'tPlus': T.cpt++;T.suite = 0;if(T.cpt >= 10)finSerie();else rendreTest();break;
     case 'tNo': T.norep++;T.suite++;if(T.suite >= 2)finSerie();else rendreTest();break;
     case 'tFinSerie': finSerie();break;
@@ -1353,7 +1415,7 @@ document.addEventListener('click', async ev => {
     case 'qrSuiv': if(QRS && QRS.i < QRS.L.length - 1){QRS.i++;dessinerQRSeance()}break;
     case 'valImport': validerImport();break;
     case 'partager': partager();break;
-    case 'fermerCarnet': B = null;DEMO = false;rendre();break;
+    case 'fermerCarnet': garderTests();B = null;DEMO = false;T = null;TS = {};rendreTest();rendre();break;
     case 'supprimer': if(DEMO){B = null;DEMO = false;rendre();break}
       if(!(B.envois || []).length && !confirm('Ce carnet n\'a jamais été envoyé. Le supprimer quand même ?'))return;
       if(prompt('Pour supprimer, tape SUPPRIMER') !== 'SUPPRIMER')return;delete CARNETS[B.id];ecrire(CLE, CARNETS);B = null;rendre();break;
@@ -1380,7 +1442,7 @@ document.addEventListener('input', ev => {if(['lCm', 'lCh', 'lRp'].includes(ev.t
   if(ev.target.classList.contains('rSR')){const v = +ev.target.value, w = ev.target.closest('.rS'), l = w.querySelector('.rS-l');w.classList.remove('vide');l.style.background = couleurNote(v);l.innerHTML = `<b>${v}</b><span>${esc(ECHELLE[v - 1][1])}<small>${esc(ECHELLE[v - 1][2])}</small></span>`;w.querySelectorAll('.rS-t span').forEach((x, i) => x.classList.toggle('on', i + 1 === v))}});
 document.addEventListener('keydown', ev => {if(ev.key === 'Enter' && ev.target.id === 'oCode'){const b = document.querySelector('[data-act="valCode"]');if(b)b.click()}});
 $('btMob').onclick = panneauMobiles;
-window.addEventListener('eps-avant-maj', () => sauver());
+window.addEventListener('eps-avant-maj', () => {sauver();garderTests()});
 
 /* ---------- Séance du jour (eps-code.js v2) : la saisie n'est ouverte qu'en cours, avec le QR du jour du professeur ---------- */
 if(window.EPSCode)EPSCode.eleve({app:'mue', qrApp:'MUS', scanner:v => scanner(async t => {let o;try{o = await decoderQR(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}await v(o);return recevoirClasse(o)}, '📷 QR du jour'), classe:() => B && !DEMO ? B.classe || '' : '', seance:() => SEANCE, seances:() => SEANCES_IDS,

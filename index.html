@@ -48,6 +48,16 @@ p{margin:6px 0}
 .bt.danger{border-color:var(--alerte);color:var(--alerte)}
 .bt.geant{min-height:96px;font:800 34px/1 var(--d);flex:1}
 .bt.dix-faites{margin-top:10px;min-height:56px;font-size:18px} /* v6.25 */
+/* v6.26 : test 10 RM en binôme : un onglet par élève, on passe de l'un à l'autre sans quitter */
+.tt-onglets{display:flex;gap:8px;margin:-12px 0 10px;position:sticky;top:-12px;z-index:2;background:var(--sol);padding:12px 0 6px}
+.tt{flex:1;min-height:56px;border-radius:12px;border:2px solid;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;cursor:pointer;padding:4px 6px}
+.tt b{font-size:18px}.tt span{font-size:15px}
+.tt.ta{border-color:#1d4ed8;color:#1d4ed8}.tt.tb{border-color:#c2410c;color:#c2410c}
+.tt.ici.ta{background:#1d4ed8;color:#fff}.tt.ici.tb{background:#c2410c;color:#fff}
+.tt.pret:not(.ici){background:#15803d;border-color:#15803d;color:#fff}
+.bt.au-tour{min-height:64px;font-size:20px;color:#fff;border:0;margin-top:10px}.bt.au-tour.ta{background:#1d4ed8}.bt.au-tour.tb{background:#c2410c}
+@media print{.tt-onglets{display:none}}
+html:has(#ecranTest .tt-onglets) #eps-version{display:none}
 .bt[disabled]{opacity:.45;cursor:not-allowed}
 .lien{background:none;border:0;color:var(--act-fonce);text-decoration:underline;font-weight:700;padding:6px 0;min-height:44px}
 .rangee{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
