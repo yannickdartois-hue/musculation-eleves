@@ -826,7 +826,7 @@ function rendreTest(){
     h += `<p class="retour ok rec-titre">✓ Série réussie : <b>10 répétitions à ${fmtKg(T.base)}</b></p>
      <div class="rec-chrono"><span>⏱ Récupération</span><b class="chrono" id="tChrono">${(r => Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'))(Math.max(0, Math.round(((T.recupFin || Date.now()) - Date.now()) / 1000)))}</b></div>
      <section class="rec-etape"><h4><span class="rec-n">1</span>Combien de répétitions propres aurais-tu encore pu faire ?</h4>
-      <div class="seg trois rec-choix">${R.map(([k, t, d]) => `<button type="button" class="${T.reserve === k ? 'ici' : ''}" data-treserve="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></section>
+      <div class="seg trois rec-choix">${R.map(([k, t, d]) => `<button type="button" class="rr${k}${T.reserve === k ? ' ici' : ''}" data-treserve="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></section>
      ${!T.reserve ? `<p class="small muted" style="text-align:center">Réponds d’abord à la question ① : l’appli te dira quoi faire ensuite.</p>`
       : T.reserve === '01' ? `<section class="rec-etape rec-fin"><h4><span class="rec-n">2</span>🎯 Tu as trouvé ton 10 RM : ${fmtKg(T.base)}</h4><p class="small">Arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button></section>`
       : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${detailCharge(a.support, T.charge)}
