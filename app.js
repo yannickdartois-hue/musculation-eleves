@@ -96,33 +96,36 @@ function rendre(){
 }
 
 /* ================== Accueil ================== */
+/* v6.39 : accueil allégé — le carnet du binôme en premier, en grand et en couleur ; « Nouveau binôme » replié quand un carnet existe ;
+   fiches en un bouton ; mobiles, calculette, démo et « Récupérer un carnet » en petit en bas. */
+let NOUV_OUVERT = false;
 function accueil(){
   const l = Object.values(CARNETS).sort((a, b) => (b.maj || 0) - (a.maj || 0));
-  return `<h2>Mon carnet de musculation</h2>${bandeauVideos()}
-  ${l.length ? `<section class="carte"><h3>Ouvre ton carnet</h3><p class="small muted">Touche ton binôme, puis tape votre code secret.</p>${l.map(c => `<button type="button" class="bt pleine" style="margin:6px 0;display:flex;justify-content:flex-start;text-align:left;gap:8px;min-height:54px" data-carnet="${c.id}"><span>🔒</span><span style="flex:1">${esc(c.e.map(x => x.nom).join(' & '))}</span>${c.classe ? `<span class="muted small">${esc(c.classe)}</span>` : ''}</button>`).join('')}</section>` : ''}
-  <section class="carte"><h3>📷 QR de la classe</h3><p class="small muted">Scanne le QR affiché par le professeur : il donne la liste de la classe${Object.keys(CLASSES).length ? ' (classe' + (Object.keys(CLASSES).length > 1 ? 's' : '') + ' reçue' + (Object.keys(CLASSES).length > 1 ? 's' : '') + ' : ' + esc(Object.keys(CLASSES).join(', ')) + ')' : ''} et ouvre la séance du jour.</p><button type="button" class="bt act" data-act="scanClasse">📷 Scanner le QR de la classe</button></section>
-  <section class="carte act"><h3>＋ Nouveau binôme</h3>${blocNouveau()}</section>
-  <section class="carte"><h3>📖 Fiches d'exercice</h3><p class="small muted">Les fiches des ateliers et le répertoire de l'échauffement, en libre consultation.</p><button type="button" class="bt pleine" data-act="fichesLibres">Voir les fiches</button></section>
-  <section class="carte"><h3>📥 Récupérer un carnet</h3><p class="small muted">Changement de téléphone : choisis le fichier .json téléchargé depuis l'onglet « Au prof ». Rien n'est écrasé sans ton accord.</p><button type="button" class="bt" data-act="importer">📥 Choisir le fichier du carnet</button></section>
-  <section class="carte"><h3>👀 Découvrir l'appli</h3><p class="small muted">Un binôme fictif déjà rempli, pour voir tous les écrans. Rien n'est enregistré.</p><button type="button" class="bt" data-act="demo">Essayer l'appli (démo)</button></section>
-  <section class="carte info"><h3>Sans carnet</h3><div class="rangee"><button type="button" class="bt mini" data-act="mobiles">📋 Les 3 mobiles</button><button type="button" class="bt mini" data-act="calcLibre">🧮 Calculette</button></div></section>`;
+  const carnets = l.length ? `<section class="acc-carnets"><h3>Ton carnet</h3>${l.map(c => `<button type="button" class="acc-carnet" data-carnet="${c.id}"><span class="acc-cad" aria-hidden="true">🔒</span><span class="acc-noms">${esc(c.e.map(x => x.nom).join(' & '))}</span>${c.classe ? `<span class="acc-cl">${esc(c.classe)}</span>` : ''}</button>`).join('')}</section>` : '';
+  const nouveau = l.length
+    ? `<details class="carte acc-nouveau"${NOUV_OUVERT || SEL.noms.length ? ' open' : ''} ontoggle="NOUV_OUVERT=this.open"><summary>＋ Nouveau binôme</summary>${blocNouveau()}</details>`
+    : `<section class="carte act"><h3>＋ Nouveau binôme</h3>${blocNouveau()}</section>`;
+  return `<h2>Mon carnet de musculation</h2>${bandeauVideos()}${carnets}${nouveau}
+  <button type="button" class="bt pleine acc-fiches" data-act="fichesLibres">📖 Fiches d'exercice</button>
+  <div class="acc-outils"><button type="button" class="bt mini" data-act="mobiles">📋 Les 3 mobiles</button><button type="button" class="bt mini" data-act="calcLibre">🧮 Calculette</button><button type="button" class="bt mini" data-act="demo">👀 Démo</button></div>
+  <p class="center"><button type="button" class="lien small acc-recup" data-act="importer">📥 Récupérer un carnet (nouveau téléphone)</button></p>`;
 }
 function blocNouveau(){
   const cl = Object.keys(CLASSES).sort();
   if(cl.length && !CLASSES[SEL.classe])SEL.classe = cl.length === 1 ? cl[0] : '';
   const pris = new Set(Object.values(CARNETS).filter(c => c.classe === SEL.classe).flatMap(c => c.e.map(x => x.nom)));
-  const choix = cl.length ? `<p class="small">1. Ta classe :</p><div class="chips">${cl.map(c => `<button type="button" class="${c === SEL.classe ? 'ici' : ''}" data-selclasse="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-   ${SEL.classe ? `<p class="small">2. Touchez vos noms (2, ou 3 pour un trinôme) :</p><div class="chips">${CLASSES[SEL.classe].l.map(n => `<button type="button" class="${SEL.noms.includes(n) ? 'ici' : ''}" data-selnom="${esc(n)}"${pris.has(n) ? ' title="déjà dans un carnet sur ce téléphone"' : ''}>${pris.has(n) ? '✓ ' : ''}${esc(n)}</button>`).join('')}</div>
-   ${SEL.noms.length ? `<p><b>${esc(SEL.noms.join(' & '))}</b></p>` : ''}` : ''}` : `<p class="retour non">Scannez d'abord le <b>QR de la classe</b> (ci-dessus) : la liste des élèves s'affichera ici.</p>`;
-  if(!cl.length)return `${choix}<details><summary>Pas de QR ? Écrire les noms</summary>${formNoms(cl)}</details>`;
+  if(!cl.length)return `<button type="button" class="bt act pleine" data-act="scanClasse">📷 Scanner le QR de la classe</button><details><summary>Pas de QR ? Écrire les noms</summary>${formNoms(cl)}</details>`;
+  const choix = `${cl.length > 1 ? `<p class="small">1. Ta classe :</p><div class="chips">${cl.map(c => `<button type="button" class="${c === SEL.classe ? 'ici' : ''}" data-selclasse="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+   ${SEL.classe ? `<p class="small">${cl.length > 1 ? '2. ' : ''}Touchez vos noms (2, ou 3 pour un trinôme) :</p><div class="chips">${CLASSES[SEL.classe].l.map(n => `<button type="button" class="${SEL.noms.includes(n) ? 'ici' : ''}" data-selnom="${esc(n)}"${pris.has(n) ? ' title="déjà dans un carnet sur ce téléphone"' : ''}>${pris.has(n) ? '✓ ' : ''}${esc(n)}</button>`).join('')}</div>
+   ${SEL.noms.length ? `<p><b>${esc(SEL.noms.join(' & '))}</b></p>` : ''}` : ''}<p class="small"><button type="button" class="lien small" data-act="scanClasse">📷 Rescanner le QR de la classe</button></p>`;
   return `${choix}${formNoms(cl)}`;
 }
 function formNoms(cl){
   return `${cl.length ? '<details><summary>Un nom manque dans la liste ?</summary>' : ''}<p class="small muted">Prénom ET nom, comme sur Pronote.</p>
    ${cl.length ? '' : `<label class="ch" for="nClasse">Classe</label><input type="text" id="nClasse" placeholder="ex. TG3" maxlength="20" autocomplete="off">`}
    <label class="ch" for="nE1">Élève (prénom et nom)</label><input type="text" id="nE1" autocomplete="off" maxlength="60"><label class="ch" for="nE2">Élève (prénom et nom)</label><input type="text" id="nE2" autocomplete="off" maxlength="60">${cl.length ? '</details>' : ''}
-   <p class="small">${cl.length ? '3' : '2'}. Code secret du binôme (4 chiffres) :</p><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="nCode" class="code" autocomplete="off">
-   <p class="small muted">Il protège votre carnet si le téléphone est prêté. En cas d'oubli : « Code oublié ? », puis montrez le QR au professeur.</p>
+   <p class="small">${cl.length > 1 ? '3. ' : ''}Code secret du binôme (4 chiffres) :</p><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="nCode" class="code" autocomplete="off">
+   <p class="small muted">Oublié ? « Code oublié ? » à l'ouverture du carnet.</p>
    <button type="button" class="bt act pleine" data-act="creer">Créer le carnet</button>`;
 }
 async function creer(){
@@ -602,10 +605,9 @@ function carteVideos(){const T=tousV(),n=T.filter(f=>HLV.has(f)),reste=T.filter(
 /* v6.19 : comme en gym, message en haut de l'accueil tant que toutes les vidéos ne sont pas sur le téléphone */
 const installeeV=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 function bandeauVideos(){const T=tousV(),n=T.filter(f=>HLV.has(f)),reste=T.filter(f=>!HLV.has(f)),po=L=>L.reduce((a,f)=>a+(TAILLES_V[f]||0),0);
-  if(!reste.length)return `<p class="vidok">✓ ${T.length} vidéos sur le téléphone : elles marchent sans réseau.</p>`;
-  return `<section class="vidko" id="carte-vid"><b>⚠ ${n.length} / ${T.length} vidéos sur ce téléphone.</b> Sans elles, certaines vidéos ne se chargeront pas en salle.
-   ${installeeV()?'':'<p class="small" style="margin:6px 0 0">Fais-le <b>après</b> avoir installé l’appli sur l’écran d’accueil, dans l’appli ouverte depuis son icône : ce qui est téléchargé dans le navigateur n’est pas gardé par l’icône.</p>'}
-   <div class="rangee" style="margin-top:8px"><button type="button" class="bt act" data-act="dlvid">⬇ Télécharger ${n.length?'le reste':'les vidéos'} (${moV(po(reste))})</button></div><p class="small" style="margin:6px 0 0">Avec le Wi-Fi, pas les données mobiles. Reste sur cet écran jusqu’à la fin.</p><div class="prog" id="progv" hidden><i></i></div></section>`}
+  if(!reste.length)return '';   /* v6.39 : rien sur l'accueil quand tout est là (l'état reste visible dans l'onglet Fiches) */
+  return `<section class="vidko" id="carte-vid"><b>⚠ ${n.length} / ${T.length} vidéos sur ce téléphone</b>
+   <div class="rangee" style="margin-top:8px"><button type="button" class="bt act" data-act="dlvid">⬇ Télécharger ${n.length?'le reste':'les vidéos'} (${moV(po(reste))})</button></div><p class="small" style="margin:6px 0 0">Avec le Wi-Fi${installeeV()?'':', dans l’appli ouverte depuis son icône'}. Reste sur cet écran jusqu’à la fin.</p><div class="prog" id="progv" hidden><i></i></div></section>`}
 async function dlVideos(){const T=tousV().filter(f=>!HLV.has(f));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   const p=$('progv'),b=document.querySelector('[data-act="dlvid"]');if(p)p.hidden=false;if(b){b.disabled=true;b.textContent='Téléchargement… reste sur cet écran'}
   let n=0,err=0;for(const f of T){try{const r=await fetch('media/'+f);if(!r.ok)err++;else await r.arrayBuffer();await fetch('media/'+f.replace('.mp4','.jpg')).catch(()=>{})}catch(e){err++}n++;if(p)p.firstChild.style.width=Math.round(100*n/T.length)+'%'}
@@ -1499,11 +1501,17 @@ $('btMob').onclick = panneauMobiles;
 window.addEventListener('eps-avant-maj', () => {sauver();garderTests()});
 
 /* ---------- Séance du jour (eps-code.js v2) : la saisie n'est ouverte qu'en cours, avec le QR du jour du professeur ---------- */
-/* TEMPORAIRE (3 déc. 2026, tablette du prof oubliée) : pas de QR du jour à scanner aujourd'hui seulement ; redevient normal demain tout seul */
-function SANS_QR_AUJ(){const d=new Date();return d.getFullYear()===2026&&d.getMonth()===11&&d.getDate()===3}
-if(window.EPSCode)EPSCode.eleve({app:'mue', qrApp:'MUS', scanner:v => scanner(async t => {let o;try{o = await decoderQR(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}await v(o);return recevoirClasse(o)}, '📷 QR du jour'), classe:() => B && !DEMO ? B.classe || '' : '', seance:() => SEANCE, seances:() => SEANCES_IDS,
+/* v6.39 : QR du cours remis en place pour tous les carnets (fin de l'exception du 3 déc.) :
+   - cleObligatoire : un carnet créé sans QR de classe (noms écrits à la main) reste fermé tant que le QR du cours n'est pas scanné ;
+   - classeQR : un carnet sans classe, ou dont la classe est écrite autrement (« tg3 », « TG 3 »), prend celle du QR. */
+const normCl = c => String(c || '').toUpperCase().replace(/\s+/g, '');
+function classeQR(o){
+  if(!B || DEMO || !o || o.t !== 'C' || !o.c || B.classe === o.c)return;
+  if(!B.classe || normCl(B.classe) === normCl(o.c)){B.classe = o.c;sauver()}
+}
+if(window.EPSCode)EPSCode.eleve({app:'mue', qrApp:'MUS', scanner:v => scanner(async t => {let o;try{o = await decoderQR(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}classeQR(o);await v(o);return recevoirClasse(o)}, '📷 QR du cours'), classe:() => B && !DEMO ? B.classe || '—' : '', cleObligatoire:true, seance:() => SEANCE, seances:() => SEANCES_IDS,
   nom:x => x + ' · ' + (seanceById(x) || {titre:''}).titre, ouvrir:x => {SEANCE = x;ONGLET = 'seance';rendre()}, zone:'#main',
-  actif:() => !!B && ONGLET === 'seance', libreSel:'.seq-tete,.sb2-c,.titre-fiche,.protocole summary,.puces button,.se-bt,.qui button,[data-fiche],[data-poster],[data-ech],[data-libre],details summary,[data-act="mobiles"]', demo:() => DEMO || SANS_QR_AUJ(), bandeau:true});
+  actif:() => !!B && ONGLET === 'seance', libreSel:'.seq-tete,.sb2-c,.titre-fiche,.protocole summary,.puces button,.se-bt,.qui button,[data-fiche],[data-poster],[data-ech],[data-libre],details summary,[data-act="mobiles"]', demo:() => DEMO, bandeau:true});
 
 /* ---------- Démarrage ---------- */
 if(/[?&]demo\b/.test(location.search)){DEMO = true;B = binomeDemo();SEANCE = 'S5'}
