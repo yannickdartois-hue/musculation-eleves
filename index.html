@@ -376,6 +376,11 @@ h3 .titre-fiche{font-size:inherit;min-height:0}
 .seq.st-fini .seq-n{background:var(--ok);border-color:var(--ok);color:#fff}.seq.ouv .seq-n{background:var(--act);border-color:var(--act);color:#fff}
 .seq-t{flex:1;display:flex;flex-direction:column;gap:2px}.seq-t b{font:800 19px/1.15 var(--d)}.seq-t small{font-size:15px;font-weight:700;color:var(--repere)}
 .seq.st-fini .seq-t small{color:#14532d}.seq-ch{font-size:22px;color:var(--repere)}
+/* 04/12/2026 : une séquence pas encore faite et repliée se voit bien (bleu nuit, texte blanc) */
+.seq.st-faire:not(.ouv),.seq.st-cours:not(.ouv){border-color:#12222b}
+.seq.st-faire:not(.ouv) .seq-tete,.seq.st-cours:not(.ouv) .seq-tete{background:#12222b;color:#fff}
+.seq.st-faire:not(.ouv) .seq-n,.seq.st-cours:not(.ouv) .seq-n{background:#fff;border-color:#fff;color:#12222b}
+.seq.st-faire:not(.ouv) .seq-t small,.seq.st-cours:not(.ouv) .seq-t small,.seq.st-faire:not(.ouv) .seq-ch,.seq.st-cours:not(.ouv) .seq-ch{color:#fff}
 .seq-corps{padding:4px 12px 14px}
 .seq-obj,.seq-faire{margin:8px 0;font-size:16px}.seq-obj{background:var(--act-pale);border-radius:12px;padding:8px 10px}
 .seq-fin{border-top:2px dashed var(--trait);margin-top:14px;padding-top:10px}
