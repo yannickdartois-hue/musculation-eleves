@@ -87,7 +87,7 @@ function rendre(){
   const demo = DEMO ? `<div class="demo-bandeau"><span>👀 <b>Mode démo</b> : rien n'est enregistré.</span><button type="button" class="bt mini" data-act="quitterDemo">Quitter</button></div>` : '';
   const corps = {seance:vueSeance, charges:vueCharges, projet:vueProjet, carnet:vueCarnet, fiches:vueFiches, envoyer:vueEnvoyer}[ONGLET]();
   main.style.minHeight = main.offsetHeight + 'px';
-  main.innerHTML = demo + (ONGLET === 'seance' || ONGLET === 'envoyer' ? '' : `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>`) + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + (ONGLET === 'seance' ? repriseTests() : '') + corps;
+  main.innerHTML = demo + (['seance', 'envoyer', 'charges'].includes(ONGLET) ? '' : `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>`) + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + (ONGLET === 'seance' ? repriseTests() : '') + corps;
   {const q = main.querySelector('.qui');document.documentElement.style.setProperty('--qh', (q ? q.offsetHeight : 0) + 'px')}   /* la barre des séquences se colle sous « Qui pratique ? » */
   const bs = $('btnSeance');if(bs)EPSSeances.bouton(bs, {cle:'musculation-eleves:seance', rang:SEANCES_IDS.indexOf(SEANCE), total:SEANCES_IDS.length, texte:SEANCE + ' <span aria-hidden="true">▾</span>'});
   window.scrollTo(0, y);
@@ -705,6 +705,12 @@ function protocole10RM(ouvert){
    <li><b>Quand arrêter</b> : à la première série ratée, dès que la technique se dégrade, ou après 5 séries. 2 min de récupération entre deux séries. <b>Jamais de répétition forcée, jamais d'aide pour finir.</b></li>
    <li><b>Enregistrer</b> : ton partenaire valide. L'appli garde ton 10 RM et en déduit ta charge max estimée, qui sert à calculer tes charges en % dans les séances suivantes.</li></ol></details>`;
 }
+let TEST_ONG = 'faire';   // onglet des tests 10 RM : 'faire' ou 'val'
+/* 04/12/2026 : ateliers déjà validés toujours visibles, une ligne chacun : charge, « Refaire », « ✎ » (corriger ou supprimer) */
+function ligneValide(id){
+  const a = atelier(id), r = EL().rm[id];
+  return `<div class="val-l"><div class="val-h">${vignette(id)}<div class="val-t"><b>${numF(id)}${esc(a.nom)}</b><span>${r.dix ? `10 RM <b>${fmtKg(r.dix)}</b> · ` : ''}max <b>${fmtKg(r.cm)}</b></span></div></div><div class="val-bts"><button type="button" class="bt mini" data-test="${id}">Refaire</button><button type="button" class="bt mini" data-direct="${id}">Modifier</button></div></div>`;
+}
 function carteTest(){
   const e = EL();
   const nb = ATELIERS_TEST.filter(id => e.rm[id]).length, bas = ATELIERS_TEST.some(id => e.rm[id] && atelier(id).zone === 'bas');
@@ -715,8 +721,10 @@ function carteTest(){
      <div class="rangee ex-act"><button type="button" class="bt mini act" data-test="${id}">${r ? 'Refaire' : '▶ Tester'}</button><button type="button" class="lien small" data-direct="${id}">Saisie directe</button></div></div>`};
   return `${protocole10RM(false)}<section class="carte"><h3>Mes tests 10 RM · ${esc(prenom(e.nom))}</h3>
    <p class="retour ${nb >= OBJ_TESTS[0] ? 'ok' : 'non'}"><b>${nb} / ${ATELIERS_TEST.length}</b> charges · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} fin S3${bas ? '' : ' · pense au bas du corps'}</p>
-   ${restants.length ? `<h4>${SEANCE === 'S2' ? 'À réaliser' : 'Il te reste'} (${restants.length})</h4>${restants.map(ligne).join('')}` : `<p class="retour ok">Tous tes ateliers ont une charge de référence ✓</p>`}
-   ${faits.length ? `<details class="deja"><summary>Déjà validés (${faits.length}) : voir ou refaire</summary>${faits.map(ligne).join('')}</details>` : ''}</section>`;
+   ${(() => {const ong = TEST_ONG === 'val' && faits.length ? 'val' : restants.length ? 'faire' : 'val';
+     return `<div class="axe-tabs test-tabs" role="tablist"><button type="button" role="tab" aria-selected="${ong === 'faire'}" class="${ong === 'faire' ? 'on' : ''}" data-act="testOng" data-v="faire"><b>À tester</b><small>${restants.length} atelier${restants.length > 1 ? 's' : ''}</small></button><button type="button" role="tab" aria-selected="${ong === 'val'}" class="${ong === 'val' ? 'on ok' : 'ok'}" data-act="testOng" data-v="val"><b>✅ Validés</b><small>${faits.length} charge${faits.length > 1 ? 's' : ''}</small></button></div>
+      <div class="test-panneau">${ong === 'faire' ? (restants.length ? restants.map(ligne).join('') : `<p class="retour ok">Tous tes ateliers ont une charge de référence ✓</p>`)
+        : faits.map(ligneValide).join('')}</div>`})()}</section>`;
 }
 /* S4 et après : les charges de référence qui manquent pour les exercices du jour */
 function carteRattrapage(ids){
@@ -913,10 +921,11 @@ function validerTest(){
 }
 function saisieDirecte(at){
   const a = atelier(at);
-  fenetre(`<h3>Saisie directe · ${esc(a.nom)}</h3><p class="small">Tu connais déjà ta charge, sans refaire de test : indique une série réussie <b>proprement</b>, sans aide. Idéalement 10 répétitions (ton 10 RM) ; entre 3 et 10 accepté.</p>
-   <label class="ch">${libCharge(a.support)}</label><input type="number" inputmode="decimal" id="dCh"><label class="ch">Répétitions réussies</label><input type="number" inputmode="numeric" id="dRp" min="3" max="10" value="10">
+  const r0 = EL().rm[at], ch0 = r0 ? (r0.charge || r0.dix || '') : '', rp0 = r0 && r0.reps ? r0.reps : 10;
+  fenetre(`<h3>${r0 ? 'Modifier' : 'Saisie directe'} · ${esc(a.nom)}</h3>${r0 ? `<p class="retour ok">Actuellement : ${r0.dix ? `10 RM <b>${fmtKg(r0.dix)}</b> · ` : ''}charge max <b>${fmtKg(r0.cm)}</b></p><p class="small">Corrige la charge ou les répétitions, puis Enregistrer.</p>` : `<p class="small">Tu connais déjà ta charge, sans refaire de test : indique une série réussie <b>proprement</b>, sans aide. Idéalement 10 répétitions (ton 10 RM) ; entre 3 et 10 accepté.</p>`}
+   <label class="ch">${libCharge(a.support)}</label><input type="number" inputmode="decimal" id="dCh" value="${ch0}"><label class="ch">Répétitions réussies</label><input type="number" inputmode="numeric" id="dRp" min="3" max="10" value="${rp0}">
    <p class="small" id="dRes"></p><div class="rangee"><button type="button" class="bt act" data-act="valDirect" data-at="${at}">Enregistrer</button><button type="button" class="bt" data-act="fermerFen">Annuler</button></div>
-   ${EL().rm[at] && !rmVerrou(EL()) ? `<p class="small muted" style="margin-top:14px">Atelier saisi par erreur ? <button type="button" class="lien small" data-act="supprRM" data-at="${at}">🗑 Supprimer ma charge max de cet atelier</button></p>` : ''}`);
+   ${EL().rm[at] && !rmVerrou(EL()) ? `<p style="margin-top:14px"><button type="button" class="bt mini danger" data-act="supprRM" data-at="${at}">🗑 Supprimer cette charge (atelier saisi par erreur)</button></p>` : ''}`);
 }
 /* ---------- défi par équipes (v6.23) et nuage de mots (v6.24) retirés ---------- */
 function motsSeance(S){
@@ -1134,8 +1143,10 @@ function carteAfl(){
 /* ================== Vue : charges ================== */
 function vueCharges(){
   const e = EL(), ats = ATELIERS.filter(a => a.menu), nb = ats.filter(a => e.rm[a.id]).length;
-  return `<h2>Mes charges max · ${esc(prenom(e.nom))}</h2><p class="retour ${nb >= OBJ_TESTS[0] ? 'ok' : 'non'}"><b>${nb} / ${ats.length}</b> charges max · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} à la fin de la S3. Un atelier sans charge max ne peut pas entrer dans ton projet.</p>
-   <section class="carte"><p class="small">${rmVerrou(e) ? '🔒 <b>Évaluation en cours (S9)</b> : les charges max ne bougent plus.' : 'Tu as progressé ? Touche <b>Modifier</b> avec une série réussie proprement (3 à 10 répétitions). L\'ancienne valeur reste dans l\'historique.'}</p><p class="small">ℹ️ <b>Charge max estimée</b> : ce n'est pas le poids que tu peux soulever une fois, c'est une estimation (± 10 %) calculée à partir de ta meilleure série de 3 à 10 répétitions. Elle sert à calculer tes charges. <b>Ne la vérifie jamais.</b></p><table class="tb"><tr><th>Atelier</th><th>Charge max estimée</th><th></th></tr>${ats.map(a => {const r = e.rm[a.id], h = r && r.hist && r.hist.length ? r.hist : null;return `<tr><td>${esc(a.nom)} <span class="small muted">${esc(a.groupe)}</span>${imgAtelier(a.id) ? `<br><img class="ch-vign" src="${imgAtelier(a.id)}" alt="" loading="lazy">` : ''}</td><td>${r ? `${h ? `<span class="small muted">${h.map(x => fmtKg(x.cm)).join(' → ')} →</span> ` : ''}<b>${fmtKg(r.cm)}</b>${h && r.cm > h[0].cm ? ` <b class="okc">+${Math.round(100 * (r.cm / h[0].cm - 1))} %</b>` : ''}<br><span class="small muted">${esc(MODE_RM[r.mode] || r.mode)} · ${esc(r.date)}</span>` : '—'}</td><td><button type="button" class="bt mini" data-calc="${a.id}"${r ? '' : ' disabled'}>%</button> <button type="button" class="bt mini" data-direct="${a.id}"${rmVerrou(e) ? ' disabled' : ''}>${r ? 'Modifier' : '✏️ Saisir'}</button></td></tr>`}).join('')}</table></section>
+  return `<h2>Mes charges max · ${esc(prenom(e.nom))}</h2><p class="retour ${nb >= OBJ_TESTS[0] ? 'ok' : 'non'}"><b>${nb} / ${ats.length}</b> charges · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} fin S3</p>
+   <section class="carte">${rmVerrou(e) ? '<p class="small">🔒 <b>Évaluation en cours (S9)</b> : les charges max ne bougent plus.</p>' : ''}<details class="seq-info"><summary>ℹ️ C'est quoi la charge max estimée ?</summary><p class="small"> ce n'est pas le poids que tu peux soulever une fois, c'est une estimation (± 10 %) calculée à partir de ta meilleure série de 3 à 10 répétitions. Elle sert à calculer tes charges. <b>Ne la vérifie jamais.</b></p></details><div class="test-panneau ch-liste">${ats.map(a => {const r = e.rm[a.id], h = r && r.hist && r.hist.length ? r.hist : null, prog = r && h && r.cm > h[0].cm ? Math.round(100 * (r.cm / h[0].cm - 1)) : 0;
+     return `<div class="val-l${r ? '' : ' sans'}"><div class="val-h">${vignette(a.id)}<div class="val-t"><b>${numF(a.id)}${esc(a.nom)}</b><span>${r ? `max <b>${fmtKg(r.cm)}</b>${prog ? ` <b class="okc">+${prog} %</b>` : ''}` : '<span class="muted">pas encore de charge</span>'}</span></div></div>
+      <div class="val-bts">${r ? `<button type="button" class="bt mini" data-calc="${a.id}">% Mes charges</button><button type="button" class="bt mini" data-direct="${a.id}"${rmVerrou(e) ? ' disabled' : ''}>Modifier</button>` : `<button type="button" class="bt mini" data-direct="${a.id}" style="grid-column:1/-1"${rmVerrou(e) ? ' disabled' : ''}>✏️ Saisir une charge</button>`}</div></div>`}).join('')}</div></section>
    <section class="carte info calc-pub"><h3>🧮 Calculette</h3><p class="small">① Ta charge max → la charge à mettre pour chaque pourcentage, disques compris.<br>② Une série (tant de kilos × tant de répétitions) → ta charge max.</p><button type="button" class="bt act pleine" data-act="calcLibre">Ouvrir la calculette</button></section>`;
 }
 function tableauCharges(sup, cm){
@@ -1466,6 +1477,7 @@ document.addEventListener('click', async ev => {
     case 'changerMobile': if(confirm('Changer de mobile ? Tes exercices restent, leurs paramètres sont remis au milieu des fourchettes du nouveau mobile.')){const pr = EL().projet, ord = MOBILES_ORDRE, m = ord[(ord.indexOf(pr.mob) + 1) % 3];
       fenetre(`<h3>Nouveau mobile</h3><div class="mob-choix">${ord.map(k => `<button type="button" style="--mc:${MOBILES[k].coul}" data-chg-mob="${k}"><img src="${MOB_IMG[k]}" alt=""><span>${MOBILES[k].nom}</span></button>`).join('')}</div><button type="button" class="bt" data-act="fermerFen">Annuler</button>`)}break;
     case 'exporter': exporter();break;
+    case 'testOng': TEST_ONG = d.v === 'val' ? 'val' : 'faire';rendre();break;
     case 'importer': choisirImport();break;
     case 'qrPrec': if(QRS && QRS.i > 0){QRS.i--;dessinerQRSeance()}break;
     case 'qrSuiv': if(QRS && QRS.i < QRS.L.length - 1){QRS.i++;dessinerQRSeance()}break;
