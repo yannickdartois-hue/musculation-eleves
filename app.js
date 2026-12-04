@@ -99,9 +99,12 @@ function rendre(){
 /* v6.39 : accueil allégé — le carnet du binôme en premier, en grand et en couleur ; « Nouveau binôme » replié quand un carnet existe ;
    fiches en un bouton ; mobiles, calculette, démo et « Récupérer un carnet » en petit en bas. */
 let NOUV_OUVERT = false;
+/* Plusieurs groupes sur le même appareil : une couleur différente par groupe (toujours la même pour un groupe donné) */
+const COUL_G=["#4d7c0f", "#1d4ed8", "#c2410c"];
+function coulG(id){const i=Object.keys(CARNETS).sort().indexOf(id);return COUL_G[(i<0?0:i)%COUL_G.length]}
 function accueil(){
   const l = Object.values(CARNETS).sort((a, b) => (b.maj || 0) - (a.maj || 0));
-  const carnets = l.length ? `<section class="acc-carnets"><h3>Ton carnet</h3>${l.map(c => `<button type="button" class="acc-carnet" data-carnet="${c.id}"><span class="acc-cad" aria-hidden="true">🔒</span><span class="acc-noms">${esc(c.e.map(x => x.nom).join(' & '))}</span>${c.classe ? `<span class="acc-cl">${esc(c.classe)}</span>` : ''}</button>`).join('')}</section>` : '';
+  const carnets = l.length ? `<section class="acc-carnets"><h3>Ton carnet</h3>${l.map(c => `<button type="button" class="acc-carnet" style="background:${coulG(c.id)}" data-carnet="${c.id}"><span class="acc-cad" aria-hidden="true">🔒</span><span class="acc-noms">${esc(c.e.map(x => x.nom).join(' & '))}</span>${c.classe ? `<span class="acc-cl">${esc(c.classe)}</span>` : ''}</button>`).join('')}</section>` : '';
   const nouveau = l.length
     ? `<details class="carte acc-nouveau"${NOUV_OUVERT || SEL.noms.length ? ' open' : ''} ontoggle="NOUV_OUVERT=this.open"><summary>＋ Nouveau binôme</summary>${blocNouveau()}</details>`
     : `<section class="carte act"><h3>＋ Nouveau binôme</h3>${blocNouveau()}</section>`;
