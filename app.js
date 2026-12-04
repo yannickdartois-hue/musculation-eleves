@@ -87,7 +87,7 @@ function rendre(){
   const demo = DEMO ? `<div class="demo-bandeau"><span>👀 <b>Mode démo</b> : rien n'est enregistré.</span><button type="button" class="bt mini" data-act="quitterDemo">Quitter</button></div>` : '';
   const corps = {seance:vueSeance, charges:vueCharges, projet:vueProjet, carnet:vueCarnet, fiches:vueFiches, envoyer:vueEnvoyer}[ONGLET]();
   main.style.minHeight = main.offsetHeight + 'px';
-  main.innerHTML = demo + `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>` + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + (ONGLET === 'seance' ? repriseTests() : '') + corps;
+  main.innerHTML = demo + (ONGLET === 'seance' ? '' : `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>`) + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + (ONGLET === 'seance' ? repriseTests() : '') + corps;
   {const q = main.querySelector('.qui');document.documentElement.style.setProperty('--qh', (q ? q.offsetHeight : 0) + 'px')}   /* la barre des séquences se colle sous « Qui pratique ? » */
   const bs = $('btnSeance');if(bs)EPSSeances.bouton(bs, {cle:'musculation-eleves:seance', rang:SEANCES_IDS.indexOf(SEANCE), total:SEANCES_IDS.length, texte:SEANCE + ' <span aria-hidden="true">▾</span>'});
   window.scrollTo(0, y);
@@ -281,9 +281,8 @@ function ressentiHTML(cle, r, avecSens, ferme, sansMots){
   return `<div class="rS ${v ? '' : 'vide'}"><div class="rS-bar"></div><input type="range" class="rSR" min="1" max="10" step="1" value="${v || 5}" data-cle="${cle}" aria-label="Note de ressenti de 1 à 10">
    <div class="rS-t">${ECHELLE.map(([n]) => `<span class="${n === v ? 'on' : ''}">${n}</span>`).join('')}</div>
    <div class="rS-l" style="${v ? `background:${couleurNote(v)}` : ''}">${v ? `<b>${v}</b><span>${esc(ECHELLE[v - 1][1])}<small>${esc(ECHELLE[v - 1][2])}</small></span>` : '<span>Fais glisser le rond sur ton ressenti</span>'}</div></div>
-   ${sansMots ? '' : `<details class="volet-mots"${ouvert ? ' open' : ''}>
-     <summary>Choisir un mot ${motChoisi}${sensChoisi}</summary>
-     <div class="chips">${vocab(EL()).map(m => `<button type="button" class="${r.mot === m ? 'ici' : ''}" data-mot="${esc(m)}" data-cle="${cle}">${esc(m)}</button>`).join('')}<button type="button" data-autremot data-cle="${cle}">✏️ autre mot</button></div>
+   ${!avecSens ? '' : `<details class="volet-mots"${r.sens || ferme ? '' : ' open'}>
+     <summary>Ce que je sens ${sensChoisi}</summary>
      ${avecSens ? `<div class="chips">${SENSATIONS.map(([k, t]) => `<button type="button" class="${r.sens === k ? 'ici' : ''}${k === 'douleur' ? ' stop' : ''}" data-sens="${k}" data-cle="${cle}">${esc(t)}</button>`).join('')}</div>` : ''}
    </details>`}`;
 }
@@ -311,7 +310,7 @@ function vueSeance(){
   /* v6.9 : sélecteur de séance « piste » : séance en cours à gauche, bouton compact à droite (la liste s'ouvre au toucher) */
   const fS = e.seances[SEANCE] && Object.keys(e.seances[SEANCE]).length;
   const puces = `<div class="se-bandeau"><b class="se-num">Séance ${n}<small> / ${SEANCES_IDS.length}</small></b>${fS ? '<span class="se-fait">✓ faite</span>' : absent(e, SEANCE) ? '<span class="se-fait abs">absent(e)</span>' : ''}<button type="button" id="btnSeance" class="se-bt" data-act="seancesListe" aria-label="Séance ${n} sur ${SEANCES_IDS.length} : changer de séance"></button></div>`;
-  let h = puces + `<div class="rangee" style="justify-content:flex-end"><button type="button" class="bt mini" data-act="scanClasse" data-libre>📷 QR de la classe</button></div><h2>${SEANCE} · ${esc(s.titre)}</h2><p class="muted small">${esc(s.obj)}</p>` + carteAbsence();
+  let h = puces + `<h2>${esc(s.titre)}</h2>` + carteAbsence();
   const L = sequences(n), sq = etatSeq(e, SEANCE), ouv = seqOuverte(L, sq);
   const faitesN = L.filter(x => sq.fini[x.k]).length;
   /* charte (03/12/2026) : barre compacte commune aux applis élèves : terminé = vert ✓, en cours = bleu nuit + titre, à faire = blanc ; toucher ouvre la séquence */
@@ -322,8 +321,8 @@ function vueSeance(){
     h += `<section class="seq st-${st[0]}${ouvert ? ' ouv' : ''}" id="seq-${x.k}"><button type="button" class="seq-tete" data-seq="${x.k}" aria-expanded="${ouvert}"><span class="seq-n">${fini ? '✓' : i + 1}</span><span class="seq-t"><b>Séquence ${i + 1} · ${esc(x.t)}</b><small>${st[1]}</small></span><span class="seq-ch" aria-hidden="true">${ouvert ? '▴' : '▾'}</span></button>`;
     if(ouvert){
       const b = x.bouton ? x.bouton() : {txt:'Séquence terminée', ok:true};
-      h += `<div class="seq-corps">${barreTour(x.k)}<p class="seq-obj">🎯 <b>Objectif :</b> ${esc(x.obj)}</p><p class="seq-faire">👉 ${x.faire}</p>${x.corps()}
-       <div class="seq-fin"><p class="small"><b>Pour valider :</b> ${esc(x.valid)}</p>${fini ? `<p class="retour ok">✓ Séquence terminée. Tu peux encore corriger ce qu'elle contient.</p>` : `<button type="button" class="bt ${b.ok ? 'ok' : ''} pleine seq-bt" data-seqfin="${x.k}"${b.bloque ? ' disabled' : ''}${b.conf ? ` data-conf="${esc(b.conf)}"` : ''}>${b.txt}</button>${b.aide ? `<p class="small muted">${b.aide}</p>` : ''}`}${barreTour(x.k, true)}</div></div>`;
+      h += `<div class="seq-corps">${barreTour(x.k)}<details class="seq-info"><summary>ℹ️ Objectif et consignes</summary><p class="seq-obj">🎯 <b>Objectif :</b> ${esc(x.obj)}</p><p class="seq-faire">👉 ${x.faire}</p><p class="small"><b>Pour valider :</b> ${esc(x.valid)}</p></details>${x.corps()}
+       <div class="seq-fin">${fini ? `<p class="retour ok">✓ Séquence terminée. Tu peux encore corriger ce qu'elle contient.</p>` : `<button type="button" class="bt ${b.ok ? 'ok' : ''} pleine seq-bt" data-seqfin="${x.k}"${b.bloque ? ' disabled' : ''}${b.conf ? ` data-conf="${esc(b.conf)}"` : ''}>${b.txt}</button>${b.aide ? `<p class="small muted">${b.aide}</p>` : ''}`}${barreTour(x.k, true)}</div></div>`;
     }
     h += '</section>';
   });
@@ -340,11 +339,11 @@ function sequences(n){
   const e = EL(), S = SEANCE, L = [];
   /* Séquence 1 : échauffement (toutes les séances) */
   L.push({k:'ech', t:'Je prépare mon corps à l\'effort', obj:'Élever la température du corps, mobiliser les articulations et activer les muscles du jour pour travailler en sécurité.',
-    faire:'Fais les 4 étapes dans l\'ordre et coche chacune quand elle est faite. Chacun coche sur son profil ; si vous avez fait le même échauffement, une touche reporte tes coches à ton partenaire.',
-    valid:'les 4 étapes cochées, dont le gainage obligatoire. Le bouton s\'active alors.', commence:() => ((sea(e, S).ech || {}).wc || []).length > 0,
+    faire:`Fais les ${partiesEch(n).length} étapes dans l'ordre et coche chacune quand elle est faite. Chacun coche sur son profil ; si vous avez fait le même échauffement, une touche reporte tes coches à ton partenaire.`,
+    valid:`les ${partiesEch(n).length} étapes cochées, dont le gainage obligatoire. Le bouton s'active alors.`, commence:() => ((sea(e, S).ech || {}).wc || []).length > 0,
     corps:() => (n >= 4 ? carteForme() : '') + carteEchauffement(n === 1),
     bouton:() => {const P_ = partiesEch(n), wc = (sea(e, S).ech || {}).wc || [], has = k => wc.includes(k), f = P_.filter(x => x.ok(has)).length;
-      return f === P_.length ? {txt:'✓ TERMINER L\'ÉCHAUFFEMENT', ok:true} : {txt:`TERMINER L'ÉCHAUFFEMENT (${f} / ${P_.length})`, bloque:true, aide:'Coche d\'abord les 4 étapes.'}}});
+      return f === P_.length ? {txt:'✓ TERMINER L\'ÉCHAUFFEMENT', ok:true} : {txt:`TERMINER L'ÉCHAUFFEMENT (${f} / ${P_.length})`, bloque:true, aide:`Coche d'abord les ${P_.length} étapes.`}}});
   if(n === 1){
     L.push({k:'circuit', t:'Je découvre les ateliers', obj:'Découvrir les 14 ateliers et leur placement, sans charge lourde.', faire:'Fais le circuit avec ton binôme : lis la fiche (image ou titre), fais l\'atelier, coche-le. Puis réponds à « Je me situe ».',
       valid:'le circuit et « Je me situe » remplis.', corps:() => carteCircuit() + carteSitue(), commence:() => Object.keys(sea(e, 'S1').circuit || {}).length > 0});
@@ -426,21 +425,20 @@ function carteEchauffement(s1){   // v3.0 : échauffement guidé en 5 parties, c
   const carte = (id, etoile) => {const it = ECH_ITEM[id];if(!it)return '';
     return `<button type="button" class="wcard${has(id) ? ' on' : ''}" data-wc="${id}"><img src="${imgEchauf(id)}" alt="" loading="lazy"><b>${etoile ? '★ ' : ''}${esc(it[1])}</b><span>${esc(it[2])}</span></button>`};
   const parts = P.map(x => {const ok = x.ok(has);
-    return `<div class="wpart${ok ? ' on' : ''}"><button type="button" class="wpart-bt" data-wc="${x.k}" aria-pressed="${has(x.k)}"><span class="wpart-c">${ok ? '✓' : ''}</span><span><b>${esc(x.t)}</b><br><span class="small">${esc(x.r)}</span></span></button>
+    return `<div class="wpart${ok ? ' on' : ''}"><button type="button" class="wpart-bt" data-wc="${x.k}" aria-pressed="${has(x.k)}"><span class="wpart-c">${ok ? '✓' : ''}</span><span><b>${esc(x.t)}</b>${n === 1 ? `<br><span class="small">${esc(x.r)}</span>` : ''}</span></button>
      <button type="button" class="wpart-min" data-wtim="${x.min * 60}" aria-label="Minuteur ${x.min} min">⏱ ${x.min}′</button>
-     <details class="wdet"${OUV_ECH.has(x.k) ? ' open' : ''} data-wdet="${x.k}"><summary>Voir le détail${x.compte ? ' · ' + x.compte(has) : ''}</summary>${x.intro ? `<p class="small muted">${esc(x.intro)}</p>` : ''}<div class="wgrid">${x.l.map(id => typeof id === 'string' ? carte(id, (x.star || []).includes(id)) : id.html).join('')}</div></details></div>`}).join('');
+     <details class="wdet"${OUV_ECH.has(x.k) ? ' open' : ''} data-wdet="${x.k}"><summary>Voir le détail${x.compte ? ' · ' + x.compte(has) : ''}</summary>${n === 1 ? '' : `<p class="small"><b>${esc(x.r)}</b></p>`}${x.intro ? `<p class="small muted">${esc(x.intro)}</p>` : ''}<div class="wgrid">${x.l.map(id => typeof id === 'string' ? carte(id, (x.star || []).includes(id)) : id.html).join('')}</div></details></div>`}).join('');
   const aut = autre(), renf = renfEch();
   return `<section class="carte"><h3>🔥 Mon échauffement · ${esc(prenom(EL().nom))} · ${faites}/${P.length}</h3>
-   <p><a class="bt" href="fiche-echauffement-musculation.pdf" target="_blank" rel="noopener">📄 Fiche échauffement illustrée (PDF)</a></p>
-   <p class="small muted">Environ 15 min. Touche une étape quand elle est faite, ou coche les exercices dans « Voir le détail ». Les coches sont à toi${aut ? ` : si ${esc(prenom(aut.nom))} a fait la même chose, reporte-les-lui en une touche (bouton sous les étapes)` : ''}.</p>
+   <p class="small"><a class="lien small" href="fiche-echauffement-musculation.pdf" target="_blank" rel="noopener">📄 Fiche illustrée (PDF)</a></p>
    <div class="wtimer" id="wtimer"${WT ? '' : ' hidden'}><span id="wtt">0:00</span><button type="button" class="bt mini" data-wta="stop">Arrêter</button></div>
    ${parts}
    ${(() => {const i = iSuivant();if(i < 0 || !wc.length)return '';const pn = esc(prenom(B.e[i].nom));
      return cochesAJour(i) ? `<p class="retour ok rep-ok">✓ ${pn} a les mêmes coches que toi.</p>`
-       : `<button type="button" class="bt act pleine rep-bt" data-act="copierEch" data-v="${i}">📋 Reporter mes ${wc.length} coche${wc.length > 1 ? 's' : ''} à ${pn}</button><p class="small muted rep-aide">Une seule touche si ${pn} a fait le même échauffement. ${pn} pourra encore décocher ce qu'il n'a pas fait.</p>`})()}
+       : `<button type="button" class="bt act pleine rep-bt" data-act="copierEch" data-v="${i}">📋 Reporter mes ${wc.length} coche${wc.length > 1 ? 's' : ''} à ${pn}</button>`})()}
    <details class="wdet renf"${OUV_ECH.has('renf') ? ' open' : ''} data-wdet="renf"><summary>💪 Exercices au poids du corps (facultatifs)</summary><p class="small muted">Pompes, gainage, abdominaux : en complément, si tu as le temps. Ils ne comptent pas dans les 4 étapes.</p><div class="wgrid">${renf.map(id => carte(id)).join('')}</div></details>
    <div class="rangee" style="margin-top:8px"><button type="button" class="bt mini" data-act="pouls">❤️ Prendre mon pouls</button>${ech.pouls ? `<b>${ech.pouls} puls/min</b>` : ''}</div>
-   ${n <= 3 ? `<h4>${s1 ? 'Après 2-3 min de course' : 'Début d\'échauffement'} : note et mot</h4>${ressentiHTML('ech.debut', ech.debut)}<h4>Fin d'échauffement : note et mot</h4>${ressentiHTML('ech.fin', ech.fin)}` : ''}</section>`;
+   ${n <= 3 ? `<h4>Ressenti · ${s1 ? 'après 2-3 min de course' : 'début'}</h4>${ressentiHTML('ech.debut', ech.debut)}<h4>Ressenti · fin</h4>${ressentiHTML('ech.fin', ech.fin)}` : ''}</section>`;
 }
 const ECH_ITEM = {};ECHAUF_LIB.forEach(g => g.l.forEach(x => {ECH_ITEM[x[0]] = x}));
 const OUV_ECH = new Set();
@@ -462,7 +460,7 @@ function partiesEch(n){
   if(n >= 4 && jour.length){const sp = jour.map(at => 'sp:' + at);
     P.push({k:'P5', t:'4 · Spécifique', min:3, r:'La série d\'approche de chaque exercice du jour', intro:'Environ 50 % de ta charge de travail, 8 répétitions, en soignant le placement.', compte:h => nb(h, sp) + ' / ' + sp.length, ok:h => h('P5') || nb(h, sp) === sp.length,
       l:jour.map(at => {const a = atelier(at);return {html:`<button type="button" class="wcard${(sea(EL(), SEANCE).ech || {}).wc && sea(EL(), SEANCE).ech.wc.includes('sp:' + at) ? ' on' : ''}" data-wc="sp:${at}"><img src="${imgAtelier(at) || ''}" alt="" loading="lazy"><b>${esc(a.nom)}</b><span>${(() => {const ap = approche(a, prevuDe(EL(), SEANCE, at));return ap ? '🔸 ' + esc(ap.txt) : esc(POINT_CLE[at] || '')})()}</span></button>`}})});}
-  else P.push({k:'P5', t:'4 · Spécifique', min:3, r:n === 1 ? '1 série légère (barre à vide) sur le premier atelier du circuit' : '1 série légère (barre à vide, 10 répétitions) sur le premier atelier que tu vas tester', l:[], ok:h => h('P5')});
+  /* v6.41 : en S1 à S3, plus d'étape « Spécifique » : la série à vide se fait sur l'atelier, en séquence 2 */
   return P;
 }
 /* minuteur d'une partie de l'échauffement */
@@ -712,11 +710,11 @@ function carteTest(){
   const nb = ATELIERS_TEST.filter(id => e.rm[id]).length, bas = ATELIERS_TEST.some(id => e.rm[id] && atelier(id).zone === 'bas');
   const restants = ATELIERS_TEST.filter(id => !e.rm[id]), faits = ATELIERS_TEST.filter(id => e.rm[id]);
   const ligne = id => {const a = atelier(id), r = e.rm[id], st = statutTest(e, id);
-    return `<div class="ex${r ? ' fait' : ''}"><header>${vignette(id)}${titreFiche(id)}<span class="statut st-${st.k}">${st.t}</span></header>
+    return `<div class="ex${r ? ' fait' : ''}"><header>${vignette(id)}${titreFiche(id)}${r || st.k === 'ratt' ? `<span class="statut st-${st.k}">${st.t}</span>` : ''}</header>
      ${r ? `<p class="small">${r.dix ? `10 RM : <b>${fmtKg(r.dix)}</b> · ` : r.charge ? `${fmtKg(r.charge)} × ${r.reps} · ` : ''}charge max estimée <b>${fmtKg(r.cm)}</b> <span class="muted">(${MODE_RM[r.mode] || r.mode})</span></p>` : ''}
-     <div class="rangee"><button type="button" class="bt mini act" data-test="${id}">${r ? 'Refaire le test' : 'Commencer le test'}</button><button type="button" class="bt mini" data-direct="${id}">Saisie directe</button></div></div>`};
-  return `${protocole10RM(!nb)}<section class="carte"><h3>Mes tests 10 RM · ${esc(prenom(e.nom))}</h3>
-   <p class="retour ${nb >= OBJ_TESTS[0] ? 'ok' : 'non'}"><b>${nb} / ${ATELIERS_TEST.length}</b> charges de référence · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} à la fin de la S3 (4 à 5 par séance)${bas ? '' : ' · pense à un atelier du bas du corps'}.</p>
+     <div class="rangee ex-act"><button type="button" class="bt mini act" data-test="${id}">${r ? 'Refaire' : '▶ Tester'}</button><button type="button" class="lien small" data-direct="${id}">Saisie directe</button></div></div>`};
+  return `${protocole10RM(false)}<section class="carte"><h3>Mes tests 10 RM · ${esc(prenom(e.nom))}</h3>
+   <p class="retour ${nb >= OBJ_TESTS[0] ? 'ok' : 'non'}"><b>${nb} / ${ATELIERS_TEST.length}</b> charges · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} fin S3${bas ? '' : ' · pense au bas du corps'}</p>
    ${restants.length ? `<h4>${SEANCE === 'S2' ? 'À réaliser' : 'Il te reste'} (${restants.length})</h4>${restants.map(ligne).join('')}` : `<p class="retour ok">Tous tes ateliers ont une charge de référence ✓</p>`}
    ${faits.length ? `<details class="deja"><summary>Déjà validés (${faits.length}) : voir ou refaire</summary>${faits.map(ligne).join('')}</details>` : ''}</section>`;
 }
