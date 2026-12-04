@@ -34,7 +34,7 @@ const AIDE_ONGLET = {seance:"✏️ <b>On remplit ici pendant le cours</b> : éc
  carnet:"📒 <b>Lecture seule</b> : le résumé de tout ce que tu as saisi dans Séance, séance par séance. Rien à remplir ici.",
  fiches:"📖 <b>Pour consulter</b> : les 3 mobiles, les fiches des ateliers et l'échauffement.",
  envoyer:"📤 <b>En fin de séance</b> : envoie ton carnet au professeur (QR code ou fichier)."};
-const ONGLETS = [['seance','🏋️','Séance'],['charges','⚖️','Charges max'],['projet','🎯','Projet'],['carnet','📒','Carnet'],['fiches','📖','Fiches'],['envoyer','📤','Au prof']];
+const ONGLETS = [['seance','🏋️','Séance'],['charges','⚖️','Charges max'],['projet','🎯','Projet'],['carnet','📒','Carnet'],['fiches','📖','Fiches'],['envoyer','📤','Envoyer']];
 const SEANCES_IDS = SEANCES.map(s => s.id);
 /* v2.0 : S2-S3 tests, S4 tonification, S5 volume, S6 puissance et choix, S7 projet, S8-S9 évaluation */
 const MOBILE_DU_JOUR = {S4:'tonif', S5:'volume', S6:'puiss'};
@@ -87,7 +87,7 @@ function rendre(){
   const demo = DEMO ? `<div class="demo-bandeau"><span>👀 <b>Mode démo</b> : rien n'est enregistré.</span><button type="button" class="bt mini" data-act="quitterDemo">Quitter</button></div>` : '';
   const corps = {seance:vueSeance, charges:vueCharges, projet:vueProjet, carnet:vueCarnet, fiches:vueFiches, envoyer:vueEnvoyer}[ONGLET]();
   main.style.minHeight = main.offsetHeight + 'px';
-  main.innerHTML = demo + (ONGLET === 'seance' ? '' : `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>`) + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + (ONGLET === 'seance' ? repriseTests() : '') + corps;
+  main.innerHTML = demo + (ONGLET === 'seance' || ONGLET === 'envoyer' ? '' : `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>`) + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + (ONGLET === 'seance' ? repriseTests() : '') + corps;
   {const q = main.querySelector('.qui');document.documentElement.style.setProperty('--qh', (q ? q.offsetHeight : 0) + 'px')}   /* la barre des séquences se colle sous « Qui pratique ? » */
   const bs = $('btnSeance');if(bs)EPSSeances.bouton(bs, {cle:'musculation-eleves:seance', rang:SEANCES_IDS.indexOf(SEANCE), total:SEANCES_IDS.length, texte:SEANCE + ' <span aria-hidden="true">▾</span>'});
   window.scrollTo(0, y);
@@ -1239,11 +1239,11 @@ function vueEnvoyer(){
   const der = (B.envois || []).slice(-1)[0], n = +SEANCE.slice(1);
   const manque = n >= SEANCE_MOBILE[0] ? B.e.filter(x => !absent(x) && x.seances[SEANCE] && Object.keys(x.seances[SEANCE]).length && !bilanComplet(x, SEANCE)) : [];
   return `<h2>Envoyer le carnet</h2>${manque.length ? `<p class="retour non">Il manque le bilan de ${manque.map(x => esc(prenom(x.nom))).join(' et de ')} en ${SEANCE} (30 secondes) : onglet Séance, dernière séquence.</p>` : ''}
-   <section class="carte act"><h3>📲 QR de la séance pour le prof</h3><p>En fin de séance, montrez ce QR à la tablette du professeur : il range la séance de chacun de vous dans sa fiche.</p>
+   <section class="carte act"><h3>▦ QR de la séance</h3>
     <div class="puces">${SEANCES_IDS.map(S => `<button type="button" class="${S === SEANCE ? 'ici' : ''}${B.e.some(x => Object.keys(x.seances[S] || {}).length) ? ' fait' : ''}" data-qrseance="${S}">${S}</button>`).join('')}</div>
-    <button type="button" class="bt act pleine" data-qrseance="${SEANCE}">📲 Montrer le QR de la ${SEANCE}</button>
-    <p class="small muted">Une autre séance à rattraper ? Touche son numéro.</p></section>
-   <section class="carte"><h3>📤 Secours : fichier pour le Nuage</h3><p>En fin de séance : télécharge le fichier du carnet, puis dépose-le dans le dossier Nuage donné par le professeur.</p>
+    <button type="button" class="bt act pleine" data-qrseance="${SEANCE}">▦ Montrer le QR au prof · ${SEANCE}</button>
+    <p class="small muted">Une autre séance ? Touche son numéro.</p></section>
+   <section class="carte"><h3>📤 Secours : fichier pour le Nuage</h3>
     <button type="button" class="bt act pleine" data-act="exporter">Télécharger le carnet</button>${CLASSES[B.classe] && CLASSES[B.classe].u ? `<a class="bt pleine" style="margin-top:8px" href="${esc(CLASSES[B.classe].u)}" target="_blank" rel="noopener">☁️ Ouvrir le dépôt Nuage de la classe</a>` : ''}${navigator.share ? `<button type="button" class="bt pleine" style="margin-top:8px" data-act="partager">Partager le fichier</button>` : ''}
     <p class="small muted">${der ? 'Dernier envoi : ' + esc(der) : 'Pas encore envoyé.'}</p></section>
 
