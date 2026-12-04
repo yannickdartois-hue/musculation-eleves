@@ -253,13 +253,13 @@ function prevuDe(e, S, at){
 function prevuTexte(a, p){
   if(!p)return '';
   const m = MOBILES[p.mob];
-  const parts = [`<span><b>${p.series}</b> séries</span>`];
-  if(a.temps)parts.push(`<span><b>${TEMPS[p.mob]}</b></span>`);else parts.push(`<span><b>${p.reps}</b> rép.</span>`);
-  parts.push(`<span>récup <b>${m.recup}</b></span>`);
-  if(a.type === 'charge')parts.push(p.charge ? `<span><b>${fmtKg(p.charge.charge)}</b> ${esc(p.charge.unite)} · ${p.pct} %</span>` : `<span>⚠️ pas de charge max</span>`);
-  else if(a.niveaux)parts.push(`<span>niveau <b>${p.niv + 1}</b> : ${esc(a.niveaux[p.niv])}</span>`);
+  /* v6.43 : le prévu tient sur une ligne (séries × rép. · charge · récup) */
+  const parts = [a.temps ? `<b>${p.series} × ${TEMPS[p.mob]}</b>` : `<b>${p.series} × ${p.reps}</b> rép.`];
+  if(a.type === 'charge')parts.push(p.charge ? `<b>${fmtKg(p.charge.charge)}</b> ${esc(p.charge.unite)} (${p.pct} %)` : `⚠️ pas de charge max`);
+  else if(a.niveaux)parts.push(`niveau <b>${p.niv + 1}</b> : ${esc(a.niveaux[p.niv])}`);
+  parts.push(`récup <b>${m.recup}</b>`);
   const ap = approche(a, p);
-  return `<div class="prevu">${parts.join('')}</div>${p.charge ? `<p class="compo">${esc(p.charge.compo)}</p>` : ''}${ap ? `<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b> <span class="small muted">${esc(ap.compo)}</span></p>` : ''}`;
+  return `<p class="prevu1">${parts.join(' · ')}</p>${p.charge ? `<p class="compo">${esc(p.charge.compo)}</p>` : ''}${ap ? `<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b> <span class="small muted">${esc(ap.compo)}</span></p>` : ''}`;
 }
 /* v5.1 : vocabulaire « niveau » pour les ateliers sans charge (saut sur box) */
 function varianteTxt(at, t){return atelier(at).type === 'variante' ? String(t).replace(/Couple suivant \(\+ lourd\)/, 'Niveau suivant').replace(/Couple précédent \(\+ léger\)/, 'Niveau précédent').replace(/la charge/g, 'le niveau').replace(/de charge/g, 'de niveau').replace(/charge/g, 'niveau') : t}
@@ -408,7 +408,7 @@ function carteBilan(){
     h += `<p class="bti">${esc(q)}</p><div class="seg${ch.length === 3 ? ' trois' : ''}">${ch.map(([v, t]) => `<button type="button" class="${b[k] === v ? 'ici' : ''}" data-bil="${k}" data-v="${v}" aria-pressed="${b[k] === v}">${esc(t)}</button>`).join('')}</div>`;
   });
   const inco = b.vecu === 'facile' && b.reg === 'moins' ? 'Trop facile, et tu diminues ? Vérifie ton choix.' : b.vecu === 'trop' && b.reg === 'plus' ? 'Trop difficile, et tu augmentes ? Pense d\'abord à la sécurité.' : '';
-  return `<section class="carte bilan"><h3>📝 Mon bilan · ${esc(prenom(e.nom))}</h3><p class="small muted">Objectif de la séance : ${esc(so.obj)}</p>${h}
+  return `<section class="carte bilan"><h3>📝 Mon bilan · ${esc(prenom(e.nom))}</h3>${h}
    ${inco ? `<p class="retour non">⚠️ ${esc(inco)}</p>` : ''}
    <label class="ch" for="bilR">Ce que j'ai réussi (facultatif)</label><input type="text" id="bilR" data-biltxt="reussi" maxlength="90" value="${esc(b.reussi || '')}" placeholder="ex. dos droit sur toutes les séries">
    <label class="ch" for="bilA">À améliorer la prochaine fois (facultatif)</label><input type="text" id="bilA" data-biltxt="ameliorer" maxlength="90" value="${esc(b.ameliorer || '')}" placeholder="ex. respecter la récupération">
@@ -650,7 +650,7 @@ function carteCircuit(){
   const s = sea(EL(), 'S1'), c = s.circuit || {};
   const fait = CIRCUIT_S1.filter(id => c[id]).length;
   return `<section class="carte"><h3>Circuit · ${CIRCUIT_S1.length} ateliers</h3><p class="small">4 min par atelier : 2 × 10 répétitions chacun, charge légère. On apprend le geste. <b>${fait}/${CIRCUIT_S1.length}</b> faits.</p>
-   ${CIRCUIT_S1.map((id, i) => {const a = atelier(id);return `<div class="ex${c[id] ? ' fait' : ''}"><header>${vignette(id)}${titreFiche(id, (i + 1) + '. ' + a.nom)}<button type="button" class="bt mini${c[id] ? ' ok' : ''}" data-circuit="${id}">${c[id] ? '✓ Fait' : 'Fait'}</button></header></div>`}).join('')}</section>`;
+   ${CIRCUIT_S1.map((id, i) => {const a = atelier(id);return `<div class="ex circ${c[id] ? ' fait' : ''}"><header>${vignette(id)}${titreFiche(id)}<button type="button" class="bt mini${c[id] ? ' ok' : ''}" data-circuit="${id}">${c[id] ? '✓ Fait' : 'Fait'}</button></header></div>`}).join('')}</section>`;
 }
 const QUESTIONS = [
  {k:'freq', q:"Combien de fois par semaine fais-tu une activité physique (club, AS, salle, vélo, marche…) ?", o:['0','1','2','3','4','5 ou plus']},
@@ -972,12 +972,12 @@ function dessinerQRSeance(){
    <button type="button" class="bt pleine" data-act="fermerFen" style="margin-top:8px">Fermer</button>`);
 }
 /* ---------- Mobile du jour et exercices ---------- */
-function carteMobile(mob){return mob ? `<div class="mob-bandeau"><img src="${MOB_IMG[mob]}" alt=""><span>${SEANCE_MOBILE[0] <= +SEANCE.slice(1) && +SEANCE.slice(1) <= SEANCE_MOBILE[1] ? 'Aujourd\'hui, je découvre le mobile' : 'Mon mobile'} ${esc(MOBILES[mob].nom)} · ${esc(MOBILES[mob].theme)}</span></div><details class="carte"><summary>📋 Le mobile ${esc(MOBILES[mob].nom)} : paramètres et sensation attendue</summary>${mobileHTML(mob)}</details>` : ''}
+function carteMobile(mob){return mob ? `<div class="mob-bandeau"><a href="${MOB_IMG[mob]}" target="_blank" rel="noopener" data-libre aria-label="Voir l'affiche du mobile en grand"><img src="${MOB_IMG[mob]}" alt=""></a><span>${SEANCE_MOBILE[0] <= +SEANCE.slice(1) && +SEANCE.slice(1) <= SEANCE_MOBILE[1] ? 'Aujourd\'hui, je découvre le mobile' : 'Mon mobile'} ${esc(MOBILES[mob].nom)} · ${esc(MOBILES[mob].theme)}</span></div><details class="carte"><summary>📋 Le mobile ${esc(MOBILES[mob].nom)} : paramètres et sensation attendue</summary>${mobileHTML(mob)}</details>` : ''}
 function listeExos(ids, projet){
   const e = EL(), S = SEANCE, s = sea(e, S);s.exos = s.exos || {};
   if(!projet){const l = B.listes[S];if(l)ids = l}
   const pres = B.e.slice(0, 2).filter(x => !absent(x));
-  const bin = B.e.length > 1 && pres.length < 2 ? `<p class="small muted">Partenaire absent : utilise le « chrono des séries » de chaque exercice.</p>` : B.e.length > 1 && window.MinuteurM && MinuteurM.binome ? `<section class="carte chb-pub"><h3>⏱ Chrono binôme</h3><p class="small">Un seul écran pour vous deux : l'un travaille (vert), l'autre récupère et le regarde (rouge). « Série finie » : le partenaire a un temps de transition (orange) pour changer ses disques, puis touche « JE SUIS PRÊT ».</p><button type="button" class="bt act pleine" data-act="chronoBinome">Lancer le chrono binôme</button></section>` : '';
+  const bin = B.e.length > 1 && pres.length < 2 ? `<p class="small muted">Partenaire absent : utilise le « chrono des séries » de chaque exercice.</p>` : B.e.length > 1 && window.MinuteurM && MinuteurM.binome ? `<section class="chb-pub"><button type="button" class="bt act pleine" data-act="chronoBinome">Lancer le chrono binôme</button></section>` : '';
   return bin + `<h3 style="margin-top:16px">Les exercices · ${esc(prenom(e.nom))}</h3>${projet ? '' : `<p class="small muted">Liste du binôme ; <button type="button" class="lien" data-act="changerListe">changer un exercice</button>.</p>`}` + ids.map(at => carteExo(at, at === (s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0]))).join('');
 }
 const OUVERT = new Set();   // fiches terminées rouvertes à la main
@@ -994,8 +994,7 @@ function carteExo(at, estCle){
   if(n >= 4 && aut){const av = ex.avis || {};
     if(ex.real && coachFini(ex, estCle) && !OUVERT.has('c-' + at))h += `<button type="button" class="resume coachR" data-ouvrir="c-${at}"><span>⏱</span><span><b>${esc(prenom(aut.nom))}</b> : point clé ${av.cle === '1' ? 'tenu ✓' : 'à revoir'}${av.propres != null ? ` · ${av.propres} propres` : ''}<br><small>« ${esc(av.conseil)} »</small></span><span class="small">✎</span></button>`;
     else h += carteCoachM(at, ex, p, a, aut, estCle) + (ex.real && coachFini(ex, estCle) ? `<button type="button" class="lien" data-replier="c-${at}">Replier le coaching</button>` : '');}
-  if(!ex.real && n >= 4 && p && window.MinuteurM)h += `<button type="button" class="bt act pleine chrono-bt" data-chrono="${at}">⏱ Lancer le chrono des séries</button>`;
-  if(!ex.real)h += `<div class="rangee"><button type="button" class="bt ok" data-fait="${at}">✓ Fait comme prévu</button><button type="button" class="bt" data-modif="${at}">Fait autrement</button></div>`;
+  if(!ex.real)h += `<div class="ex-bts">${n >= 4 && p && window.MinuteurM ? `<button type="button" class="bt act chrono-bt" data-chrono="${at}">⏱ Chrono</button>` : ''}<button type="button" class="bt ok" data-fait="${at}">✓ Fait comme prévu</button></div><p class="small" style="margin:2px 0 0"><button type="button" class="lien small" data-modif="${at}">Fait autrement</button></p>`;
   else{
     h += `<p class="small">✓ Réalisé : ${ex.real.series} séries × ${ex.real.reps}${a.temps ? ' s' : ' rép.'}${ex.real.charge ? ' à ' + fmtKg(ex.real.charge) : ''}${ex.real.diff ? ' <b>(différent du prévu)</b>' : ''} <button type="button" class="lien" data-modif="${at}">modifier</button></p>`;
     if(p && p.mob === 'puiss')h += `<div class="rangee"><button type="button" class="bt mini${ex.vit ? ' danger' : ''}" data-vit="${at}">⚡ ${ex.vit ? 'La vitesse a baissé (noté)' : 'La vitesse a baissé avant la fin'}</button></div>`;
@@ -1043,9 +1042,9 @@ function carteCoachM(at, ex, p, a, aut, estCle){
   const e = EL(), av = ex.avis || {}, niv = niveauCoach(), P_ = esc(prenom(e.nom)), nS = (av.signes || []).length;
   const pc = POINT_CLE[at] || (a.crit || [])[0] || '', objL = OBJ_M.filter(([k]) => k !== 'charge' || a.type === 'charge'), pr = p ? p.reps : 10;
   const monte = ex.next && ['serie', 'reps', 'chargeP'].includes(ex.next.c), defaut = av.cle === '0' || nS;
-  return `<div class="bcm coach"><h4><span>⏱</span> Pendant les séries · ${esc(prenom(aut.nom))} coache ${P_}</h4><p class="small muted">Niveau ${niv} : ${['', 'je constate', 'je compte', 'je fixe un objectif'][niv]}${niv > 1 ? estCle ? ' · ⭐ exercice clé' : ` · <button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>` : ''}</p>
+  return `<div class="bcm coach"><h4><span>👀</span> ${esc(prenom(aut.nom))} coache ${P_}</h4>${niv > 1 ? `<p class="small muted">${estCle ? '⭐ exercice clé' : `<button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>`}</p>` : ''}
    <p class="bti">Point clé : ${esc(pc)}</p><div class="seg deux">${[['1','✓ Tenu'],['0','À revoir']].map(([v, t]) => `<button type="button" class="${av.cle === v ? 'ici' + (v === '0' ? ' rouge' : '') : ''}" data-clevu="${at}" data-v="${v}">${t}</button>`).join('')}</div>
-   ${!estCle ? `<p class="small muted">Hors exercice clé : le point clé suffit (tu peux aussi le cocher dans le chrono binôme).</p>` : ''}${!estCle ? '' : `<details class="sig"${nS ? ' open' : ''}><summary>▸ Signes de fatigue${nS ? ` <b>(${nS})</b>` : ''}</summary><div class="chips">${SIGNES.map(sg => `<button type="button" class="${(av.signes || []).includes(sg) ? 'ici' : ''}" data-signe="${esc(sg)}" data-at="${at}">${esc(sg)}</button>`).join('')}</div></details>
+   ${!estCle ? '' : `<details class="sig"${nS ? ' open' : ''}><summary>▸ Signes de fatigue${nS ? ` <b>(${nS})</b>` : ''}</summary><div class="chips">${SIGNES.map(sg => `<button type="button" class="${(av.signes || []).includes(sg) ? 'ici' : ''}" data-signe="${esc(sg)}" data-at="${at}">${esc(sg)}</button>`).join('')}</div></details>
    ${niv >= 2 && estCle ? `<p class="bti">Répétitions propres, dernière série</p><div class="pas"><button type="button" data-propres="${at}" data-d="-1" aria-label="moins">−</button><b>${av.propres != null ? av.propres : '–'}</b><span>/ ${pr}</span><button type="button" data-propres="${at}" data-d="1" aria-label="plus">+</button></div>` : ''}
    <p class="bti">Ton conseil</p><div class="chips">${conseilsPour(ex).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}</div>`}
    ${niv >= 3 && estCle ? `<p class="bti">Objectif pour ${P_} la prochaine fois</p><div class="seg">${objL.map(([k, t]) => `<button type="button" class="${av.obj && av.obj.k === k ? 'ici' : ''}" data-objk="${at}" data-v="${k}">${t.replace(' (kg)', '')}</button>`).join('')}</div>
@@ -1077,8 +1076,8 @@ function statsMobile(e, S){
 }
 function carteComparer(){
   const e = EL(), c = e.choix || {};
-  return `<section class="carte act"><h3>Comparer les 3 mobiles et choisir · ${esc(prenom(e.nom))}</h3><table class="tb"><tr><th>Mobile</th><th>Note moyenne</th><th>Cohérent</th><th>Mes mots</th></tr>
-   ${Object.keys(MOBILE_DU_JOUR).map(S => {const m = MOBILE_DU_JOUR[S], st = statsMobile(e, S);return `<tr><td><b style="color:${MOBILES[m].coul}">${MOBILES[m].nom}</b></td><td>${st ? st.moy : '—'}</td><td>${st ? st.ok + '/' + st.n : '—'}</td><td>${st ? esc(st.mots.join(', ')) : ''}</td></tr>`}).join('')}</table>
+  return `<section class="carte act"><h3>Comparer les 3 mobiles et choisir · ${esc(prenom(e.nom))}</h3><table class="tb"><tr><th>Mobile</th><th>Note moyenne</th><th>Cohérent</th></tr>
+   ${Object.keys(MOBILE_DU_JOUR).map(S => {const m = MOBILE_DU_JOUR[S], st = statsMobile(e, S);return `<tr><td><b style="color:${MOBILES[m].coul}">${MOBILES[m].nom}</b></td><td>${st ? st.moy : '—'}</td><td>${st ? st.ok + '/' + st.n : '—'}</td></tr>`}).join('')}</table>
    ${e.situe && suggestion(e.situe) ? `<p class="small muted">En S1, « Je me situe » suggérait : ${MOBILES[suggestion(e.situe)].nom}.</p>` : ''}
    <h4>Mon mobile pour le projet</h4>${e.projet && e.projet.exos && e.projet.exos.length ? `<p class="retour ok">Mobile définitif : <b>${MOBILES[c.mob || e.projet.mob].nom}</b>. Il ne change plus.</p>` : `<div class="mob-choix">${MOBILES_ORDRE.map(m => {const bloque = m === 'puiss' && !e.puissOk;return `<button type="button" class="${c.mob === m ? 'ici' : ''}${bloque ? ' bloque' : ''}" style="--mc:${MOBILES[m].coul}" data-choix="${m}"><img src="${MOB_IMG[m]}" alt=""><span>${c.mob === m ? '✓ ' : bloque ? '🔒 ' : ''}${MOBILES[m].nom}</span></button>`}).join('')}</div>
    ${!e.puissOk ? `<p class="small muted">🔒 Puissance : seulement si ton professeur a validé le niveau confirmé (en S6, ou maintenant avec son QR « Niveau confirmé »).</p><button type="button" class="bt mini" data-act="debloquerPuiss">Débloquer (code du prof)</button>` : ''}<p class="small"><b>Attention :</b> ce choix est définitif dès que ton projet est construit.</p>`}
