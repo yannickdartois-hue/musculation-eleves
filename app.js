@@ -334,7 +334,7 @@ function vueSeance(){
     if(ouvert){
       const b = x.bouton ? x.bouton() : {txt:'Séquence terminée', ok:true};
       h += `<div class="seq-corps">${barreTour(x.k)}<details class="seq-info"><summary>ℹ️ Objectif et consignes</summary><p class="seq-obj">🎯 <b>Objectif :</b> ${esc(x.obj)}</p><p class="seq-faire">👉 ${x.faire}</p><p class="small"><b>Pour valider :</b> ${esc(x.valid)}</p></details>${x.corps()}
-       <div class="seq-fin">${fini ? `<p class="retour ok">✓ Séquence terminée. Tu peux encore corriger ce qu'elle contient.</p>` : `<button type="button" class="bt ${b.ok ? 'ok' : ''} pleine seq-bt" data-seqfin="${x.k}"${b.bloque ? ' disabled' : ''}${b.conf ? ` data-conf="${esc(b.conf)}"` : ''}>${b.txt}</button>${b.aide ? `<p class="small muted">${b.aide}</p>` : ''}`}${barreTour(x.k, true)}</div></div>`;
+       <div class="seq-fin">${fini ? `<p class="retour ok">✓ Séquence terminée. Tu peux encore corriger ce qu'elle contient.</p>` : `<button type="button" class="bt ${b.ok ? 'ok' : ''} pleine seq-bt" data-seqfin="${x.k}"${b.bloque ? ' disabled' : ''}${b.conf ? ` data-conf="${esc(b.conf)}"` : ''}>${b.txt}</button>${b.aide ? `<p class="${b.aide.startsWith('⚠️') ? 'retour non' : 'small muted'}">${b.aide}</p>` : ''}`}${barreTour(x.k, true)}</div></div>`;
     }
     h += '</section>';
   });
@@ -343,8 +343,11 @@ function vueSeance(){
 function etatSeq(e, S){const s = sea(e, S);s.seq = s.seq || {fini:{}};s.seq.fini = s.seq.fini || {};return s.seq}
 function seqOuverte(L, sq){if(sq.ouv !== undefined && (sq.ouv === '' || L.some(x => x.k === sq.ouv)))return sq.ouv;const x = L.find(z => !sq.fini[z.k]);return x ? x.k : ''}
 function exosFaits(ids){const ex = sea(EL(), SEANCE).exos || {};return ids.filter(at => ex[at] && ex[at].real).length}
+function coachManquant(ids){if(+SEANCE.slice(1) < 4 || !autre() || absent(autre()))return [];const ex = sea(EL(), SEANCE).exos || {};return ids.filter(at => ex[at] && ex[at].real && !(ex[at].avis || {}).cle).map(at => atelier(at).nom)}
 function boutonEntrainement(ids){
-  const f = exosFaits(ids), r = ids.length - f;
+  const f = exosFaits(ids), r = ids.length - f, cm = coachManquant(ids);
+  /* v6.55 : rappel écrit quand le coach n'a pas rempli sa partie */
+  if(r <= 0 && cm.length)return {txt:'✓ J\'ai fini mes exercices', ok:true, conf:`Le coaching n'est pas rempli pour : ${cm.join(', ')}. Terminer quand même ?`, aide:`⚠️ Coaching à remplir par ${esc(prenom(autre().nom))} : ${esc(cm.join(', '))}.`};
   return r <= 0 ? {txt:'✓ J\'ai fini mes exercices', ok:true} : {txt:`Terminer quand même (${r} exercice${r > 1 ? 's' : ''} non fait${r > 1 ? 's' : ''})`, conf:`${r} exercice(s) ne sont pas notés comme faits. Terminer quand même ?`, aide:'Coche « Fait comme prévu » ou lance le chrono sur chaque exercice.'};
 }
 function sequences(n){
@@ -1069,8 +1072,8 @@ function carteCoachM(at, ex, p, a, aut, estCle){
   const pc = POINT_CLE[at] || (a.crit || [])[0] || '', objL = OBJ_M.filter(([k]) => k !== 'charge' || a.type === 'charge'), pr = p ? p.reps : 10;
   const monte = ex.next && ['serie', 'reps', 'chargeP'].includes(ex.next.c), defaut = av.cle === '0' || nS;
   /* v6.52 : bloc coach replié ; il s'ouvre seul si un défaut a été vu */
-  const etat = av.cle === '1' ? ' · ✓ tenu' : av.cle === '0' ? ' · à revoir' : '';
-  return `<details class="bcm coach" data-garde="co:${at}"${defaut || OUV_G.has('co:' + at) ? ' open' : ''}><summary><span>👀</span> <b>${esc(prenom(aut.nom))} coache ${P_}</b><small>${etat}</small><i aria-hidden="true">›</i></summary>${niv > 1 ? `<p class="small muted">${estCle ? '⭐ exercice clé' : `<button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>`}</p>` : ''}
+  const etat = av.cle === '1' ? ' · ✓ tenu' : av.cle === '0' ? ' · à revoir' : '', manque = !!ex.real && !coachFini(ex, estCle);
+  return `<details class="bcm coach${manque ? ' a-remplir' : ''}" data-garde="co:${at}"${defaut || manque || OUV_G.has('co:' + at) ? ' open' : ''}><summary><span>👀</span> <b>${esc(prenom(aut.nom))} coache ${P_}</b><small>${etat}</small><i aria-hidden="true">›</i></summary>${manque ? `<p class="rappel-coach">⚠️ ${esc(prenom(aut.nom))}, n'oublie pas de remplir le coaching de ${P_} : ${estCle ? 'point clé, conseil' : 'point clé'}.</p>` : ''}${niv > 1 ? `<p class="small muted">${estCle ? '⭐ exercice clé' : `<button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>`}</p>` : ''}
    <p class="bti">Point clé : ${esc(pc)}</p><div class="seg deux">${[['1','✓ Tenu'],['0','À revoir']].map(([v, t]) => `<button type="button" class="${av.cle === v ? 'ici' + (v === '0' ? ' rouge' : '') : ''}" data-clevu="${at}" data-v="${v}">${t}</button>`).join('')}</div>
    ${!estCle ? '' : `<details class="sig"${nS ? ' open' : ''}><summary>▸ Signes de fatigue${nS ? ` <b>(${nS})</b>` : ''}</summary><div class="chips">${SIGNES.map(sg => `<button type="button" class="${(av.signes || []).includes(sg) ? 'ici' : ''}" data-signe="${esc(sg)}" data-at="${at}">${esc(sg)}</button>`).join('')}</div></details>
    ${niv >= 2 && estCle ? `<p class="bti">Répétitions propres, dernière série</p><div class="pas"><button type="button" data-propres="${at}" data-d="-1" aria-label="moins">−</button><b>${av.propres != null ? av.propres : '–'}</b><span>/ ${pr}</span><button type="button" data-propres="${at}" data-d="1" aria-label="plus">+</button></div>` : ''}
