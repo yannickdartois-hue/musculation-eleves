@@ -433,7 +433,7 @@ function carteEchauffement(s1){   // v3.0 : échauffement guidé en 5 parties, c
   const parts = P.map(x => {const ok = x.ok(has);
     return `<div class="wpart${ok ? ' on' : ''}"><button type="button" class="wpart-bt" data-wc="${x.k}" aria-pressed="${has(x.k)}"><span class="wpart-c">${ok ? '✓' : ''}</span><span><b>${esc(x.t)}</b>${n === 1 ? `<br><span class="small">${esc(x.r)}</span>` : ''}</span></button>
      <button type="button" class="wpart-min" data-wtim="${x.min * 60}" aria-label="Minuteur ${x.min} min">⏱ ${x.min}′</button>
-     <details class="wdet"${OUV_ECH.has(x.k) ? ' open' : ''} data-wdet="${x.k}"><summary>Voir le détail${x.compte ? ' · ' + x.compte(has) : ''}</summary>${n === 1 ? '' : `<p class="small"><b>${esc(x.r)}</b></p>`}${x.intro ? `<p class="small muted">${esc(x.intro)}</p>` : ''}<div class="wgrid">${x.l.map(id => typeof id === 'string' ? carte(id, (x.star || []).includes(id)) : id.html).join('')}</div></details></div>`}).join('');
+     <details class="wdet"${OUV_ECH.has(x.k) ? ' open' : ''} data-wdet="${x.k}"><summary>Détail${x.compte ? ' · ' + x.compte(has) : ''}</summary>${n === 1 ? '' : `<p class="small"><b>${esc(x.r)}</b></p>`}${x.intro ? `<p class="small muted">${esc(x.intro)}</p>` : ''}<div class="wgrid">${x.l.map(id => typeof id === 'string' ? carte(id, (x.star || []).includes(id)) : id.html).join('')}</div></details></div>`}).join('');
   const aut = autre(), renf = renfEch();
   return `<section class="carte"><h3>🔥 Mon échauffement · ${esc(prenom(EL().nom))} · ${faites}/${P.length}</h3>
    <p class="small"><a class="lien small" href="fiche-echauffement-musculation.pdf" target="_blank" rel="noopener">📄 Fiche illustrée (PDF)</a></p>
