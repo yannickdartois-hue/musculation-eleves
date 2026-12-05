@@ -1221,10 +1221,10 @@ function vueProjet(){
   return `<h2>Mon projet · ${esc(prenom(e.nom))}</h2>
    <div class="mob-bandeau"><img src="${MOB_IMG[pr.mob]}" alt=""><span>Mon mobile : ${esc(m.nom)} · ${esc(m.theme)}</span></div>
    <section class="carte"><p>Mobile : <b style="color:${m.coul}">${m.nom}</b> (${m.theme}) · ${m.pct[0]}-${m.pct[1]} % · ${m.series[0]}-${m.series[1]} séries · ${m.reps[0]}-${m.reps[1]} rép. · récup ${m.recup}</p><span class="small muted">· mobile définitif</span></section>
-   ${pr.exos.map((x, i) => {const a = atelier(x.at);return `<div class="ex"><header><b>${i + 1}. ${esc(a.nom)}</b><button type="button" class="bt mini danger" data-retirer="${i}">Retirer</button></header><p class="small muted">${esc(a.groupe)} · ${a.zone}</p>
+   ${pr.exos.map((x, i) => {const a = atelier(x.at);return `<div class="ex"><header><b>${i + 1}. ${esc(a.nom)}</b></header><p class="small muted">${esc(a.groupe)} · ${a.zone}</p>
      <div class="rangee">${pasHTML(i, 'series', x.series, 'séries')}${a.temps || a.type === 'charge' ? '' : pasHTML(i, 'reps', x.reps, 'rép.')}</div>
      ${a.type === 'charge' ? `<div class="chips couples">${m.couples.map((c, k) => `<button type="button" class="${x.pct === c[0] && x.reps === c[1] ? 'ici' : ''}" data-couple="${i}" data-k="${k}">${k + 1}) ${coupleTxt(c)}</button>`).join('')}</div>${m.couples.some(c => x.pct === c[0] && x.reps === c[1]) ? '' : `<p class="small muted">Actuellement ${x.pct} % × ${x.reps} : choisis un couple.</p>`}` : ''}
-     ${a.niveaux ? `<div class="chips">${a.niveaux.map((t, k) => `<button type="button" class="${x.niv === k ? 'ici' : ''}" data-pniv="${i}" data-k="${k}" title="${esc(t)}">Niv. ${k + 1}</button>`).join('')}</div>` : ''}</div>`}).join('')}
+     ${a.niveaux ? `<div class="chips">${a.niveaux.map((t, k) => `<button type="button" class="${x.niv === k ? 'ici' : ''}" data-pniv="${i}" data-k="${k}" title="${esc(t)}">Niv. ${k + 1}</button>`).join('')}</div>` : ''}<p style="margin:8px 0 0;text-align:right"><button type="button" class="lien small retirer-l" data-retirer="${i}">Retirer cet exercice</button></p></div>`}).join('')}
    <section class="carte"><label class="ch" for="ajEx">Ajouter un exercice</label><select id="ajEx"><option value="">—</option>${['haut', 'bas'].map(z => `<optgroup label="${z === 'haut' ? 'Haut du corps' : 'Bas du corps'}">${dispo.filter(a => a.zone === z).map(a => `<option value="${a.id}">${esc(a.nom)}</option>`).join('')}</optgroup>`).join('')}</select></section>
    <section class="carte ${ctrl.every(c => c[0]) ? 'info' : ''}"><h3>Vérification</h3>${ctrl.map(([ok, t]) => `<p class="small">${ok ? '✅' : '⚠️'} ${esc(t)}</p>`).join('')}</section>
    ${e.ajust.length ? `<section class="carte"><h3>Mes ajustements</h3>${e.ajust.map(a => `<p class="small"><b>${a.S} · ${esc(atelier(a.at).nom)}</b> : ${esc(a.txt)}${a.pourquoi ? ' · « ' + esc(a.pourquoi) + ' »' : ''}</p>`).join('')}</section>` : ''}`;
@@ -1431,7 +1431,7 @@ document.addEventListener('click', async ev => {
   if(d.role){EL().afl.role = d.role;sauver();rendre();return}
   if(d.calc){calcAtelier(d.calc);return}
   if(d.nouveauProjet){const m = d.nouveauProjet, dp = DEF_PARAM[m];if(m === 'puiss' && !EL().puissOk)return toast('Puissance : sur avis du professeur.');EL().choix = Object.assign(EL().choix || {}, {mob:m, date:EL().choix && EL().choix.date || jour()});EL().projet = {mob:m, exos:[], cree:jour()};sauver();rendre();return}
-  if(d.retirer != null){EL().projet.exos.splice(+d.retirer, 1);sauver();rendre();return}
+  if(d.retirer != null){if(!DEMO && !confirm('Retirer cet exercice de ton projet ?'))return;EL().projet.exos.splice(+d.retirer, 1);sauver();rendre();return}
   if(d.couple != null){const pr = EL().projet, x = pr.exos[+d.couple], c = MOBILES[pr.mob].couples[+d.k];x.pct = c[0];x.reps = c[1];sauver();rendre();return}
   if(d.pas != null){const pr = EL().projet, x = pr.exos[+d.pas], k = d.k, [lo, hi] = bornes(pr.mob, k), step = k === 'pct' ? 5 : k === 'reps' ? 1 : 1;
     x[k] = Math.max(lo, Math.min(hi, x[k] + step * +d.d));sauver();rendre();return}
