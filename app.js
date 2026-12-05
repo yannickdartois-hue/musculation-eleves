@@ -51,7 +51,7 @@ const autre = () => B.e.length > 1 ? B.e[(P + 1) % B.e.length] : null;
 /* v6.15 : élève suivant pour les saisies (« Passer aux saisies de … ») : le prochain du binôme / trinôme qui n'est pas absent */
 function iSuivant(){if(!B || B.e.length < 2)return -1;for(let k = 1;k < B.e.length;k++){const i = (P + k) % B.e.length;if(!absent(B.e[i]))return i}return -1}
 function barreTour(k, bas){const i = iSuivant();if(i < 0)return '';const ot = B.e[i];
-  return `<div class="tour t${'abc'[P] || 'a'}${bas ? ' bas' : ''}"><span>✏️ Saisies de <b>${esc(prenom(EL().nom))}</b></span><button type="button" class="tour-sw" data-tour="${i}" data-tseq="${k}">Passer aux saisies de ${esc(prenom(ot.nom))} ▶</button></div>`}
+  return `<div class="tour t${'abc'[P] || 'a'}${bas ? ' bas' : ''}"><span>✏️ Saisies de <b>${esc(prenom(EL().nom))}</b></span><button type="button" class="tour-sw" data-tour="${i}" data-tseq="${k}" aria-label="Passer aux saisies de ${esc(prenom(ot.nom))}">Passer à ${esc(prenom(ot.nom))} ▶</button></div>`}
 /* v6.15 : reporter les coches d'échauffement sur le partenaire en une touche (sauf la série d'approche d'un exercice qu'il ne fait pas) */
 function cochesPour(i){const src = (sea(EL(), SEANCE).ech || {}).wc || [], ot = B.e[i], P0 = P, n = +SEANCE.slice(1);
   let jourA = [], jourB = [];try{jourA = exosDuJour(n);P = i;jourB = exosDuJour(n)}finally{P = P0}
@@ -253,13 +253,16 @@ function prevuDe(e, S, at){
 function prevuTexte(a, p){
   if(!p)return '';
   const m = MOBILES[p.mob];
-  /* v6.43 : le prévu tient sur une ligne (séries × rép. · charge · récup) */
-  const parts = [a.temps ? `<b>${p.series} × ${TEMPS[p.mob]}</b>` : `<b>${p.series} × ${p.reps}</b> rép.`];
-  if(a.type === 'charge')parts.push(p.charge ? `<b>${fmtKg(p.charge.charge)}</b> ${esc(p.charge.unite)} (${p.pct} %)` : `⚠️ pas de charge max`);
-  else if(a.niveaux)parts.push(`niveau <b>${p.niv + 1}</b> : ${esc(a.niveaux[p.niv])}`);
-  parts.push(`récup <b>${m.recup}</b>`);
-  const ap = approche(a, p);
-  return `<p class="prevu1">${parts.join(' · ')}</p>${p.charge ? `<p class="compo">${esc(p.charge.compo)}</p>` : ''}${ap ? `<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b> <span class="small muted">${esc(ap.compo)}</span></p>` : ''}`;
+  /* v6.52 : le prévu en 3 chiffres (séries × rép. · charge · récup) ; matériel et série d'approche repliés */
+  const c3 = [a.temps ? [`${p.series} × ${TEMPS[p.mob]}`, 'séries'] : [`${p.series} × ${p.reps}`, 'séries × rép.']];
+  if(a.type === 'charge')c3.push(p.charge ? [fmtKg(p.charge.charge), `${p.charge.unite} · ${p.pct} %`] : ['⚠️', 'pas de charge max']);
+  else if(a.niveaux)c3.push([`Niv. ${p.niv + 1}`, 'niveau']);
+  c3.push([m.recup.replace(/ min /g, "'").replace(/ min$/, "'").replace(' à ', '–'), 'récup']);
+  const ap = approche(a, p), det = [];
+  if(a.type !== 'charge' && a.niveaux)det.push(`<p class="compo">Niveau ${p.niv + 1} : ${esc(a.niveaux[p.niv])}</p>`);
+  if(p.charge)det.push(`<p class="compo">${esc(p.charge.compo)}</p>`);
+  if(ap)det.push(`<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b> <span class="small muted">${esc(ap.compo)}</span></p>`);
+  return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${det.length ? `<details class="mat"><summary>▸ Matériel${ap ? ' et série d\'approche' : ''}</summary>${det.join('')}</details>` : ''}`;
 }
 /* v5.1 : vocabulaire « niveau » pour les ateliers sans charge (saut sur box) */
 function varianteTxt(at, t){return atelier(at).type === 'variante' ? String(t).replace(/Couple suivant \(\+ lourd\)/, 'Niveau suivant').replace(/Couple précédent \(\+ léger\)/, 'Niveau précédent').replace(/la charge/g, 'le niveau').replace(/de charge/g, 'de niveau').replace(/charge/g, 'niveau') : t}
@@ -326,7 +329,7 @@ function vueSeance(){
   L.forEach((x, i) => {
     if(ouv && x.k !== ouv)return;   /* v6.49 : seule la séquence ouverte est affichée ; la barre du haut mène aux autres */
     const fini = !!sq.fini[x.k], ouvert = x.k === ouv, st = fini ? ['fini', '✓ Terminé'] : ouvert || (x.commence && x.commence()) ? ['cours', '◐ En cours'] : ['faire', '○ À réaliser'];
-    h += `<section class="seq st-${st[0]}${ouvert ? ' ouv' : ''}" id="seq-${x.k}"><button type="button" class="seq-tete" data-seq="${x.k}" aria-expanded="${ouvert}"><span class="seq-n">${fini ? '✓' : i + 1}</span><span class="seq-t"><b>Séquence ${i + 1} · ${esc(x.t)}</b><small>${st[1]}</small></span><span class="seq-ch" aria-hidden="true">${ouvert ? '▴' : '▾'}</span></button>`;
+    h += `<section class="seq st-${st[0]}${ouvert ? ' ouv sans-tete' : ''}" id="seq-${x.k}">${ouvert ? '' : `<button type="button" class="seq-tete" data-seq="${x.k}" aria-expanded="${ouvert}"><span class="seq-n">${fini ? '✓' : i + 1}</span><span class="seq-t"><b>Séquence ${i + 1} · ${esc(x.t)}</b><small>${st[1]}</small></span><span class="seq-ch" aria-hidden="true">${ouvert ? '▴' : '▾'}</span></button>`}`;
     if(ouvert){
       const b = x.bouton ? x.bouton() : {txt:'Séquence terminée', ok:true};
       h += `<div class="seq-corps">${barreTour(x.k)}<details class="seq-info"><summary>ℹ️ Objectif et consignes</summary><p class="seq-obj">🎯 <b>Objectif :</b> ${esc(x.obj)}</p><p class="seq-faire">👉 ${x.faire}</p><p class="small"><b>Pour valider :</b> ${esc(x.valid)}</p></details>${x.corps()}
@@ -1061,14 +1064,16 @@ function carteCoachM(at, ex, p, a, aut, estCle){
   const e = EL(), av = ex.avis || {}, niv = niveauCoach(), P_ = esc(prenom(e.nom)), nS = (av.signes || []).length;
   const pc = POINT_CLE[at] || (a.crit || [])[0] || '', objL = OBJ_M.filter(([k]) => k !== 'charge' || a.type === 'charge'), pr = p ? p.reps : 10;
   const monte = ex.next && ['serie', 'reps', 'chargeP'].includes(ex.next.c), defaut = av.cle === '0' || nS;
-  return `<div class="bcm coach"><h4><span>👀</span> ${esc(prenom(aut.nom))} coache ${P_}</h4>${niv > 1 ? `<p class="small muted">${estCle ? '⭐ exercice clé' : `<button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>`}</p>` : ''}
+  /* v6.52 : bloc coach replié ; il s'ouvre seul si un défaut a été vu */
+  const etat = av.cle === '1' ? ' · ✓ tenu' : av.cle === '0' ? ' · à revoir' : '';
+  return `<details class="bcm coach"${defaut ? ' open' : ''}><summary><span>👀</span> <b>${esc(prenom(aut.nom))} coache ${P_}</b><small>${etat}</small><i aria-hidden="true">›</i></summary>${niv > 1 ? `<p class="small muted">${estCle ? '⭐ exercice clé' : `<button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>`}</p>` : ''}
    <p class="bti">Point clé : ${esc(pc)}</p><div class="seg deux">${[['1','✓ Tenu'],['0','À revoir']].map(([v, t]) => `<button type="button" class="${av.cle === v ? 'ici' + (v === '0' ? ' rouge' : '') : ''}" data-clevu="${at}" data-v="${v}">${t}</button>`).join('')}</div>
    ${!estCle ? '' : `<details class="sig"${nS ? ' open' : ''}><summary>▸ Signes de fatigue${nS ? ` <b>(${nS})</b>` : ''}</summary><div class="chips">${SIGNES.map(sg => `<button type="button" class="${(av.signes || []).includes(sg) ? 'ici' : ''}" data-signe="${esc(sg)}" data-at="${at}">${esc(sg)}</button>`).join('')}</div></details>
    ${niv >= 2 && estCle ? `<p class="bti">Répétitions propres, dernière série</p><div class="pas"><button type="button" data-propres="${at}" data-d="-1" aria-label="moins">−</button><b>${av.propres != null ? av.propres : '–'}</b><span>/ ${pr}</span><button type="button" data-propres="${at}" data-d="1" aria-label="plus">+</button></div>` : ''}
    <p class="bti">Ton conseil</p><div class="chips">${conseilsPour(ex).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}</div>`}
    ${niv >= 3 && estCle ? `<p class="bti">Objectif pour ${P_} la prochaine fois</p><div class="seg">${objL.map(([k, t]) => `<button type="button" class="${av.obj && av.obj.k === k ? 'ici' : ''}" data-objk="${at}" data-v="${k}">${t.replace(' (kg)', '')}</button>`).join('')}</div>
      ${av.obj && av.obj.k ? `<input type="number" inputmode="decimal" data-objv="${at}" value="${esc(av.obj.v != null ? String(av.obj.v) : '')}" placeholder="${(OBJ_M.find(z => z[0] === av.obj.k) || [])[1]}" style="max-width:160px;margin-top:6px">` : ''}` : ''}
-   ${defaut && monte ? `<p class="retour non">⚠️ ${esc(prenom(aut.nom))} a vu un défaut, et ${P_} veut augmenter : corrige d'abord la posture.</p>` : ''}</div>`;
+   ${defaut && monte ? `<p class="retour non">⚠️ ${esc(prenom(aut.nom))} a vu un défaut, et ${P_} veut augmenter : corrige d'abord la posture.</p>` : ''}</details>`;
 }
 function modifierExo(at){
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at) || {}, ex = (sea(e, SEANCE).exos || {})[at] || {}, re = ex.real || {};

@@ -291,6 +291,20 @@ html.chrono-ouvert body{overflow:hidden}
 .ch-liste .val-l{display:flex;align-items:center;gap:8px}.ch-liste .val-h{flex:1;min-width:0}
 .ch-liste .val-bts{display:flex;gap:6px;margin:0;flex:none}.ch-liste .val-bts .bt{min-width:48px;min-height:48px;padding:0 10px;font-size:20px}
 details.tel-d>summary{display:block;cursor:pointer;padding:8px 0;font-size:16px;color:#5b6470}
+/* v6.52 · fiche d'exercice compacte, coach replié, bande de saisie sur une ligne, affiche du mobile réduite */
+.prv3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 4px}
+.prv3>span{background:#eef5e3;border-radius:12px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:2px;min-width:0}
+.prv3 b{font-family:var(--d);font-size:21px;line-height:1.1;color:#1c2128}.prv3 small{font-size:15px;color:#5b6470;line-height:1.15}
+details.mat{margin:2px 0}details.mat>summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:#4d7c0f;cursor:pointer;list-style:none}
+details.mat>summary::-webkit-details-marker{display:none}
+details.bcm.coach{padding:0 12px}details.bcm.coach>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none}
+details.bcm.coach>summary::-webkit-details-marker{display:none}details.bcm.coach>summary small{color:#5b6470;font-size:15px}
+details.bcm.coach>summary i{margin-left:auto;font-style:normal;font-size:22px;color:#9a3412;transition:transform .15s}details.bcm.coach[open]>summary i{transform:rotate(90deg)}
+details.bcm.coach[open]{padding-bottom:10px}
+.tour{flex-wrap:nowrap}.tour .tour-sw{flex:0 0 auto}
+.mob-bandeau{display:flex!important;align-items:center;text-align:left!important;margin:8px 0!important}.mob-bandeau img{width:56px!important;height:56px!important;object-fit:cover;object-position:top;flex:none}
+.mob-bandeau span{flex:1;padding:8px 12px!important;font-size:16px}
+.seq.sans-tete .seq-corps{padding-top:8px}
 .retirer-l{color:#b91c1c!important;min-height:44px}
 p.onglet-aide{background:none!important;border:0!important;padding:0!important;margin:6px 2px 4px!important;font-size:15px!important;color:#5b6470!important}
 .wtimer{position:sticky;top:6px;z-index:5;display:flex;gap:10px;align-items:center;justify-content:center;background:#0f172a;color:#fff;border-radius:12px;padding:8px 12px;margin:6px 0}
