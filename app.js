@@ -261,8 +261,9 @@ function prevuTexte(a, p){
   const ap = approche(a, p), det = [];
   if(a.type !== 'charge' && a.niveaux)det.push(`<p class="compo">Niveau ${p.niv + 1} : ${esc(a.niveaux[p.niv])}</p>`);
   if(p.charge)det.push(`<p class="compo">${esc(p.charge.compo)}</p>`);
-  if(ap)det.push(`<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b> <span class="small muted">${esc(ap.compo)}</span></p>`);
-  return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${det.length ? `<details class="mat"><summary>▸ Matériel${ap ? ' et série d\'approche' : ''}</summary>${det.join('')}</details>` : ''}`;
+  if(ap)det.push(`<p class="small muted">Série d'approche : ${esc(ap.compo)}</p>`);
+  /* v6.54 : la série d'approche reste visible (sécurité) ; seul le détail du chargement est replié */
+  return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${ap ? `<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b></p>` : ''}${det.length ? `<details class="mat" data-garde="mat:${a.id}"${OUV_G.has('mat:' + a.id) ? ' open' : ''}><summary>▸ Matériel</summary>${det.join('')}</details>` : ''}`;
 }
 /* v5.1 : vocabulaire « niveau » pour les ateliers sans charge (saut sur box) */
 function varianteTxt(at, t){return atelier(at).type === 'variante' ? String(t).replace(/Couple suivant \(\+ lourd\)/, 'Niveau suivant').replace(/Couple précédent \(\+ léger\)/, 'Niveau précédent').replace(/la charge/g, 'le niveau').replace(/de charge/g, 'de niveau').replace(/charge/g, 'niveau') : t}
@@ -476,6 +477,9 @@ function partiesEch(n){
 }
 /* minuteur d'une partie de l'échauffement */
 let WT = null;
+/* v6.54 : un volet ouvert (coach, matériel) reste ouvert quand on touche un bouton dedans (l'écran est redessiné à chaque saisie) */
+const OUV_G = new Set();
+document.addEventListener('toggle', ev => {const d = ev.target;if(d && d.dataset && d.dataset.garde)d.open ? OUV_G.add(d.dataset.garde) : OUV_G.delete(d.dataset.garde)}, true);
 function wTimer(sec){clearInterval(WT && WT.i);const fin = Date.now() + sec * 1000, el = $('wtimer');if(!el)return;el.hidden = false;
   const maj = () => {const r = Math.max(0, Math.round((fin - Date.now()) / 1000)), t = $('wtt');if(t)t.textContent = Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0');
     if(r <= 0){clearInterval(WT.i);WT = null;try{navigator.vibrate && navigator.vibrate(300);const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();o.frequency.value = 1320;g.gain.value = .3;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime + .5)}catch(e){}
@@ -1066,7 +1070,7 @@ function carteCoachM(at, ex, p, a, aut, estCle){
   const monte = ex.next && ['serie', 'reps', 'chargeP'].includes(ex.next.c), defaut = av.cle === '0' || nS;
   /* v6.52 : bloc coach replié ; il s'ouvre seul si un défaut a été vu */
   const etat = av.cle === '1' ? ' · ✓ tenu' : av.cle === '0' ? ' · à revoir' : '';
-  return `<details class="bcm coach"${defaut ? ' open' : ''}><summary><span>👀</span> <b>${esc(prenom(aut.nom))} coache ${P_}</b><small>${etat}</small><i aria-hidden="true">›</i></summary>${niv > 1 ? `<p class="small muted">${estCle ? '⭐ exercice clé' : `<button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>`}</p>` : ''}
+  return `<details class="bcm coach" data-garde="co:${at}"${defaut || OUV_G.has('co:' + at) ? ' open' : ''}><summary><span>👀</span> <b>${esc(prenom(aut.nom))} coache ${P_}</b><small>${etat}</small><i aria-hidden="true">›</i></summary>${niv > 1 ? `<p class="small muted">${estCle ? '⭐ exercice clé' : `<button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>`}</p>` : ''}
    <p class="bti">Point clé : ${esc(pc)}</p><div class="seg deux">${[['1','✓ Tenu'],['0','À revoir']].map(([v, t]) => `<button type="button" class="${av.cle === v ? 'ici' + (v === '0' ? ' rouge' : '') : ''}" data-clevu="${at}" data-v="${v}">${t}</button>`).join('')}</div>
    ${!estCle ? '' : `<details class="sig"${nS ? ' open' : ''}><summary>▸ Signes de fatigue${nS ? ` <b>(${nS})</b>` : ''}</summary><div class="chips">${SIGNES.map(sg => `<button type="button" class="${(av.signes || []).includes(sg) ? 'ici' : ''}" data-signe="${esc(sg)}" data-at="${at}">${esc(sg)}</button>`).join('')}</div></details>
    ${niv >= 2 && estCle ? `<p class="bti">Répétitions propres, dernière série</p><div class="pas"><button type="button" data-propres="${at}" data-d="-1" aria-label="moins">−</button><b>${av.propres != null ? av.propres : '–'}</b><span>/ ${pr}</span><button type="button" data-propres="${at}" data-d="1" aria-label="plus">+</button></div>` : ''}
