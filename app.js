@@ -1119,9 +1119,10 @@ function carteComparer(){
 }
 function carteEchelle(){
   const e = EL(), voc = vocab(e);
-  return `<section class="carte"><h3>Mon échelle de ressentis</h3><p class="small">Pour chaque niveau, ton mot à toi (pris dans les mots de la classe ou le tien).</p>
+  /* v6.56 : repliée par défaut (remplie une fois, rarement modifiée) ; l'état ouvert reste après chaque saisie */
+  return `<details class="carte ech-d" data-garde="ech"${OUV_G.has('ech') ? ' open' : ''}><summary>▸ <h3>Mon échelle de ressentis</h3><span class="small muted">${ECHELLE.filter(([n]) => e.echelle && e.echelle[n]).length} / 10 mots</span></summary><p class="small">Pour chaque niveau, ton mot à toi (pris dans les mots de la classe ou le tien).</p>
    ${ECHELLE.map(([n, t, d, c]) => `<div class="rangee" style="margin:4px 0"><span style="background:${c};border-radius:10px;min-width:44px;text-align:center;font:800 22px/44px var(--d);color:#1c2128">${n}</span><span class="small" style="flex:1">${esc(t)}</span><select data-echelle="${n}" style="flex:1.2;min-height:44px"><option value="">—</option>${[...new Set(voc.concat(e.echelle[n] ? [e.echelle[n]] : []))].map(m => `<option${e.echelle[n] === m ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></div>`).join('')}
-   <p class="small"><button type="button" class="lien" data-autremot data-cle="echelle">✏️ ajouter un mot à ma liste</button></p></section>`;
+   <p class="small"><button type="button" class="lien" data-autremot data-cle="echelle">✏️ ajouter un mot à ma liste</button></p></details>`;
 }
 /* ---------- S7-S9 : ajustements, analyse, AFL ---------- */
 /* v2.1 : « La prochaine fois, je… ». En projet (S7-S9), le choix modifie les paramètres du projet (annulable). */

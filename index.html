@@ -313,6 +313,9 @@ details.bcm.coach[open]{padding-bottom:10px}
 .forme5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .forme5 button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;padding:6px 2px;border:2px solid #dde2e8;border-radius:12px;background:#fff;font:inherit;font-size:15px;line-height:1.1;color:#1c2128;cursor:pointer}
 .forme5 button span{font-size:24px}.forme5 button.ici{background:#12222b;border-color:#12222b;color:#fff}
+/* v6.56 · en démo, la pastille de version ne cache plus « Quitter » */
+body.eps-demo-actif #eps-version{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)!important}
+.ech-d>summary{cursor:pointer;list-style:none}.ech-d>summary::-webkit-details-marker{display:none}.ech-d>summary h3{display:inline;margin:0}.ech-d>summary .small{margin-left:6px}
 /* v6.55 · coaching à remplir : encadré orange et rappel écrit */
 details.bcm.coach.a-remplir{border-color:#c2410c;box-shadow:0 0 0 2px #c2410c}
 em.arem{font-style:normal;margin-left:auto;background:#c2410c;color:#fff;font-weight:800;font-size:15px;padding:4px 8px;border-radius:999px;white-space:nowrap}
