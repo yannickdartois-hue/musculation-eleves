@@ -316,13 +316,15 @@ function vueSeance(){
   /* v6.9 : sélecteur de séance « piste » : séance en cours à gauche, bouton compact à droite (la liste s'ouvre au toucher) */
   const fS = e.seances[SEANCE] && Object.keys(e.seances[SEANCE]).length;
   const puces = `<div class="se-bandeau"><b class="se-num">Séance ${n}<small> / ${SEANCES_IDS.length}</small></b>${fS ? '<span class="se-fait">✓ faite</span>' : absent(e, SEANCE) ? '<span class="se-fait abs">absent(e)</span>' : ''}<button type="button" id="btnSeance" class="se-bt" data-act="seancesListe" aria-label="Séance ${n} sur ${SEANCES_IDS.length} : changer de séance"></button></div>`;
-  let h = puces + `<h2>${esc(s.titre)}</h2>` + carteAbsence();
+  /* v6.49 : bouton « Mobiles » dans le titre (plus de bouton flottant qui cache la séance) */
+  let h = puces + `<div class="h2-l"><h2>${esc(s.titre)}</h2>${n >= 4 ? '<button type="button" class="h2-mob" data-act="mobiles">📋 Mobiles</button>' : ''}</div>` + carteAbsence();
   const L = sequences(n), sq = etatSeq(e, SEANCE), ouv = seqOuverte(L, sq);
   const faitesN = L.filter(x => sq.fini[x.k]).length;
   /* charte (03/12/2026) : barre compacte commune aux applis élèves : terminé = vert ✓, en cours = bleu nuit + titre, à faire = blanc ; toucher ouvre la séquence */
   h += `<nav class="sb2" aria-label="Séquences terminées : ${faitesN} sur ${L.length}"><div class="sbar2">${L.map((x, i) => {const fini = !!sq.fini[x.k], c = x.k === ouv;
     return `<button type="button" class="sb2-c${fini ? ' ok' : ''}${c ? ' cur' : ''}" data-seqgo="${x.k}" aria-label="Séquence ${i + 1}${fini ? ' (terminée)' : ''}">${c ? `<span class="sb2-n">${fini ? '✓' : i + 1}</span><span class="sb2-t">${esc(x.t)}</span>` : fini ? '✓' : i + 1}</button>`}).join('')}</div></nav>`;
   L.forEach((x, i) => {
+    if(ouv && x.k !== ouv)return;   /* v6.49 : seule la séquence ouverte est affichée ; la barre du haut mène aux autres */
     const fini = !!sq.fini[x.k], ouvert = x.k === ouv, st = fini ? ['fini', '✓ Terminé'] : ouvert || (x.commence && x.commence()) ? ['cours', '◐ En cours'] : ['faire', '○ À réaliser'];
     h += `<section class="seq st-${st[0]}${ouvert ? ' ouv' : ''}" id="seq-${x.k}"><button type="button" class="seq-tete" data-seq="${x.k}" aria-expanded="${ouvert}"><span class="seq-n">${fini ? '✓' : i + 1}</span><span class="seq-t"><b>Séquence ${i + 1} · ${esc(x.t)}</b><small>${st[1]}</small></span><span class="seq-ch" aria-hidden="true">${ouvert ? '▴' : '▾'}</span></button>`;
     if(ouvert){
@@ -689,6 +691,8 @@ function carteSitue(){
 const absent = (e, S) => !!(e.abs && e.abs[S || SEANCE]);
 function carteAbsence(){
   if(B.e.length < 2 && !absent(EL()))return '';
+  /* v6.49 : personne d'absent → une seule ligne repliée */
+  if(!B.e.some(x => absent(x)))return `<details class="abs-r"><summary><span>✓ <b>${B.e.map(x => esc(prenom(x.nom))).join(' et ')}</b> présents</span><span class="abs-f" aria-hidden="true">›</span></summary><div class="abs-l"><span>Absent(e) aujourd'hui ?</span>${B.e.map((x, i) => `<button type="button" data-abs="${i}" aria-pressed="false">${esc(prenom(x.nom))}</button>`).join('')}</div></details>`;
   return `<div class="abs-l"><span>Absent(e) aujourd'hui ?</span>${B.e.map((x, i) => `<button type="button" class="${absent(x) ? 'ici' : ''}" data-abs="${i}" aria-pressed="${absent(x)}">${absent(x) ? '✗ ' : ''}${esc(prenom(x.nom))}${absent(x) ? ' absent(e)' : ''}</button>`).join('')}</div>
    ${absent(EL()) ? `<p class="retour non">${esc(prenom(EL().nom))} est noté(e) <b>absent(e) en ${SEANCE}</b> : rien n'est attendu aujourd'hui. Ce qui n'a pas été fait reste <b>à rattraper</b> plus tard, sans bloquer la suite.</p>` : ''}`;
 }
