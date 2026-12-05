@@ -271,16 +271,22 @@ function vocab(e){
   const perso = Object.values(e.echelle || {}).filter(Boolean);
   return [...new Set(perso.concat(B.motsClasse || [], MOTS_DEPART))].slice(0, 14);
 }
-const couleurNote = n => (ECHELLE.find(x => x[0] === n) || [])[3] || '#eee';
+/* v6.47 : ressenti en 10 boutons visage, du vert (facile) au rouge (échec) ; texte blanc lisible (contraste ≥ 4,5) */
+const COUL_R = ['#14532d','#166534','#15803d','#4d7c0f','#6b6a0a','#a16207','#b45309','#c2410c','#b91c1c','#7f1d1d'];
+const couleurNote = n => COUL_R[n - 1] || '#e5e7eb';
+const BOUCHE_R = ['M8 14 Q12 19 16 14','M8 14 Q12 19 16 14','M8.5 14.5 Q12 17 15.5 14.5','M8.5 14.5 Q12 17 15.5 14.5','M8.5 15 L15.5 15','M8.5 15 L15.5 15','M8 16 L10 14.5 L12 16 L14 14.5 L16 16','M8 16 L10 14.5 L12 16 L14 14.5 L16 16','M8 17 Q12 13 16 17','M8 17 Q12 13 16 17'];
+const visageR = n => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><path d="${BOUCHE_R[n - 1]}"/></svg>`;
+function viseR(cle){const q = cle.split('.');if(q[0] !== 'exos' || !EL())return null;const p = prevuDe(EL(), SEANCE, q[1]), m = p && MOBILES[p.mob];return m ? m.ressenti : null}
 function ressentiHTML(cle, r, avecSens, ferme, sansMots){
   r = r || {};
   const motChoisi = r.mot ? `<span class="chip-sel">· ${esc(r.mot)}</span>` : '';
   const sensChoisi = (avecSens && r.sens) ? `<span class="chip-sel">· ${esc(SENSATIONS.find(([k])=>k===r.sens)?.[1]||r.sens)}</span>` : '';
   const ouvert = !r.mot && !ferme; // ouvert par défaut si pas encore de mot (fermé sur la fiche d'analyse v2.1)
   const v = r.note || 0;
-  return `<div class="rS ${v ? '' : 'vide'}"><div class="rS-bar"></div><input type="range" class="rSR" min="1" max="10" step="1" value="${v || 5}" data-cle="${cle}" aria-label="Note de ressenti de 1 à 10">
-   <div class="rS-t">${ECHELLE.map(([n]) => `<span class="${n === v ? 'on' : ''}">${n}</span>`).join('')}</div>
-   <div class="rS-l" style="${v ? `background:${couleurNote(v)}` : ''}">${v ? `<b>${v}</b><span>${esc(ECHELLE[v - 1][1])}<small>${esc(ECHELLE[v - 1][2])}</small></span>` : '<span>Fais glisser le rond sur ton ressenti</span>'}</div></div>
+  const vz = viseR(cle);
+  return `<div class="rS2 ${v ? '' : 'vide'}" role="group" aria-label="Note de ressenti de 1 à 10"><div class="rB">${ECHELLE.map(([n, t]) => {const on = n === v, vi = vz && n >= vz[0] && n <= vz[1], c = couleurNote(n);
+     return `<button type="button" class="rBt${on ? ' on' : ''}" data-rnote="${n}" data-cle="${cle}" aria-pressed="${on}" aria-label="${n} : ${esc(t)}${vi ? ' (visé)' : ''}" style="${on ? `background:${c};color:#fff;border-color:${c}` : `color:${c};border-color:${c}`}">${visageR(n)}<b>${n}</b>${vi ? '<i>visé</i>' : ''}</button>`}).join('')}</div>
+   <div class="rS-l" style="${v ? `background:${couleurNote(v)};color:#fff` : ''}">${v ? `<b>${v}</b><span>${esc(ECHELLE[v - 1][1])}<small>${esc(ECHELLE[v - 1][2])}</small></span>` : `<span>Touche le visage qui correspond à ton ressenti${vz ? ` (visé : ${vz[0]} à ${vz[1]})` : ''}</span>`}</div></div>
    ${!avecSens ? '' : `<details class="volet-mots"${r.sens || ferme ? '' : ' open'}>
      <summary>Ce que je sens ${sensChoisi}</summary>
      ${avecSens ? `<div class="chips">${SENSATIONS.map(([k, t]) => `<button type="button" class="${r.sens === k ? 'ici' : ''}${k === 'douleur' ? ' stop' : ''}" data-sens="${k}" data-cle="${cle}">${esc(t)}</button>`).join('')}</div>` : ''}
@@ -1357,6 +1363,7 @@ document.addEventListener('click', async ev => {
   if(d.mot != null && d.cle){const o = objetCle(d.cle, true);o.mot = o.mot === d.mot ? '' : d.mot;apresRessenti(d.cle);T ? rendreTest() : rendre();return}
   if(t.hasAttribute('data-autremot')){const m = (prompt('Ton mot :') || '').trim().slice(0, 30);if(!m)return;B.motsClasse = [...new Set((B.motsClasse || []).concat(m))];
     if(d.cle !== 'echelle'){const o = objetCle(d.cle, true);o.mot = m;apresRessenti(d.cle)}else sauver();T ? rendreTest() : rendre();return}
+  if(d.rnote && d.cle){const o = objetCle(d.cle, true);o.note = +d.rnote;apresRessenti(d.cle);T ? rendreTest() : rendre();return}
   if(d.sens && d.cle){const o = objetCle(d.cle, true);o.sens = d.sens;apresRessenti(d.cle);rendre();return}
   if(d.forme){sea(EL(), SEANCE).forme = +d.forme;sauver();rendre();return}
   if(d.next && d.v){choisirSuite(d.next, d.v);return}
