@@ -15,7 +15,7 @@ const ecrire = (k, v) => {try{localStorage.setItem(k, JSON.stringify(v));return 
 const jour = () => {const d = new Date();return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')};
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const num = v => {const n = parseFloat(String(v == null ? '' : v).replace(',', '.'));return isFinite(n) ? n : null};
-function toast(t){const d = document.createElement('div');d.textContent = t;d.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#1c2128;color:#fff;padding:12px 18px;border-radius:14px;z-index:99;font-weight:700;max-width:90vw;text-align:center';document.body.appendChild(d);setTimeout(() => d.remove(), 2600)}
+function toast(t){const d = document.createElement('div');d.textContent = t;d.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#1c2128;color:#fff;padding:12px 18px;border-radius:14px;z-index:99;font-weight:700;width:max-content;max-width:90vw;text-align:center';document.body.appendChild(d);setTimeout(() => d.remove(), arguments[1] || 2600)}
 
 /* ---------- État ---------- */
 let CARNETS = lire(CLE, {});
@@ -343,6 +343,9 @@ function vueSeance(){
 function etatSeq(e, S){const s = sea(e, S);s.seq = s.seq || {fini:{}};s.seq.fini = s.seq.fini || {};return s.seq}
 function seqOuverte(L, sq){if(sq.ouv !== undefined && (sq.ouv === '' || L.some(x => x.k === sq.ouv)))return sq.ouv;const x = L.find(z => !sq.fini[z.k]);return x ? x.k : ''}
 function exosFaits(ids){const ex = sea(EL(), SEANCE).exos || {};return ids.filter(at => ex[at] && ex[at].real).length}
+/* v6.55 : au moment où l'exercice est fait, dire de tendre le téléphone au coach (s'il est là et n'a pas encore rempli) */
+function rappelCoach(at){const ot = autre();if(+SEANCE.slice(1) < 4 || !ot || absent(ot))return;const ex = (sea(EL(), SEANCE).exos || {})[at];if(!ex || (ex.avis || {}).cle)return;
+  toast('📱 Tends le téléphone à ' + prenom(ot.nom) + ' : il remplit ton coaching', 4500)}
 function coachManquant(ids){if(+SEANCE.slice(1) < 4 || !autre() || absent(autre()))return [];const ex = sea(EL(), SEANCE).exos || {};return ids.filter(at => ex[at] && ex[at].real && !(ex[at].avis || {}).cle).map(at => atelier(at).nom)}
 function boutonEntrainement(ids){
   const f = exosFaits(ids), r = ids.length - f, cm = coachManquant(ids);
@@ -1073,7 +1076,7 @@ function carteCoachM(at, ex, p, a, aut, estCle){
   const monte = ex.next && ['serie', 'reps', 'chargeP'].includes(ex.next.c), defaut = av.cle === '0' || nS;
   /* v6.52 : bloc coach replié ; il s'ouvre seul si un défaut a été vu */
   const etat = av.cle === '1' ? ' · ✓ tenu' : av.cle === '0' ? ' · à revoir' : '', manque = !!ex.real && !coachFini(ex, estCle);
-  return `<details class="bcm coach${manque ? ' a-remplir' : ''}" data-garde="co:${at}"${defaut || manque || OUV_G.has('co:' + at) ? ' open' : ''}><summary><span>👀</span> <b>${esc(prenom(aut.nom))} coache ${P_}</b><small>${etat}</small><i aria-hidden="true">›</i></summary>${manque ? `<p class="rappel-coach">⚠️ ${esc(prenom(aut.nom))}, n'oublie pas de remplir le coaching de ${P_} : ${estCle ? 'point clé, conseil' : 'point clé'}.</p>` : ''}${niv > 1 ? `<p class="small muted">${estCle ? '⭐ exercice clé' : `<button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>`}</p>` : ''}
+  return `<details class="bcm coach${manque ? ' a-remplir' : ''}" data-garde="co:${at}"${defaut || OUV_G.has('co:' + at) ? ' open' : ''}><summary><span>👀</span> <b>${esc(prenom(aut.nom))} coache ${P_}</b><small>${etat}</small>${manque ? '<em class="arem">⚠️ à remplir</em>' : ''}<i aria-hidden="true">›</i></summary>${manque ? `<p class="rappel-coach">⚠️ ${esc(prenom(aut.nom))}, n'oublie pas de remplir le coaching de ${P_} : ${estCle ? 'point clé, conseil' : 'point clé'}.</p>` : ''}${niv > 1 ? `<p class="small muted">${estCle ? '⭐ exercice clé' : `<button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>`}</p>` : ''}
    <p class="bti">Point clé : ${esc(pc)}</p><div class="seg deux">${[['1','✓ Tenu'],['0','À revoir']].map(([v, t]) => `<button type="button" class="${av.cle === v ? 'ici' + (v === '0' ? ' rouge' : '') : ''}" data-clevu="${at}" data-v="${v}">${t}</button>`).join('')}</div>
    ${!estCle ? '' : `<details class="sig"${nS ? ' open' : ''}><summary>▸ Signes de fatigue${nS ? ` <b>(${nS})</b>` : ''}</summary><div class="chips">${SIGNES.map(sg => `<button type="button" class="${(av.signes || []).includes(sg) ? 'ici' : ''}" data-signe="${esc(sg)}" data-at="${at}">${esc(sg)}</button>`).join('')}</div></details>
    ${niv >= 2 && estCle ? `<p class="bti">Répétitions propres, dernière série</p><div class="pas"><button type="button" data-propres="${at}" data-d="-1" aria-label="moins">−</button><b>${av.propres != null ? av.propres : '–'}</b><span>/ ${pr}</span><button type="button" data-propres="${at}" data-d="1" aria-label="plus">+</button></div>` : ''}
@@ -1427,7 +1430,7 @@ document.addEventListener('click', async ev => {
   if(d.equipe){B.equipe = d.equipe;sauver();rendre();return}
   if(d.niv != null && d.at){EL().niv[d.at] = +d.niv;sauver();rendre();return}
   if(d.fait){const p = prevuDe(EL(), SEANCE, d.fait), s = sea(EL(), SEANCE);s.exos = s.exos || {};const ex = s.exos[d.fait] = s.exos[d.fait] || {};
-    ex.real = {series:p ? p.series : 3, reps:p ? p.reps : 10, charge:p && p.charge ? p.charge.charge : null, niv:p ? p.niv : null, diff:false};sauver();rendre();return}
+    ex.real = {series:p ? p.series : 3, reps:p ? p.reps : 10, charge:p && p.charge ? p.charge.charge : null, niv:p ? p.niv : null, diff:false};sauver();rendre();rappelCoach(d.fait);return}
   if(d.modif){modifierExo(d.modif);return}
   if(d.signe){const v = avisDe(d.at);v.signes = v.signes || [];const i = v.signes.indexOf(d.signe);i < 0 ? v.signes.push(d.signe) : v.signes.splice(i, 1);sauver();rendre();return}
   if(d.conseil){const v = avisDe(d.at);v.conseil = v.conseil === d.conseil ? '' : d.conseil;sauver();rendre();return}
@@ -1484,7 +1487,7 @@ document.addEventListener('click', async ev => {
     case 'valModif': {const a = atelier(d.at), s = sea(EL(), SEANCE), p = prevuDe(EL(), SEANCE, d.at) || {};s.exos = s.exos || {};const ex = s.exos[d.at] = s.exos[d.at] || {};
       const se = parseInt($('mSe').value, 10), rp = parseInt($('mRp').value, 10), ch = $('mCh') ? num($('mCh').value) : null;
       if(!se || !rp)return toast('Séries et répétitions.');if(!a.temps && rp < 3)return toast('Jamais moins de 3 répétitions.');
-      ex.real = {series:se, reps:rp, charge:ch, niv:p.niv, diff:true};sauver();fermerFen();rendre();break}
+      ex.real = {series:se, reps:rp, charge:ch, niv:p.niv, diff:true};sauver();fermerFen();rendre();rappelCoach(d.at);break}
     case 'valDirect': {const ch = num($('dCh').value), rp = parseInt($('dRp').value, 10), cm = brzycki(ch, rp);if(!cm){$('dRes').textContent = 'Une charge et 3 à 10 répétitions.';return}
       if(rmVerrou(EL()))return toast('Charges max bloquées pendant l\'évaluation (S9).');majRM(EL(), d.at, {cm, charge:ch, reps:rp, dix:rp === 10 ? ch : null, date:jour(), mode:'direct', S:SEANCE});sauver();fermerFen();rendre();toast((rp === 10 ? '10 RM : ' + fmtKg(ch) + ' · ' : '') + 'charge max estimée ' + fmtKg(cm));break}
     case 'annulerTest': if(T.series.length && !confirm('Quitter le test sans enregistrer ?'))return;finirTest(T.el);rendreTest();rendre();break;
