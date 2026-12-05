@@ -427,7 +427,7 @@ function carteBilan(){
 }
 function carteForme(){
   const s = sea(EL(), SEANCE), n = +SEANCE.slice(1);
-  return `<section class="carte"><h3>Mon état de forme aujourd'hui</h3><div class="chips">${FORME.map(([v, i, t]) => `<button type="button" class="${s.forme === v ? 'ici' : ''}" data-forme="${v}">${i} ${t}</button>`).join('')}</div>
+  return `<section class="carte"><h3>Mon état de forme aujourd'hui</h3><div class="forme5">${FORME.map(([v, i, t]) => `<button type="button" class="${s.forme === v ? 'ici' : ''}" data-forme="${v}" aria-pressed="${s.forme === v}"><span aria-hidden="true">${i}</span>${t}</button>`).join('')}</div>
    ${s.forme && s.forme <= 2 ? `<p class="retour non">Séance allégée aujourd'hui : une série de moins sur chaque exercice${n >= SEANCE_PROJET ? ' (ton projet ne change pas)' : ''}.</p>` : ''}</section>`;
 }
 function carteEchauffement(s1){   // v3.0 : échauffement guidé en 5 parties, cases à cocher, photos repliées (modèle de l'appli athlétisme)
