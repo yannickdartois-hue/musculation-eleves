@@ -89,7 +89,7 @@ function rendre(){
   main.style.minHeight = main.offsetHeight + 'px';
   main.innerHTML = demo + (['seance', 'envoyer', 'charges'].includes(ONGLET) ? '' : `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>`) + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + (ONGLET === 'seance' ? repriseTests() : '') + corps;
   {const q = main.querySelector('.qui');document.documentElement.style.setProperty('--qh', (q ? q.offsetHeight : 0) + 'px')}   /* la barre des séquences se colle sous « Qui pratique ? » */
-  const bs = $('btnSeance');if(bs)EPSSeances.bouton(bs, {cle:'musculation-eleves:seance', rang:SEANCES_IDS.indexOf(SEANCE), total:SEANCES_IDS.length, texte:SEANCE + ' <span aria-hidden="true">▾</span>'});
+  const bs = $('btnSeance');if(bs)EPSSeances.bouton(bs, {cle:'musculation-eleves:seance', rang:SEANCES_IDS.indexOf(SEANCE), total:SEANCES_IDS.length, texte:`<span class="se-l1">${SEANCE} / ${SEANCES_IDS.length}</span><span class="se-l2">Changer <span aria-hidden="true">▾</span></span>`});
   window.scrollTo(0, y);
   if(anc){try{const n = main.querySelector(anc.sel);if(n){const d = n.getBoundingClientRect().top - anc.top;if(Math.abs(d) > 1)window.scrollBy(0, d)}}catch(e){}}
   main.style.minHeight = '';
@@ -315,11 +315,15 @@ function apresRessenti(cle){
 /* v6.0 : la séance est découpée en séquences repliables (modèle de l'appli demi-fond) :
    une seule ouverte à la fois, elle se replie quand l'élève la termine et la suivante s'ouvre.
    Chaque élève a sa propre progression (seances[S].seq). */
+/* v6.57 : séance proposée à l'ouverture du carnet ; si l'élève en regarde une autre, bande orange « Revenir à … » */
+let SEANCE_JOUR = null, SEANCE_JOUR_B = null;
 function vueSeance(){
   const s = seanceById(SEANCE), e = EL(), n = +SEANCE.slice(1);
+  if(SEANCE_JOUR_B !== B){SEANCE_JOUR = SEANCE;SEANCE_JOUR_B = B}
   /* v6.9 : sélecteur de séance « piste » : séance en cours à gauche, bouton compact à droite (la liste s'ouvre au toucher) */
   const fS = e.seances[SEANCE] && Object.keys(e.seances[SEANCE]).length;
-  const puces = `<div class="se-bandeau"><b class="se-num">Séance ${n}<small> / ${SEANCES_IDS.length}</small></b>${fS ? '<span class="se-fait">✓ faite</span>' : absent(e, SEANCE) ? '<span class="se-fait abs">absent(e)</span>' : ''}<button type="button" id="btnSeance" class="se-bt" data-act="seancesListe" aria-label="Séance ${n} sur ${SEANCES_IDS.length} : changer de séance"></button></div>`;
+  const ailleurs = SEANCE_JOUR && SEANCE !== SEANCE_JOUR ? `<div class="se-ailleurs" role="status"><span>👀 Tu regardes la <b>${SEANCE}</b></span><button type="button" data-act="seJour">↩ Revenir à la ${SEANCE_JOUR}</button><button type="button" class="lien" data-act="seIci">C'est la bonne séance</button></div>` : '';
+  const puces = ailleurs + `<div class="se-bandeau"><b class="se-num">Séance ${n}<small> / ${SEANCES_IDS.length}</small></b>${fS ? '<span class="se-fait">✓ faite</span>' : absent(e, SEANCE) ? '<span class="se-fait abs">absent(e)</span>' : ''}<button type="button" id="btnSeance" class="se-bt" data-act="seancesListe" aria-label="Séance ${n} sur ${SEANCES_IDS.length} : changer de séance"></button></div>`;
   /* v6.49 : bouton « Mobiles » dans le titre (plus de bouton flottant qui cache la séance) */
   let h = puces + `<div class="h2-l"><h2>${esc(s.titre)}</h2>${n >= 4 ? '<button type="button" class="h2-mob" data-act="mobiles">📋 Mobiles</button>' : ''}</div>` + carteAbsence();
   const L = sequences(n), sq = etatSeq(e, SEANCE), ouv = seqOuverte(L, sq);
@@ -1459,6 +1463,8 @@ document.addEventListener('click', async ev => {
     case 'scanPuiss': scanner(validerPuiss, '⚡ QR Niveau confirmé');break;
     case 'fermerScan': fermerFen();break;
     case 'demo': DEMO = true;T = null;TS = {};B = binomeDemo();P = 0;ONGLET = 'seance';SEANCE = 'S5';rendre();window.scrollTo(0, 0);break;
+    case 'seJour': SEANCE = SEANCE_JOUR;rendre();window.scrollTo(0, 0);break;
+    case 'seIci': SEANCE_JOUR = SEANCE;rendre();break;
     case 'quitterDemo': DEMO = false;B = null;T = null;TS = {};rendreTest();rendre();break;
     case 'mobiles': panneauMobiles();break;
     case 'debloquerPuiss': debloquerPuiss();break;

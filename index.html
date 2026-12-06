@@ -313,6 +313,15 @@ details.bcm.coach[open]{padding-bottom:10px}
 .forme5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .forme5 button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;padding:6px 2px;border:2px solid #dde2e8;border-radius:12px;background:#fff;font:inherit;font-size:15px;line-height:1.1;color:#1c2128;cursor:pointer}
 .forme5 button span{font-size:24px}.forme5 button.ici{background:#12222b;border-color:#12222b;color:#fff}
+/* v6.57 · bouton de séance lisible : piste plus grande + « S5 / 9 » + « Changer ▾ » ; bande orange quand on regarde une autre séance */
+.se-bandeau .se-bt.eps-se{flex-direction:column;justify-content:center;height:auto;min-height:76px;min-width:100px;padding:6px 10px 7px;gap:3px;background:#ecfccb;border-width:2.5px;color:var(--act)}
+.se-bandeau .se-bt .eps-se-mini{width:56px;height:33px}
+.se-bandeau .se-bt .eps-se-txt{display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1}
+.se-bandeau .se-bt .se-l1{font-size:16px;color:#1c2128}
+.se-bandeau .se-bt .se-l2{font-size:14px;background:var(--act);color:#fff;border-radius:8px;padding:3px 8px}
+.se-ailleurs{position:sticky;top:0;z-index:15;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;background:#c2410c;color:#fff;border-radius:12px;padding:8px 10px;margin:0 0 10px;font-size:16px}
+.se-ailleurs button[data-act="seJour"]{margin-left:auto;min-height:44px;border:0;border-radius:10px;background:#fff;color:#7c2d12;font:800 15px var(--d);padding:0 12px;cursor:pointer}
+.se-ailleurs .lien{color:#fff;flex-basis:100%;text-align:left;font-size:14px}
 /* v6.56 · en démo, la pastille de version ne cache plus « Quitter » */
 body.eps-demo-actif #eps-version{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)!important}
 .ech-d>summary{cursor:pointer;list-style:none}.ech-d>summary::-webkit-details-marker{display:none}.ech-d>summary h3{display:inline;margin:0}.ech-d>summary .small{margin-left:6px}
