@@ -313,6 +313,13 @@ details.bcm.coach[open]{padding-bottom:10px}
 .forme5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .forme5 button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;padding:6px 2px;border:2px solid #dde2e8;border-radius:12px;background:#fff;font:inherit;font-size:15px;line-height:1.1;color:#1c2128;cursor:pointer}
 .forme5 button span{font-size:24px}.forme5 button.ici{background:#12222b;border-color:#12222b;color:#fff}
+/* v6.59 · état de forme en couleurs : rouge → orange → jaune → vert clair → vert ; choisi = couleur pleine + contour sombre */
+.forme5 button:nth-child(1){background:#fee2e2;border-color:#b91c1c}.forme5 button:nth-child(1).ici{background:#b91c1c;color:#fff}
+.forme5 button:nth-child(2){background:#ffedd5;border-color:#c2410c}.forme5 button:nth-child(2).ici{background:#c2410c;color:#fff}
+.forme5 button:nth-child(3){background:#fef9c3;border-color:#ca8a04}.forme5 button:nth-child(3).ici{background:#facc15;color:#1c2128}
+.forme5 button:nth-child(4){background:#ecfccb;border-color:#4d7c0f}.forme5 button:nth-child(4).ici{background:#4d7c0f;color:#fff}
+.forme5 button:nth-child(5){background:#dcfce7;border-color:#15803d}.forme5 button:nth-child(5).ici{background:#15803d;color:#fff}
+.forme5 button.ici{box-shadow:0 0 0 3px #12222b;border-color:#12222b;font-weight:800}
 /* v6.57 · bouton de séance lisible : piste plus grande + « S5 / 9 » + « Changer ▾ » ; bande orange quand on regarde une autre séance */
 .se-bandeau .se-bt.eps-se{flex-direction:column;justify-content:center;height:auto;min-height:76px;min-width:100px;padding:6px 10px 7px;gap:3px;background:#ecfccb;border-width:2.5px;color:var(--act)}
 .se-bandeau .se-bt .eps-se-mini{width:56px;height:33px}
