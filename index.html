@@ -323,7 +323,6 @@ details.bcm.coach[open]{padding-bottom:10px}
 .se-ailleurs button[data-act="seJour"]{margin-left:auto;min-height:44px;border:0;border-radius:10px;background:#fff;color:#7c2d12;font:800 15px var(--d);padding:0 12px;cursor:pointer}
 .se-ailleurs .lien{color:#fff;flex-basis:100%;text-align:left;font-size:14px}
 /* v6.56 · en démo, la pastille de version ne cache plus « Quitter » */
-body.eps-demo-actif #eps-version{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)!important}
 .ech-d>summary{cursor:pointer;list-style:none}.ech-d>summary::-webkit-details-marker{display:none}.ech-d>summary h3{display:inline;margin:0}.ech-d>summary .small{margin-left:6px}
 /* v6.55 · coaching à remplir : encadré orange et rappel écrit */
 details.bcm.coach.a-remplir{border-color:#c2410c;box-shadow:0 0 0 2px #c2410c}
@@ -496,5 +495,9 @@ figure.vid{margin:6px 0 10px}figure.vid video{width:100%;max-height:60vh;border-
 <script src="eps-maj.js"></script>
 <script src="eps-demo.js"></script>
 <script src="eps-rappel.js" data-avatar="img/avatars/stop.webp"></script>
+<!-- numéro de version : rangé dans le coin bas-droit de la barre du haut (ne cache plus rien) -->
+<style>#eps-version.dans-barre{position:absolute!important;top:auto!important;right:6px!important;bottom:1px!important;left:auto!important;z-index:1!important;background:none!important;border:0!important;padding:0!important;font:600 11px/1 system-ui,Arial,sans-serif!important;color:#8b949e!important}</style>
+<script>(function(){function ranger(){var v=document.getElementById('eps-version'),h=document.querySelector('header.barre')||document.querySelector('body > header');if(!v||!h)return;if(v.parentNode!==h){if(getComputedStyle(h).position==='static')h.style.position='relative';h.appendChild(v)}v.classList.add('dans-barre')}
+new MutationObserver(ranger).observe(document.body,{childList:true,subtree:false});ranger()})();</script>
 </body>
 </html>
