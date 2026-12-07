@@ -9,6 +9,8 @@
      aux téléphones par le QR de classe (champ « cc »).
    - Preuve de séance (4 chiffres) = HMAC-SHA-256(clé, classe|date|séance).
      v2 (chantier 9, 26/11/2026) : elle n'est plus jamais affichée ni tapée.
+     Option secours (09/12/2026) : secours:function(ok){…} → lien « Le QR ne passe pas ? Code du professeur » ;
+     l'appli vérifie le code du prof puis appelle ok() : la séance du jour s'ouvre comme avec le QR.
      Elle voyage dans le QR de démarrage (champ cj) ; le téléphone refait le
      calcul hors ligne. Un QR juste ouvre CETTE séance, ce jour-là, 2 heures.
    - Sans clé (QR de classe scanné avant cette version), rien n'est bloqué.
@@ -112,11 +114,16 @@
     var info=o?'<p>La séance ouverte aujourd’hui est <b>'+esc(nom(o.s))+'</b> (jusqu’à '+heure(o.fin)+').</p>'+(String(o.s)!==String(cur)?'<p><button type="button" class="eps-code-ok" id="eps-code-aller" style="width:100%">Aller à '+esc(nom(o.s))+'</button></p>':''):'';
     var v=fenetre('<h3>📷 Ouvrir la séance</h3><p>Scanne le <b>QR du jour</b> affiché par ton professeur : la séance s’ouvre toute seule '+duree()+'.</p>'+info+
       (C.scanner?'<p><button type="button" class="eps-code-ok" id="eps-code-scan" style="width:100%;min-height:56px;font-size:18px">📷 Scanner le QR du jour</button></p>':'<p><b>Ouvre « Scanner le QR de la classe » dans l’appli.</b></p>')+
+      (C.secours?'<p style="text-align:center;margin:4px 0 0"><button type="button" id="eps-code-secours" style="background:none;border:0;color:#475569;text-decoration:underline;font:inherit;font-size:15px;min-height:44px;cursor:pointer">Le QR ne passe pas ? Code du professeur</button></p>':'')+
       '<div class="eps-code-bts"><button type="button" class="eps-code-non" id="eps-code-non">Annuler</button></div>');
+    /* 09/12/2026 (option secours) : si le QR ne se lit pas, le professeur ouvre la séance du jour avec son code sur l'appareil */
+    var sec=v.querySelector('#eps-code-secours');if(sec)sec.onclick=function(){fermerFen();C.secours(function(){ouvrirSecours(c);if(apres)setTimeout(apres,300)})};
     var scb=v.querySelector('#eps-code-scan');if(scb)scb.onclick=function(){fermerFen();APRES=apres||null;C.scanner(verifierQR)};
     var al=v.querySelector('#eps-code-aller');if(al)al.onclick=function(){fermerFen();C.ouvrir(o.s);rafraichir()};
     v.querySelector('#eps-code-non').onclick=fermerFen;
   }
+  function ouvrirSecours(c){var s=sto();s.cles=s.cles||{};if(!s.cles[c])s.cles[c]='secours';s.ouv=s.ouv||{};
+    s.ouv[c]={s:String(C.seance&&C.seance()),d:jour(),h:Date.now(),fin:finOuv(),secours:1};ecrire(K,s);rafraichir()}
   var APRES=null;
   /* Contrôle d'un QR scanné pour ouvrir la séance (appelé par le lecteur de l'appli, AVANT de traiter le QR).
      Lève une erreur au message clair : le lecteur l'affiche et continue de viser. */

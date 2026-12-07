@@ -156,7 +156,35 @@
       document.body.appendChild(e);
     }
     e.textContent=v;
+    ranger();
   }
+  /* 07/12/2026 : même règle dans toutes les applis — la version s'écrit en petit dans le coin bas-droit
+     de la barre du haut (comme en demi-fond) ; pastille flottante seulement si l'appli n'a pas de barre. */
+  var SEL=['header.barre','body > header','header.app-header','header.top','#app > header','main > header'];
+  function barre(){
+    for(var i=0;i<SEL.length;i++){var h=document.querySelector(SEL[i]);if(h&&h.offsetParent!==null&&h.getBoundingClientRect().top<160)return h}
+    var hs=document.querySelectorAll('header');for(var j=0;j<hs.length;j++){var r=hs[j].getBoundingClientRect();if(r.height>20&&r.top<160&&hs[j].offsetParent!==null)return hs[j]}
+    return null;
+  }
+  var enCours=false;
+  function ranger(){
+    var v=document.getElementById('eps-version');if(!v)return;
+    var h=barre();if(!h){if(v.classList.contains('dans-barre')){v.classList.remove('dans-barre');document.body.appendChild(v)}return}
+    if(v.parentNode!==h){if(getComputedStyle(h).position==='static')h.style.position='relative';h.appendChild(v)}
+    v.classList.add('dans-barre');
+    /* au-dessus du filet de couleur qui borde souvent le bas de la barre (badminton, cross training…) */
+    var hb=h.getBoundingClientRect().bottom,bord=parseFloat(getComputedStyle(h).borderBottomWidth)||0;
+    for(var i=0;i<h.children.length;i++){var c=h.children[i];if(c===v)continue;var cr=c.getBoundingClientRect();if(Math.abs(cr.bottom-hb)<=3)bord=Math.max(bord,parseFloat(getComputedStyle(c).borderBottomWidth)||0)}
+    v.style.setProperty('bottom',(Math.round(bord)+3)+'px','important');
+  }
+  if(!document.getElementById('eps-version-css')){
+    var cs=document.createElement('style');cs.id='eps-version-css';
+    cs.textContent='#eps-version.dans-barre{position:absolute!important;top:auto!important;right:6px!important;bottom:5px!important;left:auto!important;z-index:1!important;background:none!important;border:0!important;padding:0!important;font:600 11px/1 system-ui,Arial,sans-serif!important;color:inherit!important;opacity:.7}';
+    (document.head||document.documentElement).appendChild(cs);
+  }
+  function surveiller(){if(!document.body){setTimeout(surveiller,200);return}
+    new MutationObserver(function(){if(enCours)return;enCours=true;requestAnimationFrame(function(){enCours=false;ranger()})}).observe(document.body,{childList:true,subtree:true})}
+  surveiller();
   function lire(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function ecrire(k,v){try{localStorage.setItem(k,v)}catch(e){}}
   function depuisCache(prefixe){
