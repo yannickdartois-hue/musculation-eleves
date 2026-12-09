@@ -1554,7 +1554,7 @@ function classeQR(o){
   if(!B || DEMO || !o || o.t !== 'C' || !o.c || B.classe === o.c)return;
   if(!B.classe || normCl(B.classe) === normCl(o.c)){B.classe = o.c;sauver()}
 }
-if(window.EPSCode)EPSCode.eleve({app:'mue', qrApp:'MUS', scanner:v => scanner(async t => {let o;try{o = await decoderQR(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}classeQR(o);await v(o);return recevoirClasse(o)}, '📷 QR du cours'), classe:() => B && !DEMO ? B.classe || '—' : '', cleObligatoire:true, seance:() => SEANCE, seances:() => SEANCES_IDS,
+if(window.EPSCode)EPSCode.eleve({qrRelai:async o=>svgQR(await chaineQR(o)),app:'mue', qrApp:'MUS', scanner:v => scanner(async t => {let o;try{o = await decoderQR(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}classeQR(o);await v(o);return recevoirClasse(o)}, '📷 QR du cours'), classe:() => B && !DEMO ? B.classe || '—' : '', cleObligatoire:true, seance:() => SEANCE, seances:() => SEANCES_IDS,
   nom:x => x + ' · ' + (seanceById(x) || {titre:''}).titre, ouvrir:x => {SEANCE = x;ONGLET = 'seance';rendre()}, zone:'#main',
   actif:() => !!B && ONGLET === 'seance', libreSel:'.seq-tete,.sb2-c,.titre-fiche,.protocole summary,.puces button,.se-bt,.qui button,[data-fiche],[data-poster],[data-ech],[data-libre],details summary,[data-act="mobiles"]', demo:() => DEMO, bandeau:true});
 

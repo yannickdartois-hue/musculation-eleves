@@ -121,6 +121,15 @@
     var al=v.querySelector('#eps-code-aller');if(al)al.onclick=function(){fermerFen();C.ouvrir(o.s);rafraichir()};
     v.querySelector('#eps-code-non').onclick=fermerFen;
   }
+  /* 09/12/2026 · relais : une tablette ouverte avec le vrai QR du jour peut le faire scanner à un camarade.
+     Le QR relayé garde la classe, le jour et la séance, mais jamais le code de secours (p) ni les validations (pv). */
+  function garderRelai(q){try{if(!q||!q.cj||q.cj.d!==jour())return;var r=JSON.parse(JSON.stringify(q));delete r.pv;delete r.ts;if(r.cj)delete r.cj.p;
+    var s=sto();s.relai={d:q.cj.d,c:q.c,q:r};ecrire(K,s)}catch(e){}}
+  function relai(){var r=sto().relai,c=C&&C.classe&&C.classe();return C&&C.qrRelai&&r&&r.d===jour()&&r.c===c?r:null}
+  async function montrerRelai(){var r=relai();if(!r)return;var svg;
+    try{svg=await C.qrRelai(r.q)}catch(e){r.q.l&&delete r.q.l;try{svg=await C.qrRelai(r.q)}catch(e2){svg='<p>QR impossible.</p>'}}
+    svg=String(svg).replace(/<svg([^>]*)>/,function(m,at){return '<svg'+at.replace(/\s(width|height)="[^"]*"/g,'').replace(/style="[^"]*"/,'')+'>'});
+    grand(svg,'QR du jour · '+r.c,'À faire scanner par un camarade de '+r.c)}
   function ouvrirSecours(c){var s=sto();s.cles=s.cles||{};if(!s.cles[c])s.cles[c]='secours';s.ouv=s.ouv||{};
     s.ouv[c]={s:String(C.seance&&C.seance()),d:jour(),h:Date.now(),fin:finOuv(),secours:1};ecrire(K,s);rafraichir()}
   /* 09/12/2026 : secours intégré, actif dans toutes les applis (secours:false pour le couper).
@@ -166,13 +175,14 @@
     if(!ok)non('Ce QR ne permet pas d’ouvrir la séance (abîmé ou modifié).');
     var L=(C&&C.seances&&C.seances())||[];if(L.length&&L.indexOf(String(cj.s))<0)non('Ce QR ouvre « '+cj.s+' », une séance qui n’existe pas dans ton carnet.');
     if(cj.p){var sp=sto();if(sp.pp!==cj.p){sp.pp=cj.p;ecrire(K,sp)}}
+    garderRelai(q);
     var a=APRES;APRES=null;if(a)setTimeout(function(){if(etat()!=='fermee')a()},400);
     return true;
   }
 
   function bandeauHtml(st){
     var c=C.classe(),o=ouverture(c),cur=C.seance();
-    if(st==='ouverte')return '<div class="eps-code-bandeau ouvert" data-eps-code>✅ '+esc(nom(cur))+' ouverte jusqu’à '+heure(o.fin)+'.</div>';
+    if(st==='ouverte')return '<div class="eps-code-bandeau ouvert" data-eps-code><span>✅ '+esc(nom(cur))+' ouverte jusqu’à '+heure(o.fin)+'.</span>'+(relai()?'<button type="button" data-eps-code-relai style="background:#065f46;color:#fff">📲 Faire scanner à un camarade</button>':'')+'</div>';
     var txt=o?'🔒 '+esc(nom(cur))+' : pas modifiable. La séance du jour est '+esc(nom(o.s))+'.':'🔒 '+esc(nom(cur))+' fermée : la saisie se fait en cours, avec le QR du jour.';
     return '<div class="eps-code-bandeau ferme" data-eps-code><span>'+txt+'</span><button type="button" data-eps-code-ouvrir>'+(o&&String(o.s)!==String(cur)?'Aller à '+esc(nom(o.s)):'📷 Scanner le QR du jour')+'</button></div>';
   }
@@ -203,6 +213,7 @@
   }
   var dernier=0;
   function stop(e){
+    if(e.type==='click'&&e.target&&e.target.closest&&e.target.closest('[data-eps-code-relai]')){e.preventDefault();e.stopImmediatePropagation();montrerRelai();return}
     if(e.target&&e.target.closest&&e.target.closest('[data-eps-code-ouvrir]')){
       e.preventDefault();e.stopImmediatePropagation();
       var o=ouverture(C.classe());if(o&&String(o.s)!==String(C.seance())){C.ouvrir(o.s);rafraichir()}else demander();return}
@@ -320,6 +331,6 @@
     }catch(e){return false}
   }
 
-  window.EPSCode={v:2,reglerCodeProf:reglerCodeProf,codeProf:{existe:function(){return !!sto().pp},verifier:async function(c){var p=sto().pp;return !!p&&(await empreinteProf(c))===p}},code:code,nouvelleCle:nouvelleCle,jour:jour,eleve:eleve,memoriserCle:memoriserCle,cleDe:cleDe,etat:etat,exiger:exiger,demander:function(){demander()},rafraichir:rafraichir,trace:trace,
+  window.EPSCode={v:2,garderRelai:garderRelai,montrerRelai:montrerRelai,reglerCodeProf:reglerCodeProf,codeProf:{existe:function(){return !!sto().pp},verifier:async function(c){var p=sto().pp;return !!p&&(await empreinteProf(c))===p}},code:code,nouvelleCle:nouvelleCle,jour:jour,eleve:eleve,memoriserCle:memoriserCle,cleDe:cleDe,etat:etat,exiger:exiger,demander:function(){demander()},rafraichir:rafraichir,trace:trace,
     verifierQR:verifierQR,seanceDuJour:seanceDuJour,choisirSeance:choisirSeance,cjDuJour:cjDuJour,cjPour:cjPour,preparer:preparer,imprimer:imprimer,grand:grand,appliquerJour:appliquerJour};
 })();
