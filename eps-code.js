@@ -114,16 +114,36 @@
     var info=o?'<p>La séance ouverte aujourd’hui est <b>'+esc(nom(o.s))+'</b> (jusqu’à '+heure(o.fin)+').</p>'+(String(o.s)!==String(cur)?'<p><button type="button" class="eps-code-ok" id="eps-code-aller" style="width:100%">Aller à '+esc(nom(o.s))+'</button></p>':''):'';
     var v=fenetre('<h3>📷 Ouvrir la séance</h3><p>Scanne le <b>QR du jour</b> affiché par ton professeur : la séance s’ouvre toute seule '+duree()+'.</p>'+info+
       (C.scanner?'<p><button type="button" class="eps-code-ok" id="eps-code-scan" style="width:100%;min-height:56px;font-size:18px">📷 Scanner le QR du jour</button></p>':'<p><b>Ouvre « Scanner le QR de la classe » dans l’appli.</b></p>')+
-      (C.secours?'<p style="text-align:center;margin:4px 0 0"><button type="button" id="eps-code-secours" style="background:none;border:0;color:#475569;text-decoration:underline;font:inherit;font-size:15px;min-height:44px;cursor:pointer">Le QR ne passe pas ? Code du professeur</button></p>':'')+
+      (C.secours!==false?'<p style="text-align:center;margin:4px 0 0"><button type="button" id="eps-code-secours" style="background:none;border:0;color:#475569;text-decoration:underline;font:inherit;font-size:15px;min-height:44px;cursor:pointer">Le QR ne passe pas ? Code du professeur</button></p>':'')+
       '<div class="eps-code-bts"><button type="button" class="eps-code-non" id="eps-code-non">Annuler</button></div>');
     /* 09/12/2026 (option secours) : si le QR ne se lit pas, le professeur ouvre la séance du jour avec son code sur l'appareil */
-    var sec=v.querySelector('#eps-code-secours');if(sec)sec.onclick=function(){fermerFen();C.secours(function(){ouvrirSecours(c);if(apres)setTimeout(apres,300)})};
+    var sec=v.querySelector('#eps-code-secours');if(sec)sec.onclick=function(){fermerFen();(typeof C.secours==='function'?C.secours:secoursInterne)(function(){ouvrirSecours(c);if(apres)setTimeout(apres,300)})};
     var scb=v.querySelector('#eps-code-scan');if(scb)scb.onclick=function(){fermerFen();APRES=apres||null;C.scanner(verifierQR)};
     var al=v.querySelector('#eps-code-aller');if(al)al.onclick=function(){fermerFen();C.ouvrir(o.s);rafraichir()};
     v.querySelector('#eps-code-non').onclick=fermerFen;
   }
   function ouvrirSecours(c){var s=sto();s.cles=s.cles||{};if(!s.cles[c])s.cles[c]='secours';s.ouv=s.ouv||{};
     s.ouv[c]={s:String(C.seance&&C.seance()),d:jour(),h:Date.now(),fin:finOuv(),secours:1};ecrire(K,s);rafraichir()}
+  /* 09/12/2026 : secours intégré, actif dans toutes les applis (secours:false pour le couper).
+     Le professeur tape son code sur l'appareil ; la 1re fois, il le choisit (4 à 8 chiffres). Seule une empreinte est gardée. */
+  var ESS={n:0,t:0};
+  async function empreinteProf(code){var h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('eps-prof|'+code));return b64(new Uint8Array(h)).slice(0,24)}
+  function secoursInterne(ok){
+    var pin=sto().pin,neuf=!pin;
+    var v=fenetre('<h3>🔐 Code du professeur</h3>'+(neuf?'<p>Premier passage du professeur sur cet appareil : <b>choisissez votre code</b> (4 à 8 chiffres). Il servira les prochaines fois.</p>':'<p>Réservé au professeur : la séance du jour s’ouvre sans QR.</p>')+
+      '<p><input id="eps-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Code du professeur" style="width:100%;font-size:24px;text-align:center;min-height:52px;box-sizing:border-box"></p>'+
+      (neuf?'<p><input id="eps-pin2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Retaper le code" placeholder="Retaper le code" style="width:100%;font-size:24px;text-align:center;min-height:52px;box-sizing:border-box"></p>':'')+
+      '<p id="eps-pin-msg" style="min-height:1.3em;font-weight:700;color:#b91c1c;margin:4px 0"></p><div class="eps-code-bts"><button type="button" class="eps-code-non" id="eps-pin-non">Annuler</button><button type="button" class="eps-code-ok" id="eps-pin-ok">Ouvrir la séance</button></div>');
+    var i=v.querySelector('#eps-pin'),m=v.querySelector('#eps-pin-msg');setTimeout(function(){i.focus()},50);
+    v.querySelector('#eps-pin-non').onclick=fermerFen;
+    v.querySelector('#eps-pin-ok').onclick=async function(){
+      var a=(i.value||'').trim();
+      if(ESS.t>Date.now()){m.textContent='Attendez '+Math.ceil((ESS.t-Date.now())/1000)+' s.';return}
+      if(neuf){var b=(v.querySelector('#eps-pin2').value||'').trim();if(!/^\d{4,8}$/.test(a)){m.textContent='4 à 8 chiffres.';return}if(a!==b){m.textContent='Les deux codes sont différents.';return}
+        var s=sto();s.pin=await empreinteProf(a);ecrire(K,s)}
+      else if(await empreinteProf(a)!==pin){ESS.n++;if(ESS.n>=3){ESS.t=Date.now()+60000;ESS.n=0}i.value='';m.textContent='Code faux.';return}
+      ESS={n:0,t:0};fermerFen();ok()};
+  }
   var APRES=null;
   /* Contrôle d'un QR scanné pour ouvrir la séance (appelé par le lecteur de l'appli, AVANT de traiter le QR).
      Lève une erreur au message clair : le lecteur l'affiche et continue de viser. */
