@@ -1619,6 +1619,7 @@ const normCl = c => String(c || '').toUpperCase().replace(/\s+/g, '');
 function classeQR(o){
   if(!B || DEMO || !o || o.t !== 'C' || !o.c || B.classe === o.c)return;
   if(!B.classe || normCl(B.classe) === normCl(o.c)){B.classe = o.c;sauver()}
+  else if(window.EPSCours&&EPSCours.changerClasse(B.classe,o,B.e.map(e => e.nom))){B.classe = o.c;sauver()}   /* 10/12/2026 : groupe inscrit dans la mauvaise classe */
 }
 if(window.EPSCode)EPSCode.eleve({qrRelai:async o=>svgQR(await chaineQR(o)),app:'mue', qrApp:'MUS', scanner:v => scanner(async t => {let o;try{o = await decoderQR(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}classeQR(o);await v(o);return recevoirClasse(o)}, '📷 QR du cours'), classe:() => B && !DEMO ? B.classe || '—' : '', cleObligatoire:true, seance:() => SEANCE, seances:() => SEANCES_IDS,
   nom:x => x + ' · ' + (seanceById(x) || {titre:''}).titre, ouvrir:x => {SEANCE = x;ONGLET = 'seance';rendre()}, zone:'#main',
