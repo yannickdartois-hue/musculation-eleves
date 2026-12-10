@@ -175,11 +175,18 @@
     /* au-dessus du filet de couleur qui borde souvent le bas de la barre (badminton, cross training…) */
     var hb=h.getBoundingClientRect().bottom,bord=parseFloat(getComputedStyle(h).borderBottomWidth)||0;
     for(var i=0;i<h.children.length;i++){var c=h.children[i];if(c===v)continue;var cr=c.getBoundingClientRect();if(Math.abs(cr.bottom-hb)<=3)bord=Math.max(bord,parseFloat(getComputedStyle(c).borderBottomWidth)||0)}
-    v.style.setProperty('bottom',(Math.round(bord)+3)+'px','important');
+    v.style.setProperty('bottom',(Math.round(bord)+7)+'px','important');   /* 10/12/2026 : rehaussé, ne touche plus le filet */
+    /* 10/12/2026 : s'il y a un bouton tout à droite de la barre (« ? »), la version se met à sa gauche, centrée en hauteur : elle ne touche ni le filet ni le bouton */
+    v.style.removeProperty('right');var hr=h.getBoundingClientRect(),bt=null;
+    h.querySelectorAll('button,a').forEach(function(x){if(x===v||v.contains(x))return;var r=x.getBoundingClientRect();if(r.width&&r.height&&hr.right-r.right<40&&(!bt||r.right>bt.getBoundingClientRect().right))bt=x});
+    if(bt){var r=bt.getBoundingClientRect(),vr=v.getBoundingClientRect();v.style.setProperty('right',Math.round(hr.right-r.left+6)+'px','important');v.style.setProperty('bottom',Math.max(Math.round(bord)+4,Math.round(hr.bottom-r.bottom+(r.height-vr.height)/2))+'px','important');
+      /* place prise par autre chose (titre, bouton « Préparer »…) : la version se pose à cheval sur le bas du bouton, comme une pastille */
+      var a=v.getBoundingClientRect(),gene=false;h.querySelectorAll('*').forEach(function(x){if(gene||x===v||v.contains(x)||x===bt||bt.contains(x)||x.contains(v)||x.children.length&&x.querySelector('*:not(br)'))return;var q=x.getBoundingClientRect();if(q.width&&q.height&&q.left<a.right&&q.right>a.left&&q.top<a.bottom&&q.bottom>a.top)gene=true});
+      if(gene){v.style.setProperty('right',Math.max(2,Math.round(hr.right-r.right+(r.width-a.width)/2))+'px','important');v.style.setProperty('bottom',Math.max(Math.round(bord)+3,Math.round(hr.bottom-r.bottom-a.height/2))+'px','important')}}
   }
   if(!document.getElementById('eps-version-css')){
     var cs=document.createElement('style');cs.id='eps-version-css';
-    cs.textContent='#eps-version.dans-barre{position:absolute!important;top:auto!important;right:6px!important;bottom:5px!important;left:auto!important;z-index:1!important;background:none!important;border:0!important;padding:0!important;font:600 11px/1 system-ui,Arial,sans-serif!important;color:inherit!important;opacity:.7}';
+    cs.textContent='#eps-version.dans-barre{position:absolute!important;top:auto!important;right:6px!important;bottom:9px!important;left:auto!important;z-index:1!important;background:rgba(255,255,255,.9)!important;border:1px solid rgba(0,0,0,.12)!important;border-radius:999px!important;padding:2px 7px!important;font:700 13px/1.1 system-ui,Arial,sans-serif!important;color:#334155!important;opacity:1}';
     (document.head||document.documentElement).appendChild(cs);
   }
   function surveiller(){if(!document.body){setTimeout(surveiller,200);return}

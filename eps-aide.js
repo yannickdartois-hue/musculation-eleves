@@ -126,3 +126,18 @@ function bouton(){if(A.bouton===false||document.querySelector('.epsa-btn'))retur
   b.onclick=()=>ouvrir();document.body.appendChild(b)}
 if(document.body)bouton();else document.addEventListener('DOMContentLoaded',bouton);
 })();
+
+/* 10/12/2026 : bouton « ? » du mode d'emploi identique dans toutes les applis (rond blanc 48 px, contour gris, « ? » noir en gras) */
+(function(){
+  function poser(){
+    if(!document.getElementById('eps-aide-bt-css')){var s=document.createElement('style');s.id='eps-aide-bt-css';
+      s.textContent='.eps-aide-bt{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;padding:0!important;margin:0!important;border-radius:50%!important;border:2px solid #c8cfd8!important;background:#fff!important;color:#1c2128!important;font:800 24px/1 system-ui,Arial,sans-serif!important;box-shadow:none!important;display:inline-grid!important;place-items:center!important;flex:none!important;cursor:pointer}'
+        +'.eps-aide-bt:hover{border-color:#94a3b8!important}.eps-aide-bt:focus-visible{outline:3px solid #2563eb!important;outline-offset:2px}'
+        +'@media print{.eps-aide-bt{display:none!important}}';
+      (document.head||document.documentElement).appendChild(s)}
+    var L=document.querySelectorAll('[onclick*="EPSAide.ouvrir"]');
+    for(var i=0;i<L.length;i++){var b=L[i];if(b.classList.contains('eps-aide-bt'))continue;if((b.textContent||'').replace(/\s+/g,'')==='?')b.classList.add('eps-aide-bt')}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',poser);else poser();
+  setTimeout(poser,1500);
+})();
