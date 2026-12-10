@@ -81,6 +81,9 @@ const ATELIERS = [
  {id:"fentes", n:1, nom:"Fentes avant haltères", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers", support:"hreg", type:"charge", menu:true, test:true, depart:6,
   crit:["Debout, un haltère dans chaque main.","Grand pas en avant, descendre jusqu'à genou arrière près du sol.","Genou avant au-dessus de la cheville, buste droit."],
   resp:"Inspirer en descendant, souffler en remontant.", secu:"Le genou avant ne dépasse pas la pointe du pied.", moins:"Sans haltères, ou fente arrière (plus stable).", plus:"Descente en 3 s, ou fentes marchées si la place le permet."},
+ {id:"ssb", n:17, nom:"Split squat bulgare haltères", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers", support:"hreg", type:"charge", menu:true, test:true, depart:6,   /* fiche 17 (décembre 2026) : charge max des cuisses sans cage à squat — 1 jambe, la prise n'est plus la limite */
+  crit:["Dos au banc, le dessus du pied arrière posé sur le banc, un haltère dans chaque main.","Descendre à la verticale jusqu'à la cuisse avant parallèle au sol.","Genou avant dans l'axe du pied, talon au sol, buste droit."],
+  resp:"Inspirer en descendant, souffler en remontant.", secu:"Banc stable, calé contre un mur. Pied avant assez loin : le genou ne dépasse pas la pointe du pied.", moins:"Sans haltères, ou pied arrière au sol (fente arrière).", plus:"Descente en 3 s, pause de 1 s en bas."},
  {id:"montee", n:0, nom:"Montée sur banc", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers", support:"hreg", type:"charge", depart:4,
   crit:["Pied entier posé sur le banc.","Monter en poussant sur la jambe du dessus, sans élan de la jambe du bas.","Redescendre en contrôlant."],
   resp:"Souffler en montant.", secu:"Banc stable, pas de saut pour descendre."},
@@ -137,10 +140,10 @@ const ATELIERS = [
 const atelier = id => ATELIERS.find(a => a.id === id);
 /* Illustrations des ateliers. v2.6 (21/11/2026) : dessins tirés des fiches d'exercice d'Y. Dartois (générées par IA) ;
    v5.1 : les dessins © Espace-musculation.com des ateliers hors circuit sont retirés. */
-const IMAGES_AT = ["curlb", "crunch", "squat", "extri", "rowb", "tirage", "dc", "fentes", "rowh", "curlh", "gainage", "pompes", "gainlat", "dips", "dch", "dm", "oiseau", "squath", "sdtj", "hip", "sbox", "sjump", "pullover"];
+const IMAGES_AT = ["curlb", "crunch", "squat", "extri", "rowb", "tirage", "dc", "fentes", "rowh", "curlh", "gainage", "pompes", "gainlat", "dips", "dch", "dm", "oiseau", "squath", "sdtj", "hip", "sbox", "sjump", "pullover", "ssb"];
 const IMAGES_SVG = [];   // dessin libre de droit (Claude, 20/11/2026), en attendant la fiche
 /* Fiches d'exercice complètes (onglet « Fiches ») */
-const FICHES = {dc:"Développé couché barre", dm:"Développé militaire assis", rowh:"Rowing haltère un bras", rowb:"Rowing barre buste penché", tirage:"Tirage menton barre EZ", curlb:"Curl barre", extri:"Extension triceps allongé", squath:"Squat goblet", fentes:"Fentes avant", sdtj:"Soulevé de terre jambes semi-tendues", hip:"Hip thrust sur banc", sbox:"Saut sur box", dch:"Développé couché haltères sur steps", oiseau:"Oiseau", pullover:"Pull-over (barre triceps, sur steps)", curlh:"Variante : curl alterné avec rotation"};
+const FICHES = {dc:"Développé couché barre", dm:"Développé militaire assis", rowh:"Rowing haltère un bras", rowb:"Rowing barre buste penché", tirage:"Tirage menton barre EZ", curlb:"Curl barre", extri:"Extension triceps allongé", squath:"Squat goblet", ssb:"Split squat bulgare", fentes:"Fentes avant", sdtj:"Soulevé de terre jambes semi-tendues", hip:"Hip thrust sur banc", sbox:"Saut sur box", dch:"Développé couché haltères sur steps", oiseau:"Oiseau", pullover:"Pull-over (barre triceps, sur steps)", curlh:"Variante : curl alterné avec rotation"};
 const ficheImg = id => FICHES[id] ? 'img/fiches/' + id + '.jpg' : null;
 /* Répertoire illustré de l'échauffement (onglet « Fiches ») : [id, nom, consigne] ; image img/echauf/<id>.jpg, ou img/ateliers/<id>.jpg pour les ateliers */
 const ECHAUF_LIB = [
@@ -209,7 +212,7 @@ const imgAtelier = id => IMAGES_AT.includes(id) ? 'img/ateliers/' + id + '.jpg' 
 /* v2.0 : le menu = 14 ateliers avec charges. Circuit de S1 sur les 14 (4 min par atelier). */
 const MENU = ATELIERS.filter(a => a.menu).map(a => a.id);
 /* 28/11/2026 : ordre de la salle donné par Yannick (plan et fiches S1 : 1 à 14, puis 15 squat et 16 gainage au poids du corps) */
-/* n = numéro de la fiche dans la salle (1 à 16, du côté Vitres au côté Vestiaire ; ordre des PDF « 16 ateliers ») ; 0 = hors des 16 fiches */
+/* n = numéro de la fiche dans la salle (1 à 17, du côté Vitres au côté Vestiaire ; ordre des PDF « 16 ateliers ») ; 0 = hors des 16 fiches */
 const CIRCUIT_S1 = ["fentes","curlb","squath","dc","rowh","sdtj","hip","dm","tirage","extri","rowb","dch","pullover","oiseau"];
 const ATELIERS_TEST = MENU.slice();   // S2-S3 : chaque élève en teste 4 à 5 par séance (objectif 8 à 10)
 const OBJ_TESTS = [8, 10];
@@ -335,7 +338,7 @@ const SEANCES = [
     "Montée progressive.","2 à 3 charges max validées.","Partir plus léger.",null,"ateliers:dc,dch,rowh,rowb,pullover,dm,tirage"),
    fiche("Tests : 2e bloc","Test 10 RM",22,"2 ateliers de plus par élève, dans d'autres groupes musculaires.","Même fonctionnement.",
     ["Même méthode.","Viser au moins un atelier du bas du corps sur les deux séances de test."],
-    "Montée progressive.","4 à 5 charges max en fin de séance.","Partir plus léger.",null,"ateliers:oiseau,curlb,extri,squath,fentes,sdtj,hip"),
+    "Montée progressive.","4 à 5 charges max en fin de séance.","Partir plus léger.",null,"ateliers:oiseau,curlb,extri,squath,ssb,fentes,sdtj,hip"),
    fiche("Échelle commune, rangement","Fin de séance",9,"Rangement d'abord, puis la classe se réunit.","Chaque binôme range son atelier.",
     ["3 min : rangement.","2 min : à l'oral, quelques binômes disent en un mot ce qu'ils ont ressenti à la 1re et à la dernière série ; on les range au tableau de léger à maximal : c'est l'échelle de la classe.","Envoi du carnet."],
     "Rangement complet.","Échelle commune affichée.",null,null,"echelle")
@@ -358,7 +361,7 @@ const SEANCES = [
     "Montée progressive.","2 à 3 charges max validées.","Partir plus léger.",null,"ateliers:dc,dch,rowh,rowb,pullover,dm,tirage"),
    fiche("Tests : 2e bloc","Test 10 RM",22,"2 ateliers de plus par élève, dans d'autres groupes musculaires.","Même fonctionnement.",
     ["Même méthode.","À la fin de la S3, chacun a 8 à 10 charges max."],
-    "Montée progressive.","8 à 10 charges max en fin de séance.","Partir plus léger.",null,"ateliers:oiseau,curlb,extri,squath,fentes,sdtj,hip"),
+    "Montée progressive.","8 à 10 charges max en fin de séance.","Partir plus léger.",null,"ateliers:oiseau,curlb,extri,squath,ssb,fentes,sdtj,hip"),
    fiche("Bilan des charges max, rangement","Fin de séance",10,"Rangement d'abord.","Chaque binôme range son atelier.",
     ["3 min : rangement.","2 min : onglet Charges : chacun vérifie ses 8 à 10 charges max ; un atelier manquant se teste en saisie directe en S4.","Envoi du carnet."],
     "Rangement complet.","Charges max vérifiées.",null,null,"test")
@@ -542,7 +545,7 @@ function dureeProjet(mob, exos){ return Math.round(exos.reduce((a, e) => a + dur
 const POINT_CLE = {dc:"Fesses collées au banc, barre sur la poitrine", dch:"Coudes à 45°, ni collés ni écartés", rowh:"Dos plat, le coude monte le long du corps",
  rowb:"Dos plat, barre tirée vers le nombril", tirage:"Coudes pas plus haut que les épaules, poignets droits", dm:"Dos collé au dossier, pas de cambrure",
  curlb:"Coudes fixes, pas d'élan du buste", extri:"Coudes fixes, pointés vers le plafond", fentes:"Genou avant au-dessus de la cheville, buste droit",
- pullover:"Bras presque tendus, bas du dos plaqué", oiseau:"Dos plat, les bras montent sur le côté", squath:"Dos droit, genoux dans l'axe des pieds",
+ pullover:"Bras presque tendus, bas du dos plaqué", oiseau:"Dos plat, les bras montent sur le côté", squath:"Dos droit, genoux dans l'axe des pieds", ssb:"Pied arrière sur le banc, cuisse avant parallèle au sol",
  sdtj:"Dos plat, la barre frôle les cuisses", sbox:"Réception silencieuse sur les deux pieds, genoux dans l'axe", hip:"Bassin aligné en haut, barre calée sur la mousse"};
 /* répétitions en réserve (RIR) : « Combien aurais-tu pu en faire encore, propres ? » */
 const RIR_Q = [["0","0"],["12","1 ou 2"],["34","3 ou 4"],["5","5 et +"]];
