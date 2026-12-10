@@ -928,8 +928,8 @@ function reglageCharge(sup){
   const s = SUPPORTS[sup];if(!s)return '';
   if(s.fixes)return `<div class="disq"><button type="button" data-tfix="-1">− haltère plus léger</button><button type="button" data-tfix="1">+ haltère plus lourd</button></div>`;
   return `<p class="small" style="text-align:center;margin:6px 0 2px">Disques <b>de chaque côté</b>${s.unite === 'par haltère' ? ' de l\'haltère' : ' de la barre'} :</p>
-   <div class="disq">${[15, 10, 5, 2, 1].map(d => `<button type="button" class="moins" data-tdisq="-${d}" aria-label="retirer ${d} kg de chaque côté">− ${d}</button>`).join('')}</div>
-   <div class="disq">${[1, 2, 5, 10, 15].map(d => `<button type="button" class="plus" data-tdisq="${d}" aria-label="ajouter ${d} kg de chaque côté">+ ${d}</button>`).join('')}</div>`;
+   <div class="disq">${[15, 10, 5, 2, 1, 0.5].map(d => `<button type="button" class="moins" data-tdisq="-${d}" aria-label="retirer ${d} kg de chaque côté">− ${String(d).replace('.', ',')}</button>`).join('')}</div>
+   <div class="disq">${[0.5, 1, 2, 5, 10, 15].map(d => `<button type="button" class="plus" data-tdisq="${d}" aria-label="ajouter ${d} kg de chaque côté">+ ${String(d).replace('.', ',')}</button>`).join('')}</div>`;   /* 10/12/2026 : disques de 0,5 kg (+1 kg au total) */
 }
 /* montée conseillée selon la réserve annoncée après 10 répétitions */
 function monteeConseillee(sup, base, reserve){

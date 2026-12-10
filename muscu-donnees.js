@@ -67,7 +67,8 @@ const ATELIERS = [
  {id:"curlh", n:0, nom:"Curl haltères", zone:"haut", groupe:"Bras", muscles:"Biceps", support:"hreg", type:"charge", depart:5,
   crit:["Debout, coudes collés au corps.","Monter en tournant la paume vers le plafond.","Alterner ou monter les deux bras ensemble."],
   resp:"Souffler en montant.", secu:"Pas de balancier du buste."},
- {id:"extri", n:10, nom:"Extension triceps barre", zone:"haut", groupe:"Bras", muscles:"Triceps", support:"tri", type:"charge", menu:true, test:true, places:2, depart:10,
+ /* 10/12/2026 : « bras fléchis » (10) / « bras tendus » (13) dans les noms, les élèves confondaient les deux ateliers à la barre triceps */
+ {id:"extri", n:10, nom:"Extension triceps barre · bras fléchis", zone:"haut", groupe:"Bras", muscles:"Triceps", support:"tri", type:"charge", menu:true, test:true, places:2, depart:10,
   crit:["Allongé au sol sur le tatami, genoux fléchis, barre au-dessus du front, bras verticaux.","Fléchir seulement les coudes : la barre descend vers le front, les coudes s'arrêtent quand ils touchent le tatami.","Tendre les bras sans écarter les coudes."],
   resp:"Souffler en tendant.", secu:"Au sol, le tatami arrête la descente. Un pareur près de la tête.", moins:"Barre à vide, ou un seul haltère tenu à deux mains.", plus:"Descente en 3 s jusqu'au tatami."},
  {id:"dips", n:0, nom:"Dips", zone:"haut", groupe:"Bras", muscles:"Triceps, pectoraux", support:"pdc", type:"variante",
@@ -105,7 +106,7 @@ const ATELIERS = [
   niveaux:["Sur le genou","Sur le pied","Jambe du dessus levée"],
   crit:["Coude sous l'épaule, corps aligné de profil.","Bassin haut, il ne s'affaisse pas."], resp:"Respirer calmement.", secu:"Changer de côté à chaque série."},
  /* v2.0 : nouveaux ateliers du menu (dessins : schémas provisoires en SVG) */
- {id:"pullover", n:13, nom:"Pull-over (barre triceps, sur steps)", zone:"haut", groupe:"Dos", muscles:"Grand dorsal, grand rond, grand pectoral, triceps", support:"tri", type:"charge", menu:true, depart:8,
+ {id:"pullover", n:13, nom:"Pull-over barre · bras tendus (sur steps)", zone:"haut", groupe:"Dos", muscles:"Grand dorsal, grand rond, grand pectoral, triceps", support:"tri", type:"charge", menu:true, depart:8,
   crit:["Allongé sur deux steps recouverts du tapis en mousse, tête au bord, genoux fléchis, pieds à plat, bas du dos plaqué ; barre triceps tenue à deux mains par les poignées parallèles, au-dessus de la poitrine.","Les bras restent presque tendus, c'est l'épaule qui bouge : coudes légèrement fléchis et fixes, la barre descend derrière la tête en arc de cercle, jusqu'aux bras dans le prolongement du corps, pas plus bas.","Ramener la barre au-dessus de la poitrine en tirant avec les bras, sans décoller le bas du dos."],
   resp:"Inspirer en descendant, souffler en remontant.", secu:"Vérifier le serrage des disques avant chaque série. Ne pas descendre plus bas que les bras dans le prolongement du corps (épaules). Rien derrière la tête : la barre ne doit pas toucher le step. Barre triceps partagée avec l'extension triceps : 1 binôme par barre.", moins:"Barre à vide, amplitude réduite.", plus:"Descente en 3 s."},
  {id:"oiseau", n:14, nom:"Oiseau haltères", zone:"haut", groupe:"Épaules", muscles:"Deltoïdes postérieurs, rhomboïdes, trapèzes", support:"hreg", type:"charge", menu:true, depart:3,
@@ -143,7 +144,7 @@ const atelier = id => ATELIERS.find(a => a.id === id);
 const IMAGES_AT = ["curlb", "crunch", "squat", "extri", "rowb", "tirage", "dc", "fentes", "rowh", "curlh", "gainage", "pompes", "gainlat", "dips", "dch", "dm", "oiseau", "squath", "sdtj", "hip", "sbox", "sjump", "pullover", "ssb"];
 const IMAGES_SVG = [];   // dessin libre de droit (Claude, 20/11/2026), en attendant la fiche
 /* Fiches d'exercice complètes (onglet « Fiches ») */
-const FICHES = {dc:"Développé couché barre", dm:"Développé militaire assis", rowh:"Rowing haltère un bras", rowb:"Rowing barre buste penché", tirage:"Tirage menton barre EZ", curlb:"Curl barre", extri:"Extension triceps allongé", squath:"Squat goblet", ssb:"Split squat bulgare", fentes:"Fentes avant", sdtj:"Soulevé de terre jambes semi-tendues", hip:"Hip thrust sur banc", sbox:"Saut sur box", dch:"Développé couché haltères sur steps", oiseau:"Oiseau", pullover:"Pull-over (barre triceps, sur steps)", curlh:"Variante : curl alterné avec rotation"};
+const FICHES = {dc:"Développé couché barre", dm:"Développé militaire assis", rowh:"Rowing haltère un bras", rowb:"Rowing barre buste penché", tirage:"Tirage menton barre EZ", curlb:"Curl barre", extri:"Extension triceps allongé · bras fléchis", squath:"Squat goblet", ssb:"Split squat bulgare", fentes:"Fentes avant", sdtj:"Soulevé de terre jambes semi-tendues", hip:"Hip thrust sur banc", sbox:"Saut sur box", dch:"Développé couché haltères sur steps", oiseau:"Oiseau", pullover:"Pull-over barre · bras tendus (sur steps)", curlh:"Variante : curl alterné avec rotation"};
 const ficheImg = id => FICHES[id] ? 'img/fiches/' + id + '.jpg' : null;
 /* Répertoire illustré de l'échauffement (onglet « Fiches ») : [id, nom, consigne] ; image img/echauf/<id>.jpg, ou img/ateliers/<id>.jpg pour les ateliers */
 const ECHAUF_LIB = [
