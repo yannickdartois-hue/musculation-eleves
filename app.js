@@ -59,7 +59,11 @@ function cochesPour(i){const src = (sea(EL(), SEANCE).ech || {}).wc || [], ot = 
   return src.filter(k => k.startsWith('sp:') ? jourB.includes(k.slice(3)) : k === 'P5' ? memes : true)}
 function cochesAJour(i){const dst = (sea(B.e[i], SEANCE).ech || {}).wc || [];return cochesPour(i).every(k => dst.includes(k))}
 function sea(e, S){e.seances[S] = e.seances[S] || {};return e.seances[S]}
-function sauver(){if(!B || DEMO)return;B.maj = Date.now();CARNETS[B.id] = B;ecrire(CLE, CARNETS)}
+function sauver(){if(!B || DEMO)return;B.maj = Date.now();CARNETS[B.id] = B;ecrire(CLE, CARNETS);signeEnreg()}
+/* v1.7 : petit « ✓ Enregistré » discret après chaque saisie (rassure : pas besoin de ressaisir) */
+let ENR_T = 0;
+function signeEnreg(){try{let d = $('enreg');if(!d){d = document.createElement('div');d.id = 'enreg';d.setAttribute('aria-live', 'polite');d.textContent = '✓ Enregistré';document.body.appendChild(d)}
+  d.classList.add('on');clearTimeout(ENR_T);ENR_T = setTimeout(() => d.classList.remove('on'), 1200)}catch(e){}}
 const initiales = nom => String(nom).split(/\s+/).filter(Boolean).map(m => m[0].toUpperCase()).join('');
 const prenom = nom => String(nom).split(/\s+/)[0];
 
@@ -93,7 +97,20 @@ function rendre(){
   window.scrollTo(0, y);
   if(anc){try{const n = main.querySelector(anc.sel);if(n){const d = n.getBoundingClientRect().top - anc.top;if(Math.abs(d) > 1)window.scrollBy(0, d)}}catch(e){}}
   main.style.minHeight = '';
+  decouverte();
 }
+/* v1.7 : découverte guidée — 3 écrans, une seule fois par téléphone, à la première séance ouverte (revoir : bouton « ? ») */
+const DEC_CLE = 'musculation-eleves:decouverte';
+const DEC = [['✏️ Qui saisit ?', 'Touche <b>ton prénom</b> en haut (« Qui pratique ? »). Quand ton partenaire passe, touche <b>« Passer à … ▶ »</b> : chacun a ses saisies.'],
+  ['🔢 Les étapes', 'La barre en haut montre les étapes de la séance. La ligne <b>« ▶ À faire »</b> te dit toujours quoi faire maintenant. À la fin d’une étape : <b>« Séquence terminée »</b>.'],
+  ['📤 En fin de cours', 'En bas de la dernière étape : <b>« ▦ Montrer le QR au prof »</b>. Le prof le scanne : c’est tout. Tout est enregistré sur ce téléphone au fur et à mesure (<b>✓ Enregistré</b>).']];
+let DEC_I = -1;
+function decouverte(){try{if(DEMO || !B || ONGLET !== 'seance' || localStorage.getItem(DEC_CLE) || document.querySelector('.fen') || DEC_I >= 0)return}catch(e){return}
+  DEC_I = 0;setTimeout(decEcran, 600)}
+function decEcran(){if(document.querySelector('.fen:not(.dec)')){setTimeout(decEcran, 800);return}
+  const [t, x] = DEC[DEC_I];fenetre(`<div class="dec-c"><p class="dec-n">${DEC_I + 1} / ${DEC.length}</p><h3>${t}</h3><p>${x}</p><div class="rangee"><button type="button" class="bt act pleine" data-act="decSuite">${DEC_I < DEC.length - 1 ? 'Suivant ▶' : 'C’est parti !'}</button></div>${DEC_I < DEC.length - 1 ? '<button type="button" class="lien small" data-act="decFin">Passer</button>' : ''}</div>`);
+  const f = document.querySelector('#couche .fen');if(f)f.classList.add('dec')}
+function decFin(){DEC_I = -1;try{localStorage.setItem(DEC_CLE, '1')}catch(e){}fermerFen()}
 
 /* ================== Accueil ================== */
 /* v6.39 : accueil allégé — le carnet du binôme en premier, en grand et en couleur ; « Nouveau binôme » replié quand un carnet existe ;
@@ -173,6 +190,7 @@ async function decoderQR(txt){
   const o = JSON.parse(new TextDecoder().decode(bytes));if(!o || o.a !== 'MUS')throw new Error('QR non reconnu.');return o;
 }
 async function recevoirClasse(o){
+  if(o.t === 'RM')return recevoirRM(o);
   if(o.t === 'T'){   // v5.0 : QR du tirage au sort (outil prof)
     if(!B)throw new Error('Ouvre d\'abord ton carnet, puis scanne le QR du tirage.');
     const n = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');let k = 0;
@@ -185,6 +203,19 @@ async function recevoirClasse(o){
   if(window.EPSCode){EPSCode.memoriserCle(o.c, o.cc);if(o.cj)await EPSCode.appliquerJour(o.c, o.cj)}
   if(!B)SEL.classe = o.c;
   return 'Classe ' + o.c + ' : ' + (o.l || []).length + ' élèves' + (o.cj && o.cj.d === jour() ? ' · séance ' + o.cj.s + ' ouverte' : '');
+}
+/* v1.7 : QR « charges max » d'un élève, affiché par l'outil prof (fiche de l'élève) — après un téléphone oublié et un groupe recréé.
+   Ne remplace une charge du carnet que si celle du prof a un historique plus long (le carnet garde ce qu'il a de plus récent). */
+const rmDeCourt = a => Array.isArray(a) ? {cm:a[0], dix:a[1] || null, mode:a[2] || '', S:a[3] || '', date:a[4] || '', hist:(a[5] || []).map(h => ({cm:h[0], S:h[1] || '', date:h[2] || '', mode:h[3] || ''}))} : a;
+function recevoirRM(o){
+  if(!B)throw new Error('Ouvre d\'abord ton carnet, puis scanne le QR de tes charges max.');
+  const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const e = B.e.find(x => n(x.nom) === n(o.e));if(!e)throw new Error('Ce QR est celui de ' + o.e + ', qui n\'est pas dans ce groupe.');
+  if(rmVerrou(e))throw new Error('Évaluation en cours (S9) : les charges max ne bougent plus.');
+  let k = 0;Object.entries(o.rm || {}).forEach(([at, a]) => {const r = rmDeCourt(a), x = e.rm[at];if(!r || !r.cm || !atelier(at))return;
+    if(!x || (r.hist || []).length > (x.hist || []).length){e.rm[at] = r;k++}});
+  if(!DEMO)sauver();
+  return k ? `${k} charge${k > 1 ? 's' : ''} max récupérée${k > 1 ? 's' : ''} pour ${prenom(e.nom)}` : `${prenom(e.nom)} avait déjà toutes ces charges`;
 }
 let FLUX = null;
 function scanner(traiter, titre){   // traiter(texte) → message ; par défaut : QR de la classe
@@ -333,6 +364,10 @@ function vueSeance(){
   if(L.length && faitesN === L.length && !qrMontre(SEANCE) && !DEMO_SANS_RAPPEL())h += `<div class="fin-rappel" role="status"><span>📤 Séance finie : montre le QR au prof</span><button type="button" class="bt act" data-qrseance="${SEANCE}">▦ QR</button></div>`;
   h += `<nav class="sb2" aria-label="Séquences terminées : ${faitesN} sur ${L.length}"><div class="sbar2">${L.map((x, i) => {const fini = !!sq.fini[x.k], c = x.k === ouv;
     return `<button type="button" class="sb2-c${fini ? ' ok' : ''}${c ? ' cur' : ''}" data-seqgo="${x.k}" aria-label="Séquence ${i + 1}${fini ? ' (terminée)' : ''}">${c ? `<span class="sb2-n">${fini ? '✓' : i + 1}</span><span class="sb2-t">${esc(x.t)}</span>` : fini ? '✓' : i + 1}</button>`}).join('')}</div></nav>`;
+  /* v1.7 : « À faire maintenant » — une ligne, la prochaine action de l'élève qui saisit */
+  if(ouv && !absent(e, SEANCE)){const x = L.find(z => z.k === ouv), i = L.indexOf(x), b = x.bouton ? x.bouton() : {txt:'Séquence terminée', ok:true};
+    const quoi = !(e.seances[SEANCE] || {}).forme && i === 0 ? 'touche ton état de forme du jour' : b.ok ? `c'est fait : touche « ${b.txt.replace(/^✓\s*/, '')} » en bas` : b.bloque && b.aide ? x.t + ' · ' + b.aide.replace(/<[^>]+>/g, '').replace(/^\w/, c => c.toLowerCase()) : `${x.t}${b.aide && !b.aide.startsWith('⚠️') ? ' · ' + b.aide.replace(/<[^>]+>/g, '') : ''}`;
+    h += `<p class="a-faire" role="status"><b>▶ À faire · ${esc(prenom(e.nom))}</b> ${esc(quoi)}</p>`}
   L.forEach((x, i) => {
     if(ouv && x.k !== ouv)return;   /* v6.49 : seule la séquence ouverte est affichée ; la barre du haut mène aux autres */
     const fini = !!sq.fini[x.k], ouvert = x.k === ouv, st = fini ? ['fini', '✓ Terminé'] : ouvert || (x.commence && x.commence()) ? ['cours', '◐ En cours'] : ['faire', '○ À réaliser'];
@@ -1201,6 +1236,7 @@ function carteAfl(){
 function vueCharges(){
   const e = EL(), ats = ATELIERS.filter(a => a.menu), nb = ats.filter(a => e.rm[a.id]).length;
   return `<h2>Mes charges max · ${esc(prenom(e.nom))}</h2><p class="retour ${nb >= OBJ_TESTS[0] ? 'ok' : 'non'}"><b>${nb} / ${ats.length}</b> charges · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} fin S3</p>
+   <p><button type="button" class="bt pleine" data-act="scanRM">📷 Récupérer mes charges max (QR du prof)</button></p><p class="small muted">Nouveau téléphone ou nouveau groupe ? Demande au prof le QR de tes charges : rien à refaire.</p>
    <section class="carte">${rmVerrou(e) ? '<p class="small">🔒 <b>Évaluation en cours (S9)</b> : les charges max ne bougent plus.</p>' : ''}<details class="seq-info"><summary>ℹ️ C'est quoi la charge max estimée ?</summary><p class="small"> ce n'est pas le poids que tu peux soulever une fois, c'est une estimation (± 10 %) calculée à partir de ta meilleure série de 3 à 10 répétitions. Elle sert à calculer tes charges. <b>Ne la vérifie jamais.</b></p></details><div class="test-panneau ch-liste">${ats.map(a => {const r = e.rm[a.id], h = r && r.hist && r.hist.length ? r.hist : null, prog = r && h && r.cm > h[0].cm ? Math.round(100 * (r.cm / h[0].cm - 1)) : 0;
      return `<div class="val-l${r ? '' : ' sans'}"><div class="val-h">${vignette(a.id)}<div class="val-t"><b>${numF(a.id)}${esc(a.nom)}</b><span>${r ? `max <b>${fmtKg(r.cm)}</b>${prog ? ` <b class="okc">+${prog} %</b>` : ''}` : '<span class="muted">pas encore de charge</span>'}</span></div></div>
       <div class="val-bts">${r ? `<button type="button" class="bt mini" data-calc="${a.id}" aria-label="Mes charges en % : ${esc(a.nom)}">%</button><button type="button" class="bt mini" data-direct="${a.id}" aria-label="Modifier : ${esc(a.nom)}"${rmVerrou(e) ? ' disabled' : ''}>✎</button>` : `<button type="button" class="bt mini" data-direct="${a.id}" aria-label="Saisir une charge : ${esc(a.nom)}"${rmVerrou(e) ? ' disabled' : ''}>＋</button>`}</div></div>`}).join('')}</div><p class="small muted">% = mes charges selon le pourcentage · ✎ = modifier · ＋ = saisir</p></section>
@@ -1487,6 +1523,9 @@ document.addEventListener('click', async ev => {
   switch(d.act){
     case 'creer': creer();break;
     case 'scanClasse': scanner();break;
+    case 'decSuite': DEC_I++;if(DEC_I >= DEC.length)decFin();else decEcran();break;
+    case 'decFin': decFin();break;
+    case 'scanRM': scanner(t => decoderQR(t).then(o => {if(o.t !== 'RM')throw new Error('Ce n\'est pas le QR de tes charges max.');return recevoirRM(o)}), '📷 QR de mes charges max');break;
     case 'scanPuiss': scanner(validerPuiss, '⚡ QR Niveau confirmé');break;
     case 'fermerScan': fermerFen();break;
     case 'demo': DEMO = true;T = null;TS = {};B = binomeDemo();P = 0;ONGLET = 'seance';SEANCE = 'S5';rendre();window.scrollTo(0, 0);break;
