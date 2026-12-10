@@ -116,7 +116,7 @@
       (C.scanner?'<p><button type="button" class="eps-code-ok" id="eps-code-scan" style="width:100%;min-height:56px;font-size:18px">📷 Scanner le QR du jour</button></p>':'<p><b>Ouvre « Scanner le QR du jour » dans l’appli.</b></p>')+
       (C.secours!==false?'<p style="text-align:center;margin:4px 0 0"><button type="button" id="eps-code-secours" style="background:none;border:0;color:#475569;text-decoration:underline;font:inherit;font-size:15px;min-height:44px;cursor:pointer">Le QR ne passe pas ? Code du professeur</button></p>':'')+
       '<div class="eps-code-bts"><button type="button" class="eps-code-non" id="eps-code-non">Annuler</button></div>');
-    var sec=v.querySelector('#eps-code-secours');if(sec)sec.onclick=function(){fermerFen();(typeof C.secours==='function'?C.secours:secoursInterne)(function(){ouvrirSecours(c);if(apres)setTimeout(apres,300)})};
+    var sec=v.querySelector('#eps-code-secours');if(sec)sec.onclick=function(){fermerFen();(typeof C.secours==='function'?C.secours:secoursInterne)(function(nv){ouvrirSecours(c,nv);if(apres)setTimeout(apres,300)})};
     var scb=v.querySelector('#eps-code-scan');if(scb)scb.onclick=function(){fermerFen();APRES=apres||null;C.scanner(verifierQR)};
     var al=v.querySelector('#eps-code-aller');if(al)al.onclick=function(){fermerFen();C.ouvrir(o.s);rafraichir()};
     v.querySelector('#eps-code-non').onclick=fermerFen;
@@ -130,8 +130,11 @@
     try{svg=await C.qrRelai(r.q)}catch(e){r.q.l&&delete r.q.l;try{svg=await C.qrRelai(r.q)}catch(e2){svg='<p>QR impossible.</p>'}}
     svg=String(svg).replace(/<svg([^>]*)>/,function(m,at){return '<svg'+at.replace(/\s(width|height)="[^"]*"/g,'').replace(/style="[^"]*"/,'')+'>'});
     grand(svg,'QR du jour · '+r.c,'À faire scanner par un camarade de '+r.c)}
-  function ouvrirSecours(c){var s=sto();s.cles=s.cles||{};if(!s.cles[c])s.cles[c]='secours';s.ouv=s.ouv||{};
-    s.ouv[c]={s:String(C.seance&&C.seance()),d:jour(),h:Date.now(),fin:finOuv(),secours:1};ecrire(K,s);rafraichir()}
+  function ouvrirSecours(c,nv){var s=sto();s.cles=s.cles||{};if(!s.cles[c])s.cles[c]='secours';s.ouv=s.ouv||{};
+    s.ouv[c]={s:String(C.seance&&C.seance()),d:jour(),h:Date.now(),fin:finOuv(),secours:1};if(nv)s.ouv[c].sv=1;ecrire(K,s);rafraichir()}
+  /* 11/12/2026 : bouton « Le QR ne passe pas ? » directement dans le lecteur (eps-lecteur.js) */
+  function secoursPossible(){try{return !!(C&&C.secours!==false&&C.classe&&C.classe()&&etat()==='fermee')}catch(e){return false}}
+  function secoursDirect(){if(!secoursPossible())return;var c=C.classe();(typeof C.secours==='function'?C.secours:secoursInterne)(function(nv){ouvrirSecours(c,nv)})}
   /* 09/12/2026 : secours intégré, actif dans toutes les applis (secours:false pour le couper).
      Le professeur tape son code sur l'appareil. Le code est réglé dans l'outil prof ; son empreinte arrive avec le QR du jour
      (champ cj.p) : un élève ne peut jamais le choisir. */
@@ -141,9 +144,11 @@
     var b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('eps-prof-secours'),iterations:150000,hash:'SHA-256'},k,128);return b64(new Uint8Array(b))}
   function secoursInterne(ok){
     var pin=sto().pp;
-    if(!pin){var w=fenetre('<h3>🔐 Code du professeur</h3><p>Le code du professeur n’est pas encore sur cet appareil.</p><p>Il arrive tout seul avec le <b>QR du jour</b> : il suffit de l’avoir scanné <b>une fois</b> sur cette tablette (n’importe quel cours).</p><div class="eps-code-bts"><button type="button" class="eps-code-ok" id="eps-pin-non">Compris</button></div>');w.querySelector('#eps-pin-non').onclick=fermerFen;return}
-    var neuf=false;
-    var v=fenetre('<h3>🔐 Code du professeur</h3><p>Réservé au professeur : la séance du jour s’ouvre sans QR.</p>'+
+    /* 11/12/2026 : téléphone qui n'a encore jamais lu de QR du jour (caméra en panne, téléphone neuf) : le code du prof est
+       accepté une première fois sans pouvoir être vérifié ; la séance est notée « ouverte au code, non vérifié » (trace sv:1)
+       et le premier vrai QR du jour remplace l'empreinte. */
+    var neuf=!pin;
+    var v=fenetre('<h3>🔐 Code du professeur</h3><p>Réservé au professeur : la séance du jour s’ouvre sans QR.</p>'+(neuf?'<p style="font-size:15px;color:#5b6470">Ce téléphone n’a encore jamais lu de QR du jour : tapez votre code deux fois.</p>':'')+
       '<p><input id="eps-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Code du professeur" style="width:100%;font-size:24px;text-align:center;min-height:52px;box-sizing:border-box"></p>'+
       (neuf?'<p><input id="eps-pin2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Retaper le code" placeholder="Retaper le code" style="width:100%;font-size:24px;text-align:center;min-height:52px;box-sizing:border-box"></p>':'')+
       '<p id="eps-pin-msg" style="min-height:1.3em;font-weight:700;color:#b91c1c;margin:4px 0"></p><div class="eps-code-bts"><button type="button" class="eps-code-non" id="eps-pin-non">Annuler</button><button type="button" class="eps-code-ok" id="eps-pin-ok">Ouvrir la séance</button></div>');
@@ -153,7 +158,7 @@
       var a=(i.value||'').trim();
       if(ESS.t>Date.now()){m.textContent='Attendez '+Math.ceil((ESS.t-Date.now())/1000)+' s.';return}
       if(neuf){var b=(v.querySelector('#eps-pin2').value||'').trim();if(!/^\d{4,8}$/.test(a)){m.textContent='4 à 8 chiffres.';return}if(a!==b){m.textContent='Les deux codes sont différents.';return}
-        var s=sto();s.pin=await empreinteProf(a);ecrire(K,s)}
+        var s=sto();s.pp=await empreinteProf(a);s.ppProv=1;ecrire(K,s);ESS={n:0,t:0};fermerFen();ok(1);return}
       else if(await empreinteProf(a)!==pin){ESS.n++;if(ESS.n>=3){ESS.t=Date.now()+60000;ESS.n=0}i.value='';m.textContent='Code faux.';return}
       ESS={n:0,t:0};fermerFen();ok()};
   }
@@ -167,16 +172,16 @@
     if(q.t!=='C'||!q.c)non('Ce n’est pas le QR du jour de la classe.');
     var mien=C&&C.classe&&C.classe();
     /* 10/12/2026 : le code de secours du prof (empreinte) est gardé même si le QR est refusé (autre classe…) : « Le QR ne passe pas ? Code du professeur » marche alors tout de suite */
-    if(q.cj&&q.cj.p&&q.cj.d===jour()){var s0=sto();if(s0.pp!==q.cj.p){s0.pp=q.cj.p;ecrire(K,s0)}}
+    if(q.cj&&q.cj.p&&q.cj.d===jour()){var s0=sto();if(s0.pp!==q.cj.p||s0.ppProv){s0.pp=q.cj.p;delete s0.ppProv;ecrire(K,s0)}}
     if(mien&&q.c!==mien)non('Ce QR est celui de la classe '+q.c+', pas de la tienne ('+mien+'). Si ton groupe est bien en '+mien+', ferme ce lecteur et touche « Le QR ne passe pas ? Code du professeur ».');
     var cj=q.cj;
     if(!cj||!cj.d||cj.s==null||!cj.k)non('Ce QR ne contient pas la séance du jour (QR ancien).');
-    if(cj.d!==jour())non('Ce QR n’est pas celui d’aujourd’hui. Vérifie aussi la date du téléphone.');
+    if(cj.d!==jour())non(cj.d>jour()||new Date().getFullYear()<2026?'La date de ce téléphone est fausse ('+new Date().toLocaleDateString('fr-FR')+') : règle la date et l’heure automatiques dans les réglages, puis réessaie.':'Ce QR n’est pas celui d’aujourd’hui (il date du '+cj.d.split('-').reverse().join('/')+'). Vérifie aussi la date du téléphone ('+new Date().toLocaleDateString('fr-FR')+').');
     var cle=q.cc||cleDe(q.c);if(!cle)non('Ce QR est trop ancien pour ouvrir la séance.');
     var ok=false;try{ok=await code(cle,q.c,cj.d,cj.s)===String(cj.k)}catch(e){}
     if(!ok)non('Ce QR ne permet pas d’ouvrir la séance (abîmé ou modifié).');
     var L=(C&&C.seances&&C.seances())||[];if(L.length&&L.indexOf(String(cj.s))<0)non('Ce QR ouvre « '+cj.s+' », une séance qui n’existe pas dans ton carnet.');
-    if(cj.p){var sp=sto();if(sp.pp!==cj.p){sp.pp=cj.p;ecrire(K,sp)}}
+    if(cj.p){var sp=sto();if(sp.pp!==cj.p||sp.ppProv){sp.pp=cj.p;delete sp.ppProv;ecrire(K,sp)}}
     garderRelai(q);
     var a=APRES;APRES=null;if(a)setTimeout(function(){if(etat()!=='fermee')a()},400);
     return true;
@@ -238,7 +243,7 @@
   /* Pour une action précise (gym : niveaux ⚠️) : lance f si la séance du jour est ouverte, sinon demande le QR du jour. */
   function exiger(f){if(etat()!=='fermee'){f();return}demander(f)}
   /* Heure d'ouverture de la séance (QR du jour), pour la joindre aux envois (null sinon). */
-  function trace(){if(!C)return null;var o=ouverture(C.classe&&C.classe());return o?{s:o.s,h:o.h}:null}
+  function trace(){if(!C)return null;var o=ouverture(C.classe&&C.classe());if(!o)return null;var r={s:o.s,h:o.h};if(o.secours)r.code=1;if(o.sv)r.sv=1;return r}
 
   /* =====================================================================
      CÔTÉ PROF (v2 : plus de code affiché)
@@ -333,6 +338,6 @@
     }catch(e){return false}
   }
 
-  window.EPSCode={v:2,garderRelai:garderRelai,montrerRelai:montrerRelai,reglerCodeProf:reglerCodeProf,codeProf:{existe:function(){return !!sto().pp},verifier:async function(c){var p=sto().pp;return !!p&&(await empreinteProf(c))===p}},code:code,nouvelleCle:nouvelleCle,jour:jour,eleve:eleve,memoriserCle:memoriserCle,cleDe:cleDe,etat:etat,exiger:exiger,demander:function(){demander()},rafraichir:rafraichir,trace:trace,
+  window.EPSCode={v:2,secoursPossible:secoursPossible,secoursDirect:secoursDirect,garderRelai:garderRelai,montrerRelai:montrerRelai,reglerCodeProf:reglerCodeProf,codeProf:{existe:function(){return !!sto().pp},verifier:async function(c){var p=sto().pp;return !!p&&(await empreinteProf(c))===p}},code:code,nouvelleCle:nouvelleCle,jour:jour,eleve:eleve,memoriserCle:memoriserCle,cleDe:cleDe,etat:etat,exiger:exiger,demander:function(){demander()},rafraichir:rafraichir,trace:trace,
     verifierQR:verifierQR,seanceDuJour:seanceDuJour,choisirSeance:choisirSeance,cjDuJour:cjDuJour,cjPour:cjPour,preparer:preparer,imprimer:imprimer,grand:grand,appliquerJour:appliquerJour};
 })();

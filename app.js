@@ -221,14 +221,20 @@ let FLUX = null;
 function scanner(traiter, titre){   // traiter(texte) → message ; par défaut : QR de la classe
   traiter = traiter || (t => decoderQR(t).then(recevoirClasse));
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)return toast('Caméra indisponible sur ce téléphone.');
-  fenetre(`<h3>${titre || '📷 QR de la classe'}</h3><video playsinline muted style="width:100%;border-radius:12px;background:#000"></video><p class="small" id="scMsg">Vise le QR affiché par le professeur.</p><button type="button" class="bt pleine" data-act="fermerScan">Fermer</button>`);
+  fenetre(`<h3>${titre || '📷 QR de la classe'}</h3><video playsinline muted style="width:100%;border-radius:12px;background:#000"></video><p class="small" id="scMsg">Vise le QR affiché par le professeur.</p><div id="scCons"></div><button type="button" class="bt pleine" data-act="fermerScan">Fermer</button>`);
   const v = document.querySelector('.fen video'), c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently:true});let fini = false;
-  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(st => {FLUX = st;v.srcObject = st;v.play();boucle()}).catch(() => {$('scMsg').textContent = 'Autorise la caméra pour cette page, puis réessaie.'});
-  function boucle(){
-    if(!FLUX || !document.querySelector('.fen video'))return;
-    if(v.readyState >= 2){c.width = v.videoWidth;c.height = v.videoHeight;x.drawImage(v, 0, 0);const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
-      if(r && r.data && !fini){fini = true;Promise.resolve().then(() => traiter(r.data)).then(t => {arreterScan();fermerFen();toast('✓ ' + t);rendre()}).catch(e => {$('scMsg').textContent = e.message;setTimeout(() => fini = false, 1500)})}}
-    requestAnimationFrame(boucle);
+  /* 11/12/2026 (eps-lecteur.js) : caméra en haute définition, décodeur du téléphone, conseils au bout de 6 s, « Le QR ne passe pas ? » au bout de 10 s */
+  const L = window.EPSLecteur, secOk = L && window.EPSCode && EPSCode.secoursPossible && EPSCode.secoursPossible();
+  const stopCons = L ? L.conseils($('scCons'), {secours:secOk ? () => {arreterScan();fermerFen();EPSCode.secoursDirect()} : null}) : () => {};
+  (L ? L.camera() : navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})).then(st => {if(!document.querySelector('.fen video')){st.getTracks().forEach(t => t.stop());return}FLUX = st;v.srcObject = st;v.play().catch(() => {});boucle()}).catch(e => {stopCons();$('scMsg').textContent = L ? L.erreur(e) : 'Autorise la caméra pour cette page, puis réessaie.'});
+  let occupe = false;
+  async function boucle(){
+    if(!FLUX || !document.querySelector('.fen video')){stopCons();return}
+    if(v.readyState >= 2 && !occupe){occupe = true;let txt = null;
+      try{if(L)txt = await L.lire(v);else{c.width = v.videoWidth;c.height = v.videoHeight;x.drawImage(v, 0, 0);const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);txt = r && r.data}}catch(e){}
+      occupe = false;
+      if(txt && !fini){fini = true;Promise.resolve().then(() => traiter(txt)).then(t => {stopCons();arreterScan();fermerFen();toast('✓ ' + t);rendre()}).catch(e => {$('scMsg').textContent = e.message;setTimeout(() => fini = false, 1500)})}}
+    setTimeout(boucle, 120);
   }
 }
 function arreterScan(){if(FLUX)FLUX.getTracks().forEach(t => t.stop());FLUX = null}
