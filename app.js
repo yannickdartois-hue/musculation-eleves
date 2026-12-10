@@ -323,12 +323,14 @@ function vueSeance(){
   /* v6.9 : sélecteur de séance « piste » : séance en cours à gauche, bouton compact à droite (la liste s'ouvre au toucher) */
   const fS = e.seances[SEANCE] && Object.keys(e.seances[SEANCE]).length;
   const ailleurs = SEANCE_JOUR && SEANCE !== SEANCE_JOUR ? `<div class="se-ailleurs" role="status"><span>👀 Tu regardes la <b>${SEANCE}</b></span><button type="button" data-act="seJour">↩ Revenir à la ${SEANCE_JOUR}</button><button type="button" class="lien" data-act="seIci">C'est la bonne séance</button></div>` : '';
-  const puces = ailleurs + `<div class="se-bandeau"><b class="se-num">Séance ${n}<small> / ${SEANCES_IDS.length}</small></b>${fS ? '<span class="se-fait">✓ faite</span>' : absent(e, SEANCE) ? '<span class="se-fait abs">absent(e)</span>' : ''}<button type="button" id="btnSeance" class="se-bt" data-act="seancesListe" aria-label="Séance ${n} sur ${SEANCES_IDS.length} : changer de séance"></button></div>`;
+  /* v1.6 : en-tête compact (téléphone) — « Séance n/N ✓ », le titre et 📋 Mobiles sur une seule rangée */
+  const puces = ailleurs + `<div class="se-bandeau se-compact"><div class="se-tt"><b class="se-num">Séance ${n}<small> / ${SEANCES_IDS.length}</small></b>${fS ? '<span class="se-fait">✓ faite</span>' : absent(e, SEANCE) ? '<span class="se-fait abs">absent(e)</span>' : ''}<div class="se-l2b"><h2 class="se-h2">${esc(s.titre)}</h2>${n >= 4 ? '<button type="button" class="h2-mob se-mob" data-act="mobiles">📋 Mobiles</button>' : ''}</div></div><button type="button" id="btnSeance" class="se-bt" data-act="seancesListe" aria-label="Séance ${n} sur ${SEANCES_IDS.length} : changer de séance"></button></div>`;
   /* v6.49 : bouton « Mobiles » dans le titre (plus de bouton flottant qui cache la séance) */
-  let h = puces + `<div class="h2-l"><h2>${esc(s.titre)}</h2>${n >= 4 ? '<button type="button" class="h2-mob" data-act="mobiles">📋 Mobiles</button>' : ''}</div>` + carteAbsence();
+  let h = puces + carteAbsence();
   const L = sequences(n), sq = etatSeq(e, SEANCE), ouv = seqOuverte(L, sq);
   const faitesN = L.filter(x => sq.fini[x.k]).length;
   /* charte (03/12/2026) : barre compacte commune aux applis élèves : terminé = vert ✓, en cours = bleu nuit + titre, à faire = blanc ; toucher ouvre la séquence */
+  if(L.length && faitesN === L.length && !qrMontre(SEANCE) && !DEMO_SANS_RAPPEL())h += `<div class="fin-rappel" role="status"><span>📤 Séance finie : montre le QR au prof</span><button type="button" class="bt act" data-qrseance="${SEANCE}">▦ QR</button></div>`;
   h += `<nav class="sb2" aria-label="Séquences terminées : ${faitesN} sur ${L.length}"><div class="sbar2">${L.map((x, i) => {const fini = !!sq.fini[x.k], c = x.k === ouv;
     return `<button type="button" class="sb2-c${fini ? ' ok' : ''}${c ? ' cur' : ''}" data-seqgo="${x.k}" aria-label="Séquence ${i + 1}${fini ? ' (terminée)' : ''}">${c ? `<span class="sb2-n">${fini ? '✓' : i + 1}</span><span class="sb2-t">${esc(x.t)}</span>` : fini ? '✓' : i + 1}</button>`}).join('')}</div></nav>`;
   L.forEach((x, i) => {
@@ -342,7 +344,27 @@ function vueSeance(){
     }
     h += '</section>';
   });
+  if(L.length && (!ouv || ouv === L[L.length - 1].k))h += carteFinCours(SEANCE);
   return h;
+}
+/* ---------- v1.6 : fin de cours — liste de contrôle par élève + QR dans la séance (plus besoin de l'onglet Envoyer) ---------- */
+const DEMO_SANS_RAPPEL = () => false;
+function qrMontre(S){return (B.envois || []).some(x => String(x).startsWith(S + ' QR '))}
+function controleFin(S){
+  const n = +S.slice(1), L = sequences(n);
+  return B.e.map(e => {if(absent(e, S))return {e, abs:true, m:[]};
+    const s = e.seances[S] || {}, fini = (s.seq && s.seq.fini) || {}, m = [];
+    if(!Object.keys(s).length)return {e, m:['rien de rempli']};
+    if(!s.forme)m.push('état de forme');
+    const nf = L.filter(x => !fini[x.k]).map(x => L.indexOf(x) + 1);if(nf.length)m.push('séquence' + (nf.length > 1 ? 's ' : ' ') + nf.join(', ') + ' à terminer');
+    if(n >= SEANCE_MOBILE[0] && !bilanComplet(e, S))m.push('bilan');
+    return {e, m}});
+}
+function carteFinCours(S){
+  const C = controleFin(S), ok = C.every(c => c.abs || !c.m.length), der = (B.envois || []).filter(x => String(x).startsWith(S + ' QR ')).slice(-1)[0];
+  return `<section class="carte fin-cours${ok ? ' ok' : ''}"><h3>📤 Fin de cours · ${S}</h3><ul class="fin-l">${C.map(c => `<li class="${c.abs ? 'abs' : c.m.length ? 'non' : 'ok'}">${c.abs ? '–' : c.m.length ? '⚠️' : '✓'} <b>${esc(prenom(c.e.nom))}</b> : ${c.abs ? 'absent(e)' : c.m.length ? esc(c.m.join(' · ')) : 'tout est rempli'}</li>`).join('')}</ul>
+   ${ok ? '' : '<p class="small">Complète ce qui manque (30 secondes), puis montre le QR.</p>'}
+   <button type="button" class="bt act pleine fin-qr" data-qrseance="${S}">▦ Montrer le QR au prof</button>${der ? `<p class="small muted">QR déjà montré (${esc(String(der).replace(S + ' QR ', ''))}). Remontre-le si le prof te le demande.</p>` : ''}</section>`;
 }
 function etatSeq(e, S){const s = sea(e, S);s.seq = s.seq || {fini:{}};s.seq.fini = s.seq.fini || {};return s.seq}
 function seqOuverte(L, sq){if(sq.ouv !== undefined && (sq.ouv === '' || L.some(x => x.k === sq.ouv)))return sq.ouv;const x = L.find(z => !sq.fini[z.k]);return x ? x.k : ''}
@@ -987,7 +1009,10 @@ const QR_MAX = 900;
 async function qrsSeance(S){
   const ts = Math.round(Date.now() / 1000), o = {a:'MUS', v:1, t:'G', c:B.classe || '', s:S, d:jour(), ts, id:B.id.slice(0, 8) + S + ts.toString(36), b:B.id, R:B.e.map(e => donneesSeance(e, S))};
   if(B.listes && B.listes[S])o.l = B.listes[S];
-  const txt = await chaineQR(o);if(txt.length <= QR_MAX)return [txt];
+  let txt = await chaineQR(o);
+  if(txt.length > QR_MAX){const o2 = JSON.parse(JSON.stringify(o));o2.R.forEach((r, i) => {const e = B.e[i];Object.keys(r.rm).forEach(at => {const x = e.rm[at] || {};if(x.S !== S && !(x.hist || []).some(h => h.S === S))delete r.rm[at]})});o2.rmc = 1;
+    const t2 = await chaineQR(o2);if(t2.length < txt.length)txt = t2}   /* v1.6 : un trinôme tient presque toujours en un seul QR */
+  if(txt.length <= QR_MAX)return [txt];
   const n = Math.ceil(txt.length / QR_MAX), k8 = o.id.slice(-6), L = [];
   for(let i = 0;i < n;i++)L.push(`MUSP:${k8}:${i + 1}/${n}:` + txt.slice(i * QR_MAX, (i + 1) * QR_MAX));
   return L;
@@ -996,6 +1021,7 @@ let QRS = null;
 async function afficherQRSeance(S){
   const vide = B.e.every(e => !Object.keys(e.seances[S] || {}).length && !absent(e, S));
   if(vide && !confirm(`Rien n'est rempli en ${S}. Montrer quand même le QR ?`))return;
+  if(!vide){const m = controleFin(S).filter(c => !c.abs && c.m.length);if(m.length && !confirm('Il manque encore :\n' + m.map(c => '• ' + prenom(c.e.nom) + ' : ' + c.m.join(', ')).join('\n') + '\n\nMontrer quand même le QR ?'))return}
   QRS = {S, L:await qrsSeance(S), i:0};
   if(!DEMO){B.envois = (B.envois || []).concat(S + ' QR ' + new Date().toLocaleString('fr-FR'));sauver()}
   dessinerQRSeance();
