@@ -136,7 +136,7 @@ function blocNouveau(){
   const pris = new Set(Object.values(CARNETS).filter(c => c.classe === SEL.classe).flatMap(c => c.e.map(x => x.nom)));
   if(!cl.length)return `<button type="button" class="bt act pleine" data-act="scanClasse">📷 Scanner le QR de la classe</button><details><summary>Pas de QR ? Écrire les noms</summary>${formNoms(cl)}</details>`;
   const choix = `${cl.length > 1 ? `<p class="small">1. Ta classe :</p><div class="chips">${cl.map(c => `<button type="button" class="${c === SEL.classe ? 'ici' : ''}" data-selclasse="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
-   ${SEL.classe ? `<p class="small">${cl.length > 1 ? '2. ' : ''}Touchez vos noms (2, ou 3 pour un trinôme) :</p><div class="chips">${CLASSES[SEL.classe].l.map(n => `<button type="button" class="${SEL.noms.includes(n) ? 'ici' : ''}" data-selnom="${esc(n)}"${pris.has(n) ? ' title="déjà dans un carnet sur ce téléphone"' : ''}>${pris.has(n) ? '✓ ' : ''}${esc(n)}</button>`).join('')}</div>
+   ${SEL.classe && !CLASSES[SEL.classe].l.length ? `<p class="alerte">Ce QR ne contient pas la liste de la classe. Demande au professeur le <b>QR d’inscription</b>, puis :</p><button type="button" class="bt act pleine" data-act="scanClasse">📷 Scanner le QR d’inscription</button><details><summary>Pas de QR ? Écrire les noms</summary>${formNoms(cl)}</details>` : ''}${SEL.classe && CLASSES[SEL.classe].l.length ? `<p class="small">${cl.length > 1 ? '2. ' : ''}Touchez vos noms (2, ou 3 pour un trinôme) :</p><div class="chips">${CLASSES[SEL.classe].l.map(n => `<button type="button" class="${SEL.noms.includes(n) ? 'ici' : ''}" data-selnom="${esc(n)}"${pris.has(n) ? ' title="déjà dans un carnet sur ce téléphone"' : ''}>${pris.has(n) ? '✓ ' : ''}${esc(n)}</button>`).join('')}</div>
    ${SEL.noms.length ? `<p><b>${esc(SEL.noms.join(' & '))}</b></p>` : ''}` : ''}<p class="small"><button type="button" class="lien small" data-act="scanClasse">📷 Rescanner le QR de la classe</button></p>`;
   return `${choix}${formNoms(cl)}`;
 }
@@ -199,10 +199,11 @@ async function recevoirClasse(o){
     sauver();return 'Tirage reçu pour ' + k + ' élève' + (k > 1 ? 's' : '');
   }
   if(o.t !== 'C')throw new Error('Ce n\'est pas le QR de la classe.');
-  CLASSES[o.c] = {l:o.l || [], u:o.u || '', ts:o.ts || 0};ecrire('mue-classes', CLASSES);
+  /* 11/12/2026 : QR du jour « léger » (sans liste ni lien, beaucoup plus facile à lire) → on garde la liste et le lien déjà reçus */
+  const av = CLASSES[o.c] || {};CLASSES[o.c] = {l:Array.isArray(o.l) && o.l.length ? o.l : (av.l || []), u:o.u != null ? (o.u || '') : (av.u || ''), ts:o.ts || av.ts || 0};ecrire('mue-classes', CLASSES);
   if(window.EPSCode){EPSCode.memoriserCle(o.c, o.cc);if(o.cj)await EPSCode.appliquerJour(o.c, o.cj)}
   if(!B)SEL.classe = o.c;
-  return 'Classe ' + o.c + ' : ' + (o.l || []).length + ' élèves' + (o.cj && o.cj.d === jour() ? ' · séance ' + o.cj.s + ' ouverte' : '');
+  return 'Classe ' + o.c + (o.l ? ' : ' + o.l.length + ' élèves' : '') + (o.cj && o.cj.d === jour() ? ' · séance ' + o.cj.s + ' ouverte' : '');
 }
 /* v1.7 : QR « charges max » d'un élève, affiché par l'outil prof (fiche de l'élève) — après un téléphone oublié et un groupe recréé.
    Ne remplace une charge du carnet que si celle du prof a un historique plus long (le carnet garde ce qu'il a de plus récent). */
