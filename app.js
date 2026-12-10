@@ -744,7 +744,7 @@ function carteTest(){
   const restants = ATELIERS_TEST.filter(id => !e.rm[id]), faits = ATELIERS_TEST.filter(id => e.rm[id]);
   const ligne = id => {const a = atelier(id), r = e.rm[id], st = statutTest(e, id);
     return `<div class="ex${r ? ' fait' : ''}"><header>${vignette(id)}${titreFiche(id)}${r || st.k === 'ratt' ? `<span class="statut st-${st.k}">${st.t}</span>` : ''}</header>
-     ${r ? `<p class="small">${r.dix ? `10 RM : <b>${fmtKg(r.dix)}</b> · ` : r.charge ? `${fmtKg(r.charge)} × ${r.reps} · ` : ''}charge max estimée <b>${fmtKg(r.cm)}</b> <span class="muted">(${MODE_RM[r.mode] || r.mode})</span></p>` : ''}
+     ${r ? '' : uniTest(a)}${r ? `<p class="small">${r.dix ? `10 RM : <b>${fmtKg(r.dix)}</b> · ` : r.charge ? `${fmtKg(r.charge)} × ${r.reps} · ` : ''}charge max estimée <b>${fmtKg(r.cm)}</b> <span class="muted">(${MODE_RM[r.mode] || r.mode})</span></p>` : ''}
      <div class="rangee ex-act"><button type="button" class="bt mini act" data-test="${id}">${r ? 'Refaire' : '▶ Tester'}</button><button type="button" class="lien small" data-direct="${id}">Saisie directe</button></div></div>`};
   return `${protocole10RM(false)}<section class="carte"><h3>Mes tests 10 RM · ${esc(prenom(e.nom))}</h3>
    <p class="retour ${nb >= OBJ_TESTS[0] ? 'ok' : 'non'}"><b>${nb} / ${ATELIERS_TEST.length}</b> charges · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} fin S3${bas ? '' : ' · pense au bas du corps'}</p>
@@ -890,6 +890,7 @@ function rendreTest(){
   garderTests();
   let h = ongletsTest() + `<div class="test-tete"><h3>Test 10 RM · ${titreFiche(T.at)}</h3><button type="button" class="lien small" data-act="annulerTest">✕ Quitter</button></div>${T.phase === 'recup' ? '' : `<p class="muted small">${esc(prenom(e.nom))} soulève, le partenaire compte et juge. Série ${T.series.length + (T.phase === 'serie' ? 1 : 0)} sur 5 au maximum.</p>`}${T.phase === 'serie' && !T.series.length && !T.cpt && e.rm[T.at] ? `<p class="small retour">Tu as déjà ta charge de référence ici : touche <b>✕ Quitter</b> pour choisir un autre atelier, ou refais le test.</p>` : ''}${T.phase === 'recup' ? '' : series}`;
   if(T.phase === 'serie'){
+    if(!T.series.length)h += uniTest(a);
     h += `<div class="charge-grande">${fmtKg(T.charge)}</div>${detailCharge(a.support, T.charge, T.series.length ? T.series[T.series.length - 1].charge : undefined, true)}
      ${T.cpt === 0 ? reglageCharge(a.support) : ''}
      <div class="compteur">${T.cpt}<small>répétitions valides${T.norep ? ` · ${T.norep} No REP` : ''}</small></div>
@@ -1024,7 +1025,7 @@ function carteExo(at, estCle){
   const etat = fini ? ' fait' : ex.real && coh && !coh.ok && n < 4 ? ' alerte' : '';
   let h = `<div class="ex${etat}" id="ex-${at}"><header>${vignette(at)}${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span></header>`;
   if(fini && !OUVERT.has(at))return h + resumeFiche(at, ex, p) + '</div>';
-  h += rappelPrec(at, ex) + prevuTexte(a, p);
+  h += rappelPrec(at, ex) + prevuTexte(a, p) + uniSerie(a);
   if(a.type === 'charge' && !(p && p.charge))h += `<p class="small">Pas encore de charge max sur cet atelier : <button type="button" class="lien" data-direct="${at}">saisie directe</button> (une série réussie entre 3 et 10 répétitions).</p>`;
   if(a.type === 'variante' && a.niveaux)h += `<div class="chips">${a.niveaux.map((t, i) => `<button type="button" class="${p && p.niv === i ? 'ici' : ''}" data-niv="${i}" data-at="${at}" title="${esc(t)}">Niv. ${i + 1}</button>`).join('')}</div>`;
   if(n >= 4 && aut){const av = ex.avis || {};

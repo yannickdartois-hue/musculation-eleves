@@ -46,7 +46,7 @@ const ATELIERS = [
  {id:"ecarte", n:0, nom:"Écarté couché", zone:"haut", groupe:"Pectoraux", muscles:"Grands pectoraux", support:"hreg", type:"charge", depart:4,
   crit:["Allongé, haltères au-dessus de la poitrine, coudes légèrement fléchis et fixes.","Ouvrir les bras jusqu'à l'horizontale, revenir en « serrant un arbre »."],
   resp:"Inspirer en ouvrant, souffler en fermant.", secu:"Charges légères : l'épaule est très étirée en bas.", video:"P5_ÉCARTÉ COUCHÉ PECS"},
- {id:"rowh", n:5, nom:"Rowing haltère un bras", zone:"haut", groupe:"Dos", muscles:"Grand dorsal, rhomboïdes, biceps", support:"hreg", type:"charge", menu:true, puissance:true, puissPct:[40,50], test:true, depart:8,
+ {id:"rowh", n:5, nom:"Rowing haltère un bras", zone:"haut", groupe:"Dos", muscles:"Grand dorsal, rhomboïdes, biceps", support:"hreg", type:"charge", menu:true, puissance:true, puissPct:[40,50], test:true, uni:"bras", depart:8,
   crit:["Une main et un genou sur le banc (ou les steps recouverts du tapis), dos plat, regard vers le sol.","Tirer le coude vers la hanche, haltère le long du corps.","Redescendre bras tendu sans tourner le buste."],
   resp:"Souffler en tirant, inspirer en descendant.", secu:"Dos plat du début à la fin de la série.", moins:"Haltère plus léger.", plus:"Pause de 1 s en haut."},
  {id:"rowb", n:11, nom:"Rowing barre buste penché", zone:"haut", groupe:"Dos", muscles:"Grand dorsal, trapèzes, rhomboïdes", support:"b160", type:"charge", menu:true, depart:14,
@@ -81,7 +81,7 @@ const ATELIERS = [
  {id:"fentes", n:1, nom:"Fentes avant haltères", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers", support:"hreg", type:"charge", menu:true, test:true, depart:6,
   crit:["Debout, un haltère dans chaque main.","Grand pas en avant, descendre jusqu'à genou arrière près du sol.","Genou avant au-dessus de la cheville, buste droit."],
   resp:"Inspirer en descendant, souffler en remontant.", secu:"Le genou avant ne dépasse pas la pointe du pied.", moins:"Sans haltères, ou fente arrière (plus stable).", plus:"Descente en 3 s, ou fentes marchées si la place le permet."},
- {id:"ssb", n:17, nom:"Split squat bulgare haltères", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers", support:"hreg", type:"charge", menu:true, test:true, depart:6,   /* fiche 17 (décembre 2026) : charge max des cuisses sans cage à squat — 1 jambe, la prise n'est plus la limite */
+ {id:"ssb", n:17, nom:"Split squat bulgare haltères", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers", support:"hreg", type:"charge", menu:true, test:true, uni:"jambe", depart:6,   /* fiche 17 (décembre 2026) : charge max des cuisses sans cage à squat — 1 jambe, la prise n'est plus la limite */
   crit:["Dos au banc, le dessus du pied arrière posé sur le banc, un haltère dans chaque main.","Descendre à la verticale jusqu'à la cuisse avant parallèle au sol.","Genou avant dans l'axe du pied, talon au sol, buste droit."],
   resp:"Inspirer en descendant, souffler en remontant.", secu:"Banc stable, calé contre un mur. Pied avant assez loin : le genou ne dépasse pas la pointe du pied.", moins:"Sans haltères, ou pied arrière au sol (fente arrière).", plus:"Descente en 3 s, pause de 1 s en bas."},
  {id:"montee", n:0, nom:"Montée sur banc", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers", support:"hreg", type:"charge", depart:4,
@@ -207,6 +207,9 @@ function echBilan(wc, n, jour){
   else if(h('P5'))f++;
   return [f, t];
 }
+/* v1.5 (décembre 2026) : exercices faits d'un côté puis de l'autre (uni:"bras"|"jambe") — on teste le côté faible, on commence chaque série par lui */
+const uniTest = a => a && a.uni ? `<p class="small uni">✋ <b>Test avec ${a.uni === 'bras' ? 'ton bras le plus faible' : 'ta jambe la plus faible'}</b>${a.uni === 'bras' ? ' (souvent celui avec lequel tu n’écris pas)' : ''} : la charge trouvée sert pour les deux côtés.</p>` : '';
+const uniSerie = a => a && a.uni ? `<p class="small uni">✋ <b>Commence chaque série par ${a.uni === 'bras' ? 'ton bras le plus faible' : 'ta jambe la plus faible'}.</b> ${a.uni === 'bras' ? 'S’il' : 'Si elle'} ne finit pas toutes ses répétitions proprement, enlève 2 kg à l’haltère (1 kg de chaque côté) pour les deux côtés.</p>` : '';
 const imgEchauf = id => (IMAGES_AT.includes(id) ? 'img/ateliers/' : 'img/echauf/') + id + '.jpg';
 const imgAtelier = id => IMAGES_AT.includes(id) ? 'img/ateliers/' + id + '.jpg' : IMAGES_SVG.includes(id) ? 'img/ateliers/' + id + '.svg' : null;
 /* v2.0 : le menu = 14 ateliers avec charges. Circuit de S1 sur les 14 (4 min par atelier). */
