@@ -166,7 +166,9 @@
     if(C&&C.qrApp&&q.a!==C.qrApp)non('Ce QR n’est pas un QR de cette appli.');
     if(q.t!=='C'||!q.c)non('Ce n’est pas le QR du jour de la classe.');
     var mien=C&&C.classe&&C.classe();
-    if(mien&&q.c!==mien)non('Ce QR est celui de la classe '+q.c+', pas de la tienne ('+mien+').');
+    /* 10/12/2026 : le code de secours du prof (empreinte) est gardé même si le QR est refusé (autre classe…) : « Le QR ne passe pas ? Code du professeur » marche alors tout de suite */
+    if(q.cj&&q.cj.p&&q.cj.d===jour()){var s0=sto();if(s0.pp!==q.cj.p){s0.pp=q.cj.p;ecrire(K,s0)}}
+    if(mien&&q.c!==mien)non('Ce QR est celui de la classe '+q.c+', pas de la tienne ('+mien+'). Si ton groupe est bien en '+mien+', ferme ce lecteur et touche « Le QR ne passe pas ? Code du professeur ».');
     var cj=q.cj;
     if(!cj||!cj.d||cj.s==null||!cj.k)non('Ce QR ne contient pas la séance du jour (QR ancien).');
     if(cj.d!==jour())non('Ce QR n’est pas celui d’aujourd’hui. Vérifie aussi la date du téléphone.');
