@@ -142,7 +142,7 @@ function blocNouveau(){
 }
 function formNoms(cl){
   return `${cl.length ? '<details><summary>Un nom manque dans la liste ?</summary>' : ''}<p class="small muted">Prénom ET nom, comme sur Pronote.</p>
-   ${cl.length ? '' : `<label class="ch" for="nClasse">Classe</label><input type="text" id="nClasse" placeholder="ex. TG3" maxlength="20" autocomplete="off">`}
+   ${cl.length ? '' : `<p class="small muted">La classe n’est plus à taper : elle arrive avec le QR du professeur.</p>`}   <!-- 11/12/2026 : plus de classe tapée (erreurs « TG06 » au lieu du groupe) : le 1er QR du cours la donne -->
    <label class="ch" for="nE1">Élève (prénom et nom)</label><input type="text" id="nE1" autocomplete="off" maxlength="60"><label class="ch" for="nE2">Élève (prénom et nom)</label><input type="text" id="nE2" autocomplete="off" maxlength="60">${cl.length ? '</details>' : ''}
    <p class="small">${cl.length > 1 ? '3. ' : ''}Code secret du binôme (4 chiffres) :</p><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="nCode" class="code" autocomplete="off">
    <p class="small muted">Oublié ? « Code oublié ? » à l'ouverture du carnet.</p>

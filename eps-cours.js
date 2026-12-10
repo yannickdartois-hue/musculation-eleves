@@ -72,5 +72,30 @@
   function changerClasse(actuelle,o,noms){try{if(!o||!o.c||!actuelle||nrm(actuelle)===nrm(o.c))return false;
     if(Array.isArray(o.l)&&o.l.length){var L=o.l.map(nrm);if(!(noms||[]).some(function(n){return L.indexOf(nrm(n))>=0}))return false}
     return confirm('Ton groupe est inscrit en « '+actuelle+' », mais ce QR est celui de la classe « '+o.c+' ».\n\nTu t’es trompé de classe à l’inscription ? Touche OK pour passer ton groupe en « '+o.c+' ». Toutes vos saisies sont gardées.')}catch(e){return false}}
-  window.EPSCours={enregistre:enregistre,aFaire:aFaire,decouverte:decouverte,finCours:finCours,rappel:rappel,dejaVu:dejaVu,retenir:retenir,doublon:doublon,carteCours:carteCours,changerClasse:changerClasse};
+  /* 11/12/2026 · QR du cours « léger » (classe + séance du jour, sans liste) et QR d'inscription (avec la liste), dans les outils prof.
+     leger(o) : retire la liste, le lien et la clé publique, ajoute leg:1 (l'appli élève garde ce qu'elle connaît déjà).
+     boutonQR(c,complet) : bouton pour passer de l'un à l'autre ; surQR(f) : f(c,complet) rouvre le QR de la classe c. */
+  function leger(o,aussi){o=Object.assign({},o);['l','u','k','ts'].concat(aussi||[]).forEach(function(k){delete o[k]});o.leg=1;return o}
+  function e2(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function boutonQR(c,complet){return '<p style="text-align:center;margin:8px 0"><button type="button" data-qrins="'+e2(c)+'|'+(complet?'':'1')+'" style="min-height:48px;padding:0 16px;border-radius:12px;border:2px solid #334155;background:#fff;color:#1c2128;font-weight:700;font-size:16px;cursor:pointer">'+(complet?'← QR du cours (plus facile à lire)':'📋 Nouveau téléphone ? QR d’inscription (avec la liste)')+'</button></p>'+(complet?'<p style="text-align:center;font-size:15px;margin:0">QR d’inscription : pour créer un groupe sur un nouveau téléphone. Il ouvre aussi la séance du jour.</p>':'')}
+  var SURQR=null;function surQR(f){SURQR=f}
+  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-qrins]');if(!b||!SURQR)return;e.preventDefault();e.stopPropagation();
+    var v=b.getAttribute('data-qrins'),i=v.lastIndexOf('|');document.querySelectorAll('.qr-plein,.voile,.modal-bg,.modal').forEach(function(x){if(x.contains(b))x.remove()});SURQR(v.slice(0,i),v.slice(i+1)==='1')},true);
+  /* 11/12/2026 · Import Pronote avec un nom de groupe (Terminale) : chaque élève garde aussi sa classe Pronote (colonne « Classe »).
+     Rangée sur l'appareil du prof (eps-pronote:<appli>), refaite à chaque import. pronoteNote(groupe,nom,classe) à l'import ;
+     pronoteDe / pronoteTag(groupe,nom) pour l'afficher ; pronoteResume(groupe) : « Classes Pronote : TG06 (12) · TG03 (10) ». */
+  var PK='eps-pronote:'+location.pathname.replace(/[^\/]*$/,'');
+  function cleN(n){return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[\s'’-]+/).filter(Boolean).sort().join(' ')}
+  function lireP(){try{return JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){return {}}}
+  function pronoteNote(g,nom,cl){cl=String(cl||'').trim();g=String(g||'').trim();if(!g||!nom||!cl||cl.toUpperCase()===g.toUpperCase())return;
+    var m=lireP();(m[g]=m[g]||{})[cleN(nom)]=cl;try{localStorage.setItem(PK,JSON.stringify(m))}catch(e){}}
+  function pronoteDe(g,nom){var m=lireP()[g];return m?(m[cleN(nom)]||''):''}
+  function pronoteTag(g,nom){var c=pronoteDe(g,nom);return c?' <span style="font-size:.85em;color:#5b6470;font-weight:600">· '+e2(c)+'</span>':''}
+  function pronoteResume(g){var m=lireP()[g];if(!m)return '';var n={};Object.keys(m).forEach(function(k){n[m[k]]=(n[m[k]]||0)+1});var L=Object.keys(n).sort();
+    return L.length?'<p style="font-size:15px;color:#5b6470;margin:4px 0">Classes Pronote : '+L.map(function(c){return '<b>'+e2(c)+'</b> ('+n[c]+')'}).join(' · ')+'</p>':''}
+  /* colPronote(lignes) : ajoute la colonne « Classe Pronote » après « Classe » dans un export (ligne 0 = en-têtes), s'il y en a une à mettre */
+  function colPronote(L){try{if(!L||!L.length)return L;var H=L[0],ic=H.indexOf('Classe'),ie=H.indexOf('Élève');if(ie<0&&H.indexOf('Prénom')<0)ie=H.indexOf('Nom');
+    if(ic<0||ie<0||H.indexOf('Classe Pronote')>=0)return L;var v=L.slice(1).map(function(r){return pronoteDe(r[ic],r[ie])});if(!v.some(Boolean))return L;
+    return L.map(function(r,i){r=r.slice();r.splice(ic+1,0,i?v[i-1]:'Classe Pronote');return r})}catch(e){return L}}
+  window.EPSCours={colPronote:colPronote,pronoteNote:pronoteNote,pronoteDe:pronoteDe,pronoteTag:pronoteTag,pronoteResume:pronoteResume,leger:leger,boutonQR:boutonQR,surQR:surQR,enregistre:enregistre,aFaire:aFaire,decouverte:decouverte,finCours:finCours,rappel:rappel,dejaVu:dejaVu,retenir:retenir,doublon:doublon,carteCours:carteCours,changerClasse:changerClasse};
 })();
