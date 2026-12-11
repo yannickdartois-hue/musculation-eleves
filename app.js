@@ -57,6 +57,10 @@ function cochesPour(i){const src = (sea(EL(), SEANCE).ech || {}).wc || [], ot = 
   let jourA = [], jourB = [];try{jourA = exosDuJour(n);P = i;jourB = exosDuJour(n)}finally{P = P0}
   const memes = jourA.length === jourB.length && jourA.every(x => jourB.includes(x));
   return src.filter(k => k.startsWith('sp:') ? jourB.includes(k.slice(3)) : k === 'P5' ? memes : true)}
+/* 11/12/2026 : étapes encore à cocher par le partenaire après le report (ex. ses propres séries d'approche, qu'on ne lui reporte pas) */
+function echManque(i){const old = P;P = i;try{const wc = (sea(B.e[i], SEANCE).ech || {}).wc || [];return partiesEch(+SEANCE.slice(1)).filter(x => !x.ok(k => wc.includes(k))).map(x => x.t)}finally{P = old}}
+/* 11/12/2026 : le choix du mobile doit être justifié (quelques mots au moins) */
+const justifOk = e => ((e.choix && e.choix.pourquoi) || '').replace(/\s+/g, ' ').trim().length >= 10;
 function cochesAJour(i){const dst = (sea(B.e[i], SEANCE).ech || {}).wc || [];return cochesPour(i).every(k => dst.includes(k))}
 function sea(e, S){e.seances[S] = e.seances[S] || {};return e.seances[S]}
 function sauver(){if(!B || DEMO)return;B.maj = Date.now();CARNETS[B.id] = B;ecrire(CLE, CARNETS);signeEnreg()}
@@ -203,6 +207,8 @@ async function recevoirClasse(o){
   const av = CLASSES[o.c] || {};CLASSES[o.c] = {l:Array.isArray(o.l) && o.l.length ? o.l : (av.l || []), u:o.u != null ? (o.u || '') : (av.u || ''), ts:o.ts || av.ts || 0};ecrire('mue-classes', CLASSES);
   if(window.EPSCode){EPSCode.memoriserCle(o.c, o.cc);if(o.cj)await EPSCode.appliquerJour(o.c, o.cj)}
   if(!B)SEL.classe = o.c;
+  /* 11/12/2026 : le QR du cours décide de la séance du jour (avant : « Revenir à la S… » restait affiché si l'élève avait déjà ouvert la séance à la main) */
+  if(B && o.cj && o.cj.d === jour() && seanceById(String(o.cj.s))){SEANCE = String(o.cj.s);SEANCE_JOUR = SEANCE;SEANCE_JOUR_B = B;ONGLET = 'seance'}
   return 'Classe ' + o.c + (o.l ? ' : ' + o.l.length + ' élèves' : '') + (o.cj && o.cj.d === jour() ? ' · séance ' + o.cj.s + ' ouverte' : '');
 }
 /* v1.7 : QR « charges max » d'un élève, affiché par l'outil prof (fiche de l'élève) — après un téléphone oublié et un groupe recréé.
@@ -360,9 +366,11 @@ function vueSeance(){
   if(SEANCE_JOUR_B !== B){SEANCE_JOUR = SEANCE;SEANCE_JOUR_B = B}
   /* v6.9 : sélecteur de séance « piste » : séance en cours à gauche, bouton compact à droite (la liste s'ouvre au toucher) */
   const fS = e.seances[SEANCE] && Object.keys(e.seances[SEANCE]).length;
+  /* 11/12/2026 : « ✓ faite » seulement quand toutes les séquences sont terminées (avant : dès la 1re coche, alors que la séance commençait) */
+  const fTout = fS && (() => {try{const fi = (e.seances[SEANCE].seq || {}).fini || {};return sequences(n).every(q => fi[q.k])}catch(_){return true}})();
   const ailleurs = SEANCE_JOUR && SEANCE !== SEANCE_JOUR ? `<div class="se-ailleurs" role="status"><span>👀 Tu regardes la <b>${SEANCE}</b></span><button type="button" data-act="seJour">↩ Revenir à la ${SEANCE_JOUR}</button><button type="button" class="lien" data-act="seIci">C'est la bonne séance</button></div>` : '';
   /* v1.6 : en-tête compact (téléphone) — « Séance n/N ✓ », le titre et 📋 Mobiles sur une seule rangée */
-  const puces = ailleurs + `<div class="se-bandeau se-compact"><div class="se-tt"><b class="se-num">Séance ${n}<small> / ${SEANCES_IDS.length}</small></b>${fS ? '<span class="se-fait">✓ faite</span>' : absent(e, SEANCE) ? '<span class="se-fait abs">absent(e)</span>' : ''}<div class="se-l2b"><h2 class="se-h2">${esc(s.titre)}</h2>${n >= 4 ? '<button type="button" class="h2-mob se-mob" data-act="mobiles">📋 Mobiles</button>' : ''}</div></div><button type="button" id="btnSeance" class="se-bt" data-act="seancesListe" aria-label="Séance ${n} sur ${SEANCES_IDS.length} : changer de séance"></button></div>`;
+  const puces = ailleurs + `<div class="se-bandeau se-compact"><div class="se-tt"><b class="se-num">Séance ${n}<small> / ${SEANCES_IDS.length}</small></b>${fS ? (fTout ? '<span class="se-fait">✓ faite</span>' : '<span class="se-fait" style="color:#5b6470">en cours</span>') : absent(e, SEANCE) ? '<span class="se-fait abs">absent(e)</span>' : ''}<div class="se-l2b"><h2 class="se-h2">${esc(s.titre)}</h2>${n >= 4 ? '<button type="button" class="h2-mob se-mob" data-act="mobiles">📋 Mobiles</button>' : ''}</div></div><button type="button" id="btnSeance" class="se-bt" data-act="seancesListe" aria-label="Séance ${n} sur ${SEANCES_IDS.length} : changer de séance"></button></div>`;
   /* v6.49 : bouton « Mobiles » dans le titre (plus de bouton flottant qui cache la séance) */
   let h = puces + carteAbsence();
   const L = sequences(n), sq = etatSeq(e, SEANCE), ouv = seqOuverte(L, sq);
@@ -415,7 +423,7 @@ function seqOuverte(L, sq){if(sq.ouv !== undefined && (sq.ouv === '' || L.some(x
 function exosFaits(ids){const ex = sea(EL(), SEANCE).exos || {};return ids.filter(at => ex[at] && ex[at].real).length}
 /* v6.55 : au moment où l'exercice est fait, dire de tendre le téléphone au coach (s'il est là et n'a pas encore rempli) */
 function rappelCoach(at){const ot = autre();if(+SEANCE.slice(1) < 4 || !ot || absent(ot))return;const ex = (sea(EL(), SEANCE).exos || {})[at];if(!ex || (ex.avis || {}).cle)return;
-  toast('📱 Tends le téléphone à ' + prenom(ot.nom) + ' : il remplit ton coaching', 4500)}
+  toast('📱 Tends le téléphone à ' + prenom(ot.nom) + ' : à son tour de remplir ton coaching', 4500)}
 function coachManquant(ids){if(+SEANCE.slice(1) < 4 || !autre() || absent(autre()))return [];const ex = sea(EL(), SEANCE).exos || {};return ids.filter(at => ex[at] && ex[at].real && !(ex[at].avis || {}).cle).map(at => atelier(at).nom)}
 function boutonEntrainement(ids){
   const f = exosFaits(ids), r = ids.length - f, cm = coachManquant(ids);
@@ -451,14 +459,17 @@ function sequences(n){
       bouton:() => boutonEntrainement(ids)});
   }
   if(n === SEANCE_PROJET)L.push({k:'choix', t:'Je choisis mon mobile et je construis mon projet', obj:'Choisir un mobile en t\'appuyant sur tes ressentis des S4 à S6, et construire ton programme.',
-    faire:'Compare les 3 mobiles, choisis le tien et explique pourquoi, puis construis ton projet (3 à 6 exercices) dans l\'onglet Projet.', valid:'mobile choisi et projet construit (3 exercices au moins).',
-    corps:() => carteComparer() + (e.projet && e.projet.exos.length ? `<p class="retour ok">Projet construit : ${e.projet.exos.length} exercices. <button type="button" class="lien" data-onglet="projet">le voir</button></p>` : `<button type="button" class="bt act pleine" data-onglet="projet">🎯 Construire mon projet</button>`),
-    commence:() => !!(e.choix && e.choix.mob), bouton:() => e.projet && e.projet.exos.length >= 3 ? {txt:'✓ Mon projet est prêt', ok:true} : {txt:'Construis d\'abord ton projet (3 exercices au moins)', bloque:true}});
+    faire:'Compare les 3 mobiles, choisis le tien et explique pourquoi, puis construis ton projet (3 à 6 exercices) dans l\'onglet Projet.', valid:'mobile choisi et justifié, projet construit (3 exercices au moins).',
+    corps:() => carteComparer() + (e.projet && e.projet.exos.length ? `<p class="retour ok">Projet construit : ${e.projet.exos.length} exercices. <button type="button" class="lien" data-onglet="projet">le voir</button></p>` : (e.choix && e.choix.mob ? `<button type="button" class="bt act pleine" data-nouveau-projet="${e.choix.mob}" data-vers="projet">🎯 Construire mon projet</button>` : `<button type="button" class="bt act pleine" data-onglet="projet">🎯 Construire mon projet</button>`)),   /* 11/12/2026 : mobile déjà choisi ici → le projet s'ouvre directement (avant : il fallait toucher le mobile une 2e fois) */
+    commence:() => !!(e.choix && e.choix.mob), bouton:() => !(e.projet && e.projet.exos.length >= 3) ? {txt:'Construis d\'abord ton projet (3 exercices au moins)', bloque:true}
+      : !justifOk(e) ? {txt:'Écris d\'abord pourquoi tu choisis ce mobile', bloque:true} : {txt:'✓ Mon projet est prêt', ok:true}});   /* 11/12/2026 : justification obligatoire */
   if(n >= SEANCE_PROJET && n < SEANCE_EVAL){
     const pr = e.projet, ids = pr && pr.exos.length ? jourDe(e, S) : [];
     L.push({k:'train', t:'Je m\'entraîne · mon projet', obj:'Réaliser ton programme et observer si tes sensations correspondent à ton mobile.', faire:'Choisis tes 3 exercices du jour, lance le chrono, note tes ressentis. Ton partenaire coache.',
       valid:'tes 3 exercices notés comme faits.', commence:() => exosFaits(ids) > 0,
-      corps:() => !pr || !pr.exos.length ? `<section class="carte act"><h3>🎯 Construis d'abord ton projet</h3><p>3 à 6 exercices, haut et bas du corps.</p><button type="button" class="bt act" data-onglet="projet">Construire mon projet</button></section>`
+      corps:() => !pr || !pr.exos.length ? (n === SEANCE_PROJET && !(e.choix && e.choix.mob)   /* 11/12/2026 : le partenaire arrivé ici par « Passer à … » n'a pas encore comparé ni justifié son choix */
+          ? `<section class="carte act"><h3>🎯 Choisis d'abord ton mobile</h3><p>Compare tes 3 mobiles et dis pourquoi tu choisis le tien.</p><button type="button" class="bt act" data-seqgo="choix">Choisir mon mobile</button></section>`
+          : `<section class="carte act"><h3>🎯 Construis d'abord ton projet</h3><p>3 à 6 exercices, haut et bas du corps.</p><button type="button" class="bt act" data-onglet="projet">Construire mon projet</button></section>`)
         : carteMobile(pr.mob) + carteJour(e) + carteRattrapage(ids) + listeExos(ids, true),
       bouton:() => ids.length ? boutonEntrainement(ids) : {txt:'Construis d\'abord ton projet', bloque:true}});
   }
@@ -522,7 +533,7 @@ function carteEchauffement(s1){   // v3.0 : échauffement guidé en 5 parties, c
    <div class="wtimer" id="wtimer"${WT ? '' : ' hidden'}><span id="wtt">0:00</span><button type="button" class="bt mini" data-wta="stop">Arrêter</button></div>
    ${parts}
    ${(() => {const i = iSuivant();if(i < 0 || !wc.length)return '';const pn = esc(prenom(B.e[i].nom));
-     return cochesAJour(i) ? `<p class="retour ok rep-ok">✓ ${pn} a les mêmes coches que toi.</p>`
+     return cochesAJour(i) ? (() => {const m = echManque(i);return m.length ? `<p class="retour non rep-ok">✓ ${pn} a tes coches. Il lui reste à cocher : <b>${m.map(esc).join(', ')}</b> (ses propres exercices).</p>` : `<p class="retour ok rep-ok">✓ ${pn} a les mêmes coches que toi.</p>`})()
        : `<button type="button" class="bt act pleine rep-bt" data-act="copierEch" data-v="${i}">📋 Reporter mes ${wc.length} coche${wc.length > 1 ? 's' : ''} à ${pn}</button>`})()}
    <details class="wdet renf"${OUV_ECH.has('renf') ? ' open' : ''} data-wdet="renf"><summary>💪 Exercices au poids du corps (facultatifs)</summary><p class="small muted">Pompes, gainage, abdominaux : en complément, si tu as le temps. Ils ne comptent pas dans les 4 étapes.</p><div class="wgrid">${renf.map(id => carte(id)).join('')}</div></details>
    <div class="rangee" style="margin-top:8px"><button type="button" class="bt mini" data-act="pouls">❤️ Prendre mon pouls</button>${ech.pouls ? `<b>${ech.pouls} puls/min</b>` : ''}</div>
@@ -635,18 +646,19 @@ function jourDe(e, S){
 function carteJour(e){
   const pool = e.projet.exos.map(x => x.at), j = jourDe(e, SEANCE), z = new Set(j.map(at => atelier(at).zone));
   const ok = j.length === 3 && z.has('haut') && z.has('bas');
-  return `<section class="carte"><h3>Mes 3 exercices aujourd'hui · ${esc(prenom(e.nom))}</h3><p class="small muted">Choisis 3 exercices de ton projet${SEANCE === 'S8' ? ' (les mêmes qu\'en S7 ou d\'autres : le tirage de la S9 se fait parmi tous ceux réalisés en S7 et S8)' : ''}.</p>
+  return `<section class="carte"><h3>Mes 3 exercices aujourd'hui · ${esc(prenom(e.nom))}</h3><p class="small muted">Choisis 3 exercices de ton projet${SEANCE === 'S8' ? ' (les mêmes qu\'en S7 ou d\'autres : le tirage de la S9 se fait parmi les exercices de ton projet travaillés depuis la S4)' : ''}.</p>
    <div class="chips">${pool.map(at => `<button type="button" class="${j.includes(at) ? 'ici' : ''}" data-jour="${at}">${j.includes(at) ? '✓ ' : ''}${esc(atelier(at).nom)}</button>`).join('')}</div>
    ${ok ? '' : `<p class="retour non">${j.length !== 3 ? '3 exercices exactement.' : 'Au moins un du haut et un du bas du corps.'}</p>`}</section>`;
 }
 /* S9 : exercices tirés au sort par l'outil prof (QR du tirage), ou recopiés à la main */
-const realisesProjet = e => [...new Set(['S7', 'S8'].flatMap(S => Object.entries((e.seances[S] || {}).exos || {}).filter(([, x]) => x.real).map(([at]) => at)))];
+/* 11/12/2026 : exercices du projet travaillés de la S4 à la S8 (même règle que le tirage de l'outil prof) */
+const realisesProjet = e => {const pj = ((e.projet || {}).exos || []).map(x => x.at);return [...new Set(['S4', 'S5', 'S6', 'S7', 'S8'].flatMap(S => Object.entries((e.seances[S] || {}).exos || {}).filter(([, x]) => x.real).map(([at]) => at)))].filter(at => !pj.length || pj.includes(at))};
 const tirageDe = e => (e.tirage && e.tirage.l) || [];
 function carteTirage(e){
   const t = tirageDe(e), r = realisesProjet(e);
   if(t.length)return `<section class="carte act"><h3>🎲 Mes 3 exercices tirés au sort</h3><p>${t.map(at => `<b>${esc(atelier(at).nom)}</b>`).join(' · ')}</p><p class="small muted">${e.tirage.src === 'qr' ? 'Reçu par le QR du professeur.' : 'Recopié à la main.'} <button type="button" class="lien" data-act="refaireTirage">corriger</button></p></section>`;
   return `<section class="carte act"><h3>🎲 Tirage au sort de l'évaluation</h3><p>Scanne le <b>QR du tirage</b> affiché par le professeur.</p><button type="button" class="bt act pleine" data-act="scanClasse">📷 Scanner le QR du tirage</button>
-   <details style="margin-top:8px"><summary class="small">Pas de caméra ? Recopie les 3 exercices annoncés</summary><div class="chips">${r.map(at => `<button type="button" class="${(e.tirageMan || []).includes(at) ? 'ici' : ''}" data-tman="${at}">${esc(atelier(at).nom)}</button>`).join('')}</div>${r.length ? '' : '<p class="small muted">Aucun exercice réalisé en S7 et S8 dans ce carnet.</p>'}
+   <details style="margin-top:8px"><summary class="small">Pas de caméra ? Recopie les 3 exercices annoncés</summary><div class="chips">${r.map(at => `<button type="button" class="${(e.tirageMan || []).includes(at) ? 'ici' : ''}" data-tman="${at}">${esc(atelier(at).nom)}</button>`).join('')}</div>${r.length ? '' : '<p class="small muted">Aucun exercice du projet travaillé (S4 à S8) dans ce carnet.</p>'}
    <button type="button" class="bt mini" data-act="valTirage">Valider ces 3 exercices</button></details></section>`;
 }
 /* v4.0 : chrono binôme */
@@ -1298,12 +1310,12 @@ function majCalcLibre(){rendreCalc()}
 function controleProjet(pr){
   const m = MOBILES[pr.mob], l = [], zones = new Set(pr.exos.map(x => atelier(x.at).zone));
   const n = pr.exos.length;
-  if(n < 3 || n > 6)l.push([false, `Projet : 3 à 6 exercices (tu en as ${n}). À chaque séance (S7, S8), tu en fais 3.`]);else l.push([true, `${n} exercices : tu en fais 3 par séance. Le tirage de la S9 se fait parmi ceux réalisés en S7 et S8.`]);
+  if(n < 3 || n > 6)l.push([false, `Projet : 3 à 6 exercices (tu en as ${n}). À chaque séance (S7, S8), tu en fais 3.`]);else l.push([true, `${n} exercices : tu en fais 3 par séance. Le tirage de la S9 se fait parmi ceux que tu as déjà travaillés (S4 à S8) : pense à faire en S8 ceux que tu n\'as jamais faits.`]);
   ['haut', 'bas'].forEach(z => {if(!zones.has(z))l.push([false, `Il manque un exercice ${z === 'haut' ? 'du haut du corps' : 'du bas du corps'} (développement harmonieux).`])});
   if(zones.has('haut') && zones.has('bas'))l.push([true, 'Haut et bas du corps : équilibré.']);
   pr.exos.forEach(x => {const a = atelier(x.at);if(a.plio){if(pr.mob !== 'puiss')l.push([false, `${a.nom} : réservé au mobile Puissance. Remplace-le.`])}else if(!a.menu)l.push([false, `${a.nom} : n'est plus proposé (poids du corps, à l'échauffement). Remplace-le.`]);else if(pr.mob === 'puiss' && !a.puissance)l.push([false, `${a.nom} : ne se travaille pas en Puissance (geste lent ou dos chargé).`])});
   const d = dureeProjet(pr.mob, pr.exos.slice(0, 3));l.push([d <= 60, `Durée de 3 exercices en binôme : ${d} min ${d <= 60 ? '(tient dans la séance)' : '(trop long : enlève un exercice ou une série)'}.`]);
-  pr.exos.forEach(x => {const a = atelier(x.at);if(a.places)l.push([true, `${a.nom} : ${a.places} binômes au maximum en même temps, prévois une variante.`]);
+  pr.exos.forEach(x => {const a = atelier(x.at);if(a.places)l.push(['info', `${a.nom} : ${a.places} binômes au maximum en même temps, prévois une variante.`]);
     if(a.type === 'charge' && !cmDe(EL(), x.at))l.push([false, `${a.nom} : pas de charge max (saisie directe dans Charges).`])});
   return l;
 }
@@ -1322,7 +1334,7 @@ function vueProjet(){
      ${a.type === 'charge' ? `<div class="chips couples">${m.couples.map((c, k) => `<button type="button" class="${x.pct === c[0] && x.reps === c[1] ? 'ici' : ''}" data-couple="${i}" data-k="${k}">${k + 1}) ${coupleTxt(c)}</button>`).join('')}</div>${m.couples.some(c => x.pct === c[0] && x.reps === c[1]) ? '' : `<p class="small muted">Actuellement ${x.pct} % × ${x.reps} : choisis un couple.</p>`}` : ''}
      ${a.niveaux ? `<div class="chips">${a.niveaux.map((t, k) => `<button type="button" class="${x.niv === k ? 'ici' : ''}" data-pniv="${i}" data-k="${k}" title="${esc(t)}">Niv. ${k + 1}</button>`).join('')}</div>` : ''}<p style="margin:8px 0 0;text-align:right"><button type="button" class="lien small retirer-l" data-retirer="${i}">Retirer cet exercice</button></p></div>`}).join('')}
    <section class="carte"><label class="ch" for="ajEx">Ajouter un exercice</label><select id="ajEx"><option value="">—</option>${['haut', 'bas'].map(z => `<optgroup label="${z === 'haut' ? 'Haut du corps' : 'Bas du corps'}">${dispo.filter(a => a.zone === z).map(a => `<option value="${a.id}">${esc(a.nom)}</option>`).join('')}</optgroup>`).join('')}</select></section>
-   <section class="carte ${ctrl.every(c => c[0]) ? 'info' : ''}"><h3>Vérification</h3>${ctrl.map(([ok, t]) => `<p class="small">${ok ? '✅' : '⚠️'} ${esc(t)}</p>`).join('')}</section>
+   <section class="carte ${ctrl.every(c => c[0] === true || c[0] === 'info') ? 'info' : ''}"><h3>Vérification</h3>${ctrl.map(([ok, t]) => `<p class="small">${ok === 'info' ? 'ℹ️' : ok ? '✅' : '⚠️'} ${esc(t)}</p>`).join('')}</section>
    ${e.ajust.length ? `<section class="carte"><h3>Mes ajustements</h3>${e.ajust.map(a => `<p class="small"><b>${a.S} · ${esc(atelier(a.at).nom)}</b> : ${esc(a.txt)}${a.pourquoi ? ' · « ' + esc(a.pourquoi) + ' »' : ''}</p>`).join('')}</section>` : ''}`;
 }
 function pasHTML(i, k, v, u){return `<span class="rangee" style="gap:4px"><button type="button" class="bt mini" data-pas="${i}" data-k="${k}" data-d="-1">−</button><b style="min-width:64px;text-align:center">${v} ${u}</b><button type="button" class="bt mini" data-pas="${i}" data-k="${k}" data-d="1">+</button></span>`}
@@ -1532,7 +1544,7 @@ document.addEventListener('click', async ev => {
   if(d.afl){EL().afl.rep = d.afl;EL().afl.role = 'coach';OUVERT.delete('afl');sauver();rendre();return}
   if(d.role){EL().afl.role = d.role;sauver();rendre();return}
   if(d.calc){calcAtelier(d.calc);return}
-  if(d.nouveauProjet){const m = d.nouveauProjet, dp = DEF_PARAM[m];if(m === 'puiss' && !EL().puissOk)return toast('Puissance : sur avis du professeur.');EL().choix = Object.assign(EL().choix || {}, {mob:m, date:EL().choix && EL().choix.date || jour()});EL().projet = {mob:m, exos:[], cree:jour()};sauver();rendre();return}
+  if(d.nouveauProjet){const m = d.nouveauProjet, dp = DEF_PARAM[m];if(m === 'puiss' && !EL().puissOk)return toast('Puissance : sur avis du professeur.');EL().choix = Object.assign(EL().choix || {}, {mob:m, date:EL().choix && EL().choix.date || jour()});EL().projet = {mob:m, exos:[], cree:jour()};if(d.vers)ONGLET = d.vers;sauver();rendre();if(d.vers)window.scrollTo(0, 0);return}
   if(d.retirer != null){if(!DEMO && !confirm('Retirer cet exercice de ton projet ?'))return;EL().projet.exos.splice(+d.retirer, 1);sauver();rendre();return}
   if(d.couple != null){const pr = EL().projet, x = pr.exos[+d.couple], c = MOBILES[pr.mob].couples[+d.k];x.pct = c[0];x.reps = c[1];sauver();rendre();return}
   if(d.pas != null){const pr = EL().projet, x = pr.exos[+d.pas], k = d.k, [lo, hi] = bornes(pr.mob, k), step = k === 'pct' ? 5 : k === 'reps' ? 1 : 1;
@@ -1613,7 +1625,7 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('change', ev => {
   const t = ev.target, d = t.dataset;ANCRE = t;
-  if(d.texte === 'choix'){const e = EL();e.choix = Object.assign(e.choix || {}, {pourquoi:t.value.trim()});sauver();return}
+  if(d.texte === 'choix'){const e = EL(), av = justifOk(e);e.choix = Object.assign(e.choix || {}, {pourquoi:t.value.trim()});sauver();if(av !== justifOk(e))rendre();return}
   if(d.biltxt){const s = sea(EL(), SEANCE), b = s.bilan = s.bilan || {};b[d.biltxt] = t.value.trim();sauver();return}
   if(d.texte === 'analyse'){sea(EL(), SEANCE).analyse = t.value.trim();sauver();return}
   if(d.echelle){EL().echelle[d.echelle] = t.value;sauver();return}
