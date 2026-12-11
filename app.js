@@ -368,13 +368,15 @@ function vueSeance(){
   const L = sequences(n), sq = etatSeq(e, SEANCE), ouv = seqOuverte(L, sq);
   const faitesN = L.filter(x => sq.fini[x.k]).length;
   /* charte (03/12/2026) : barre compacte commune aux applis élèves : terminé = vert ✓, en cours = bleu nuit + titre, à faire = blanc ; toucher ouvre la séquence */
-  if(L.length && faitesN === L.length && !qrMontre(SEANCE) && !DEMO_SANS_RAPPEL())h += `<div class="fin-rappel" role="status"><span>📤 Séance finie : montre le QR au prof</span><button type="button" class="bt act" data-qrseance="${SEANCE}">▦ QR</button></div>`;
+  /* 11/12/2026 : « séance finie » seulement quand TOUT le binôme a fini (avant : dès que l'élève affiché avait fini) */
+  if(L.length && faitesN === L.length && !qrMontre(SEANCE) && !DEMO_SANS_RAPPEL() && controleFin(SEANCE).every(c => c.abs || !c.m.length))h += `<div class="fin-rappel" role="status"><span>📤 Séance finie : montre le QR au prof</span><button type="button" class="bt act" data-qrseance="${SEANCE}">▦ QR</button></div>`;
   h += `<nav class="sb2" aria-label="Séquences terminées : ${faitesN} sur ${L.length}"><div class="sbar2">${L.map((x, i) => {const fini = !!sq.fini[x.k], c = x.k === ouv;
     return `<button type="button" class="sb2-c${fini ? ' ok' : ''}${c ? ' cur' : ''}" data-seqgo="${x.k}" aria-label="Séquence ${i + 1}${fini ? ' (terminée)' : ''}">${c ? `<span class="sb2-n">${fini ? '✓' : i + 1}</span><span class="sb2-t">${esc(x.t)}</span>` : fini ? '✓' : i + 1}</button>`}).join('')}</div></nav>`;
   /* v1.7 : « À faire maintenant » — une ligne, la prochaine action de l'élève qui saisit */
   if(ouv && !absent(e, SEANCE)){const x = L.find(z => z.k === ouv), i = L.indexOf(x), b = x.bouton ? x.bouton() : {txt:'Séquence terminée', ok:true};
-    const quoi = !(e.seances[SEANCE] || {}).forme && i === 0 ? 'touche ton état de forme du jour' : b.ok ? `c'est fait : touche « ${b.txt.replace(/^✓\s*/, '')} » en bas` : b.bloque && b.aide ? x.t + ' · ' + b.aide.replace(/<[^>]+>/g, '').replace(/^\w/, c => c.toLowerCase()) : `${x.t}${b.aide && !b.aide.startsWith('⚠️') ? ' · ' + b.aide.replace(/<[^>]+>/g, '') : ''}`;
-    h += `<p class="a-faire" role="status"><b>▶ À faire · ${esc(prenom(e.nom))}</b> ${esc(quoi)}</p>`}
+    const sansForme = !(e.seances[SEANCE] || {}).forme && (i === 0 || n >= 4);   /* 11/12/2026 : le partenaire qui arrive en séquence 2 donne aussi son état de forme */
+    const quoi = sansForme ? 'touche ton état de forme du jour' : b.ok ? `c'est fait : touche « ${b.txt.replace(/^✓\s*/, '')} » en bas` : b.bloque && b.aide ? x.t + ' · ' + b.aide.replace(/<[^>]+>/g, '').replace(/^\w/, c => c.toLowerCase()) : `${x.t}${b.aide && !b.aide.startsWith('⚠️') ? ' · ' + b.aide.replace(/<[^>]+>/g, '') : ''}`;
+    h += `<p class="a-faire" role="status"><b>▶ À faire · ${esc(prenom(e.nom))}</b> ${esc(quoi)}</p>`;if(sansForme && i > 0)h += carteForme()}
   L.forEach((x, i) => {
     if(ouv && x.k !== ouv)return;   /* v6.49 : seule la séquence ouverte est affichée ; la barre du haut mène aux autres */
     const fini = !!sq.fini[x.k], ouvert = x.k === ouv, st = fini ? ['fini', '✓ Terminé'] : ouvert || (x.commence && x.commence()) ? ['cours', '◐ En cours'] : ['faire', '○ À réaliser'];
@@ -404,7 +406,7 @@ function controleFin(S){
 }
 function carteFinCours(S){
   const C = controleFin(S), ok = C.every(c => c.abs || !c.m.length), der = (B.envois || []).filter(x => String(x).startsWith(S + ' QR ')).slice(-1)[0];
-  return `<section class="carte fin-cours${ok ? ' ok' : ''}"><h3>📤 Fin de cours · ${S}</h3><ul class="fin-l">${C.map(c => `<li class="${c.abs ? 'abs' : c.m.length ? 'non' : 'ok'}">${c.abs ? '–' : c.m.length ? '⚠️' : '✓'} <b>${esc(prenom(c.e.nom))}</b> : ${c.abs ? 'absent(e)' : c.m.length ? esc(c.m.join(' · ')) : 'tout est rempli'}</li>`).join('')}</ul>
+  return `<section class="carte fin-cours${ok ? ' ok' : ''}"><h3>📤 Fin de cours · ${S}</h3><ul class="fin-l">${C.map(c => `<li class="${c.abs ? 'abs' : c.m.length ? 'non' : 'ok'}">${c.abs ? '–' : c.m.length ? '⚠️' : '✓'} <b>${esc(prenom(c.e.nom))}</b> : ${c.abs ? 'absent(e)' : c.m.length ? esc(c.m.join(' · ')) : 'tout est rempli'}${!c.abs && c.m.length && c.e !== EL() ? (() => {const i = B.e.indexOf(c.e), sq = (c.e.seances[S] || {}).seq || {}, k = (sequences(+S.slice(1)).find(x => !(sq.fini || {})[x.k]) || {}).k || '';return ` <button type="button" class="bt fin-go" data-tour="${i}" data-tseq="${k}">✏️ Compléter pour ${esc(prenom(c.e.nom))} ▶</button>`})() : ''}</li>`).join('')}</ul>
    ${ok ? '' : '<p class="small">Complète ce qui manque (30 secondes), puis montre le QR.</p>'}
    <button type="button" class="bt act pleine fin-qr" data-qrseance="${S}">▦ Montrer le QR au prof</button>${der ? `<p class="small muted">QR déjà montré (${esc(String(der).replace(S + ' QR ', ''))}). Remontre-le si le prof te le demande.</p>` : ''}</section>`;
 }
@@ -705,7 +707,7 @@ async function dlVideos(){const T=tousV().filter(f=>!HLV.has(f));try{navigator.s
 async function videVideos(){try{const ks=await caches.keys();await Promise.all(ks.filter(x=>MEDIA_RX.test(x)).map(k=>caches.delete(k)))}catch(e){}HLV=new Set();toast('Vidéos effacées du téléphone.');rendre()}
 etatV().then(()=>{try{rendre()}catch(e){}});
 /* v6.28 : libellé clair de la charge — un seul haltère, ou la barre chargée (barre + disques) */
-const libCharge=(sup,mot)=>{const S=SUPPORTS[sup]||{};return S.unite==='par haltère'?`${mot||'Charge'} d’<b>un</b> haltère (kg)`:S.disques?`${mot||'Charge'} de la barre chargée (kg, barre + disques)`:`${mot||'Charge'} (kg)`};
+const libCharge=(sup,mot)=>{const S=SUPPORTS[sup]||{};return S.un?`${mot||'Charge'} de l’haltère tenu à deux mains (kg)`:S.unite==='par haltère'?`${mot||'Charge'} d’<b>un</b> haltère (kg)`:S.disques?`${mot||'Charge'} de la barre chargée (kg, barre + disques)`:`${mot||'Charge'} (kg)`};
 /* v2.6 : fiches d'exercice complètes et répertoire de l'échauffement */
 function ouvrirPoster(id){
   const src = ficheImg(id);
@@ -898,7 +900,7 @@ const COUL_DISQUES = {15:{f:'#facc15',t:'#1c2128'}, 10:{f:'#16a34a',t:'#fff'}, 5
 function coulDisque(k){return COUL_DISQUES[k] || {f:'#6b7280', t:'#fff'}}
 function pastille(k){const c = coulDisque(k);return `<b class="dq" style="background:${c.f};color:${c.t}">${String(k).replace('.', ',')} kg</b>`}
 function dessinBarre(sup, charge, avant){
-  const s = SUPPORTS[sup], d = compoDisques(sup, charge, avant), hal = s.unite === 'par haltère';
+  const s = SUPPORTS[sup], d = compoDisques(sup, charge, avant), hal = s.unite === 'par haltère' || !!s.un;
   const H = {15:74, 10:68, 5:60, 2:48, 1:40, 0.5:32}, L = {15:16, 10:15, 5:13, 2:11, 1:10, 0.5:8}, W = 340, cy = 52, demi = hal ? 34 : 64;
   let x1 = W / 2 - demi, x2 = W / 2 + demi, g = '';
   const disque = (x, w, h, k) => `<rect x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" rx="3" fill="${coulDisque(k).f}" stroke="#1f2937"/><text x="${x + w / 2}" y="${cy - h / 2 - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#1c2128">${String(k).replace('.', ',')}</text>`;
@@ -924,17 +926,17 @@ function detailCharge(sup, charge, avant, sansDiff){
   const s = SUPPORTS[sup];if(!s)return '';
   if(s.fixes)return `<p class="detail-ch"><span>Prends <b>deux haltères de ${fmtKg(charge)}</b></span></p>`;
   if(!s.disques)return '';
-  const d = compoDisques(sup, charge, avant), hal = s.unite === 'par haltère', cote = +((charge - s.vide) / 2).toFixed(2);
+  const d = compoDisques(sup, charge, avant), hal = s.unite === 'par haltère' || !!s.un, cote = +((charge - s.vide) / 2).toFixed(2);
   return `<div class="charger">${!sansDiff && avant != null && avant !== charge ? diffDisques(sup, avant, charge) : ''}
    <p class="ch-action">${d.length ? `Sur <b>chaque</b> côté : ${d.map(pastille).join(' + ')}` : `<b>${hal ? 'L’haltère' : 'La barre'} seule</b>, sans disque`}</p>
    ${dessinBarre(sup, charge, avant)}
-   <p class="small muted ch-calc">${hal ? 'Haltère' : 'Barre'} ${fmtKg(s.vide)}${cote > 0 ? ` + ${fmtKg(cote)} + ${fmtKg(cote)}` : ''} = <b>${fmtKg(charge)}</b>${hal ? ' par haltère : prépare les deux haltères pareils' : ''}</p>
+   <p class="small muted ch-calc">${hal ? 'Haltère' : 'Barre'} ${fmtKg(s.vide)}${cote > 0 ? ` + ${fmtKg(cote)} + ${fmtKg(cote)}` : ''} = <b>${fmtKg(charge)}</b>${s.un ? ' : un seul haltère, tenu à deux mains' : hal ? ' par haltère : prépare les deux haltères pareils' : ''}</p>
    ${d.length ? `<p class="small ch-coll">🔒 Serre les colliers des deux côtés.</p>` : ''}</div>`;
 }
 function reglageCharge(sup){
   const s = SUPPORTS[sup];if(!s)return '';
   if(s.fixes)return `<div class="disq"><button type="button" data-tfix="-1">− haltère plus léger</button><button type="button" data-tfix="1">+ haltère plus lourd</button></div>`;
-  return `<p class="small" style="text-align:center;margin:6px 0 2px">Disques <b>de chaque côté</b>${s.unite === 'par haltère' ? ' de l\'haltère' : ' de la barre'} :</p>
+  return `<p class="small" style="text-align:center;margin:6px 0 2px">Disques <b>de chaque côté</b>${s.unite === 'par haltère' || s.un ? ' de l\'haltère' : ' de la barre'} :</p>
    <div class="disq">${[15, 10, 5, 2, 1, 0.5].map(d => `<button type="button" class="moins" data-tdisq="-${d}" aria-label="retirer ${d} kg de chaque côté">− ${String(d).replace('.', ',')}</button>`).join('')}</div>
    <div class="disq">${[0.5, 1, 2, 5, 10, 15].map(d => `<button type="button" class="plus" data-tdisq="${d}" aria-label="ajouter ${d} kg de chaque côté">+ ${String(d).replace('.', ',')}</button>`).join('')}</div>`;   /* 10/12/2026 : disques de 0,5 kg (+1 kg au total) */
 }
@@ -1498,7 +1500,13 @@ document.addEventListener('click', async ev => {
   if(d.seqgo){const sq = etatSeq(EL(), SEANCE);sq.ouv = d.seqgo;sauver();rendre();setTimeout(() => {const x = document.getElementById('seq-' + d.seqgo);if(x)x.scrollIntoView({block:'start'})}, 0);return}
   if(d.seq){const sq = etatSeq(EL(), SEANCE), L = sequences(+SEANCE.slice(1)), cur = seqOuverte(L, sq);sq.ouv = cur === d.seq ? '' : d.seq;sauver();rendre();return}
   if(d.seqfin){if(d.conf && !confirm(d.conf))return;const sq = etatSeq(EL(), SEANCE), L = sequences(+SEANCE.slice(1));sq.fini[d.seqfin] = jour();
-    const i = L.findIndex(x => x.k === d.seqfin), nx = L.slice(i + 1).concat(L.slice(0, i)).find(x => !sq.fini[x.k]);sq.ouv = nx ? nx.k : '';ANCRE = null;sauver();rendre();
+    const i = L.findIndex(x => x.k === d.seqfin), nx = L.slice(i + 1).concat(L.slice(0, i)).find(x => !sq.fini[x.k]);sq.ouv = nx ? nx.k : '';
+    /* 11/12/2026 : le partenaire présent dont la séquence est aussi complète (coches reportées, exercices faits) la termine en même temps ;
+       sinon, en fin de cours, « séquence 1 à terminer » restait chez lui alors que tout était fait */
+    const P0 = P, aussi = [];B.e.forEach((e2, k) => {if(k === P0 || absent(e2, SEANCE))return;const s2 = etatSeq(e2, SEANCE);if(s2.fini[d.seqfin])return;
+      P = k;let ok2 = false;try{const L2 = sequences(+SEANCE.slice(1)), x2 = L2.find(z => z.k === d.seqfin), b2 = x2 && x2.bouton ? x2.bouton() : {ok:true};ok2 = !!(b2 && b2.ok && !b2.bloque && !b2.conf)}catch(er){}
+      P = P0;if(ok2){s2.fini[d.seqfin] = jour();if(s2.ouv === undefined || s2.ouv === d.seqfin)s2.ouv = sq.ouv;aussi.push(prenom(e2.nom))}});
+    ANCRE = null;sauver();rendre();if(aussi.length)setTimeout(() => toast('✓ Terminée aussi pour ' + aussi.join(' et ')), 1600);
     const z = $('seq-' + (nx ? nx.k : d.seqfin));if(z){z.scrollIntoView({block:'start'});window.scrollBy(0, -70)}toast(nx ? 'Séquence terminée ✓ Suite : ' + nx.t : 'Toutes les séquences sont terminées ✓');return}
   if(d.bil){const s = sea(EL(), SEANCE), b = s.bilan = s.bilan || {};b[d.bil] = b[d.bil] === d.v ? '' : d.v;if(d.bil === 'reg' && !['plus', 'moins'].includes(b.reg))delete b.sur;b.date = jour();sauver();rendre();return}
   if(d.abs != null){const x = B.e[+d.abs];x.abs = x.abs || {};if(x.abs[SEANCE])delete x.abs[SEANCE];else x.abs[SEANCE] = jour();sauver();rendre();return}
@@ -1629,7 +1637,7 @@ function classeQR(o){
   else if(window.EPSCours&&EPSCours.changerClasse(B.classe,o,B.e.map(e => e.nom))){B.classe = o.c;sauver()}   /* 10/12/2026 : groupe inscrit dans la mauvaise classe */
 }
 if(window.EPSCode)EPSCode.eleve({qrRelai:async o=>svgQR(await chaineQR(o)),app:'mue', qrApp:'MUS', scanner:v => scanner(async t => {let o;try{o = await decoderQR(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}classeQR(o);await v(o);return recevoirClasse(o)}, '📷 QR du cours'), classe:() => B && !DEMO ? B.classe || '—' : '', cleObligatoire:true, seance:() => SEANCE, seances:() => SEANCES_IDS,
-  nom:x => x + ' · ' + (seanceById(x) || {titre:''}).titre, ouvrir:x => {SEANCE = x;ONGLET = 'seance';rendre()}, zone:'#main',
+  nom:x => x + ' · ' + (seanceById(x) || {titre:''}).titre, ouvrir:x => {SEANCE = x;SEANCE_JOUR = x;SEANCE_JOUR_B = B;ONGLET = 'seance';rendre()}, zone:'#main',   /* 11/12/2026 : la séance du QR devient la séance du jour (plus de « Revenir à la S3 » pour un binôme absent la fois d'avant) */
   actif:() => !!B && ONGLET === 'seance', libreSel:'.seq-tete,.sb2-c,.titre-fiche,.protocole summary,.puces button,.se-bt,.qui button,[data-fiche],[data-poster],[data-ech],[data-libre],details summary,[data-act="mobiles"]', demo:() => DEMO, bandeau:true});
 
 /* ---------- Démarrage ---------- */

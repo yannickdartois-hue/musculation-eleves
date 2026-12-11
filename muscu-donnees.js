@@ -13,6 +13,7 @@ const DUREE_PRATIQUE = 70;
 /* ---------- Matériel (salle de judo, tatami) ---------- */
 const SUPPORTS = {
  hreg:  {nom:"Haltère réglable", vide:2, disques:true, unite:"par haltère", note:"barre de 2 kg + disques"},
+ h1:    {nom:"Un haltère réglable, tenu à deux mains", vide:2, disques:true, unite:"1 haltère · 2 mains", un:true, note:"barre de 2 kg + disques"},   // 11/12/2026 : squat goblet (un seul haltère)
  hfix:  {nom:"Haltère fixe", fixes:[2,3,4,5,8,10,15], unite:"par haltère"},
  curl:  {nom:"Barre curl", vide:6, disques:true, unite:"barre chargée"},
  z:     {nom:"Barre EZ (barre Z)", vide:6.5, disques:true, unite:"barre chargée"},
@@ -112,8 +113,8 @@ const ATELIERS = [
  {id:"oiseau", n:14, nom:"Oiseau haltères", zone:"haut", groupe:"Épaules", muscles:"Deltoïdes postérieurs, rhomboïdes, trapèzes", support:"hreg", type:"charge", menu:true, depart:3,
   crit:["Buste penché en avant, dos plat, genoux fléchis, haltères sous les épaules.","Ouvrir les bras sur le côté, coudes légèrement fléchis, jusqu'à l'horizontale.","Redescendre en contrôlant."],
   resp:"Souffler en ouvrant.", secu:"Charges très légères ; dos plat (ou assis, buste posé sur les cuisses).", moins:"Assis, buste sur les cuisses.", plus:"Pause de 1 s en haut."},
- {id:"squath", n:3, nom:"Squat haltères (goblet)", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers", support:"hreg", type:"charge", menu:true, puissPct:[40,60], depart:8,   /* v5.1 : retiré de la Puissance (limité par la prise) */
-  crit:["Pieds largeur d'épaules, un haltère tenu vertical contre la poitrine (ou deux haltères le long du corps).","Descendre jusqu'aux cuisses parallèles au sol, dos droit, talons au sol.","Genoux dans l'axe des pieds ; en Puissance, remonter vite jusqu'à la pointe des pieds sans quitter le sol."],
+ {id:"squath", n:3, nom:"Squat haltères (goblet)", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers", support:"h1", type:"charge", menu:true, puissPct:[40,60], depart:8,   /* v5.1 : retiré de la Puissance (limité par la prise) */
+  crit:["Pieds largeur d'épaules, un seul haltère tenu vertical contre la poitrine, à deux mains.","Descendre jusqu'aux cuisses parallèles au sol, dos droit, talons au sol.","Genoux dans l'axe des pieds ; en Puissance, remonter vite jusqu'à la pointe des pieds sans quitter le sol."],
   resp:"Inspirer en descendant, souffler en remontant.", secu:"Pas de barre sur les épaules : il n'y a pas de cage à squat. Talons qui décollent : cale sous les talons.", moins:"Haltère plus léger.", plus:"Pause de 2 s en bas."},
  /* v2.5 : saut sur box, réservé au mobile Puissance (2 box en bois, arête avant protégée par de la mousse) */
  {id:"sbox", n:0, nom:"Saut sur box", zone:"bas", groupe:"Cuisses et fessiers", muscles:"Quadriceps, fessiers, mollets", support:"box", type:"variante", menu:false, plio:true, puissance:true, places:2,
