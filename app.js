@@ -587,7 +587,11 @@ function reglesListe(S){
   if(l.length < 3 || l.length > 4)err.push(`3 ou 4 exercices (vous en avez ${l.length}).`);
   const z = new Set(l.map(at => atelier(at).zone));if(!z.has('haut') || !z.has('bas'))err.push('Au moins un exercice du haut et un du bas du corps.');
   if(S === 'S5'){const d = l.filter(at => listeDe('S4').includes(at));if(d.length)err.push(`Interdit : déjà fait en S4 (${d.map(at => atelier(at).nom).join(', ')}). Changez-le.`);else ok.push('Tous différents de la S4 ✓')}
-  if(S === 'S6'){const av = listeDe('S4').concat(listeDe('S5')), nv = l.filter(at => !av.includes(at));if(nv.length < 2)err.push(`Au moins 2 exercices jamais faits en S4 et S5 (vous en avez ${nv.length}). Changez-en.`);else ok.push(`${nv.length} exercices nouveaux ✓`)}
+  /* 11/12/2026 (demande du prof) : S4, S5 et S6 sur des ateliers tous différents ; à partir de la S7, choix libre */
+  if(S === 'S6'){const av = listeDe('S4').concat(listeDe('S5')), d = l.filter(at => av.includes(at));if(d.length)err.push(`Interdit : déjà fait en S4 ou S5 (${d.map(at => atelier(at).nom).join(', ')}). Changez-le.`);else ok.push('Tous différents de la S4 et de la S5 ✓')}
+  /* en S4 et S5 : garder assez d'ateliers de Puissance (au moins 3, dont un du haut et un du bas) pour pouvoir faire la S6 */
+  if(S === 'S4' || S === 'S5'){const pris = new Set(l.concat(S === 'S5' ? listeDe('S4') : [])), r6 = dispoPour('puiss').filter(a => !pris.has(a.id)), zz = new Set(r6.map(a => a.zone));
+    if(r6.length < 3 || !zz.has('haut') || !zz.has('bas'))err.push(`Il ne resterait plus assez d’exercices de Puissance pour la S6 (il en faut 3 nouveaux, dont un du haut du corps). Gardez pour la S6 au moins un de ceux-ci : ${dispoPour('puiss').filter(a => a.zone === 'haut' && l.includes(a.id)).map(a => a.nom).join(', ')}.`)}
   B.e.forEach(e => {const sans = l.filter(at => atelier(at).type === 'charge' && !cmDe(e, at));if(sans.length)err.push(`${prenom(e.nom)} n'a pas de charge max sur : ${sans.map(at => atelier(at).nom).join(', ')}.`)});
   return {err, ok};
 }
@@ -1171,8 +1175,8 @@ function modifierExo(at){
 function changerListe(){
   const S = SEANCE, l = B.listes[S] || LISTES_DEFAUT[S], mob = MOBILE_DU_JOUR[S];
   const dispo = dispoPour(mob);
-  fenetre(`<h3>Exercices de ${S} (${esc(MOBILES[mob].nom)})</h3><p class="small muted">3 ou 4 exercices. ${S === 'S5' ? 'Aucun exercice de la S4. ' : S === 'S6' ? 'Au moins 2 exercices jamais faits en S4 et S5. ' : ''}Gardez au moins un exercice du haut du corps et un du bas${mob === 'puiss' ? ' (en Puissance : squat haltères ou hip thrust)' : ''}.</p>
-   ${[0, 1, 2, 3].map(i => {const id = l[i] || '';return `<label class="ch">Exercice ${i + 1}${i === 3 ? ' (facultatif)' : ''}</label><select data-liste="${i}">${i === 3 ? '<option value="">— aucun —</option>' : ''}${dispo.map(a => `<option value="${a.id}"${a.id === id ? ' selected' : ''}>${esc(a.nom)} · ${a.zone}${dejaFait(a.id) ? ' · déjà fait' : ''}</option>`).join('')}</select>`}).join('')}
+  fenetre(`<h3>Exercices de ${S} (${esc(MOBILES[mob].nom)})</h3><p class="small muted">3 ou 4 exercices. ${S === 'S5' ? 'Aucun exercice de la S4. ' : S === 'S6' ? 'Aucun exercice de la S4 ni de la S5. ' : ''}Gardez au moins un exercice du haut du corps et un du bas${mob === 'puiss' ? ' (en Puissance : squat haltères ou hip thrust)' : ''}.</p>
+   ${[0, 1, 2, 3].map(i => {const id = l[i] || '';return `<label class="ch">Exercice ${i + 1}${i === 3 ? ' (facultatif)' : ''}</label><select data-liste="${i}">${i === 3 ? '<option value="">— aucun —</option>' : ''}${dispo.map(a => `<option value="${a.id}"${a.id === id ? ' selected' : ''}${dejaFait(a.id) && a.id !== id ? ' disabled' : ''}>${esc(a.nom)} · ${a.zone}${dejaFait(a.id) ? ' · déjà fait' : ''}</option>`).join('')}</select>`}).join('')}
    <div class="rangee" style="margin-top:12px"><button type="button" class="bt act" data-act="valListe">Enregistrer</button><button type="button" class="bt" data-act="fermerFen">Annuler</button></div>`);
 }
 /* ---------- S6 : comparer, choisir, échelle ---------- */
@@ -1571,7 +1575,10 @@ document.addEventListener('click', async ev => {
     case 'carnetCode': ouvrir(d.id);break;
     case 'pouls': if(window.EPSPouls)EPSPouls.ouvrir({titre:'Pouls en fin d\'échauffement', onFC:v => {const s = sea(EL(), SEANCE);s.ech = s.ech || {};s.ech.pouls = v;sauver();rendre()}});else{const v = parseInt(prompt('Pulsations par minute :'), 10);if(v){const s = sea(EL(), SEANCE);s.ech = s.ech || {};s.ech.pouls = v;sauver();rendre()}}break;
     case 'changerListe': changerListe();break;
-    case 'valListe': {const l = [...new Set([...document.querySelectorAll('[data-liste]')].map(s => s.value).filter(Boolean))];if(l.length < 3)return toast('3 exercices différents au minimum.');B.listes[SEANCE] = l;sauver();fermerFen();rendre();break}
+    case 'valListe': {const l = [...new Set([...document.querySelectorAll('[data-liste]')].map(s => s.value).filter(Boolean))];if(l.length < 3)return toast('3 exercices différents au minimum.');
+      /* 11/12/2026 : S4, S5, S6 : un atelier déjà fait est refusé (avant : simple avertissement) */
+      const av = B.listes[SEANCE];B.listes[SEANCE] = l;const bl = reglesListe(SEANCE).err.filter(x => !/charge max/.test(x));if(bl.length){if(av)B.listes[SEANCE] = av;else delete B.listes[SEANCE];return alert(bl.join('\n'))}
+      sauver();fermerFen();rendre();break}
     case 'valModif': {const a = atelier(d.at), s = sea(EL(), SEANCE), p = prevuDe(EL(), SEANCE, d.at) || {};s.exos = s.exos || {};const ex = s.exos[d.at] = s.exos[d.at] || {};
       const se = parseInt($('mSe').value, 10), rp = parseInt($('mRp').value, 10), ch = $('mCh') ? num($('mCh').value) : null;
       if(!se || !rp)return toast('Séries et répétitions.');if(!a.temps && rp < 3)return toast('Jamais moins de 3 répétitions.');
