@@ -77,11 +77,67 @@ appliquer(lire());
 let pub=null;
 function fermer(){const v=document.querySelector('.epsa-voile');if(v)v.remove();document.removeEventListener('keydown',echap)}
 function echap(e){if(e.key==='Escape')fermer()}
+/* 11/12/2026 · Chapitres COMMUNS aux applis élèves et outils prof (elles fonctionnent pareil) : QR du cours / d'inscription,
+   code du professeur, lecteur, import Pronote, cours du jour, mise à jour. Ajoutés seulement là où eps-code.js est chargé
+   (pas dans les écrans de cours des cycles). Ils remplacent le chapitre « QR du jour » propre à l'appli. EPS_AIDE.communs:false pour les couper. */
+const B=s=>'<span class="bouton">'+s+'</span>';
+const COM_ELEVE=[
+{k:'qr',t:'📷 Le QR du professeur : ouvrir la séance',html:`<ul>
+<li>À chaque cours, le professeur affiche le <b>QR du cours</b>. Touche ${B('📷 Scanner le QR du jour')} (bandeau 🔒 de la séance) et vise-le : la séance du jour s’ouvre pendant 2 heures. Rien à taper.</li>
+<li><b>Nouveau téléphone</b> (ou premier cours) : il faut le <b>QR d’inscription</b>, qui contient la liste de la classe. Le professeur l’affiche avec le bouton « 📋 Nouveau téléphone ? ». Tu choisis ensuite vos noms dans la liste.</li>
+<li><b>Tu n’as jamais de classe à taper</b> : elle arrive avec le QR du professeur.</li>
+<li>Sans le QR du jour, tu peux tout lire, mais rien saisir : la saisie se fait en cours.</li></ul>`},
+{k:'qrnon',t:'📷 Le QR ne passe pas ?',html:`<ul>
+<li><b>Rien ne se passe</b> : recule pour que tout le QR tienne dans le cadre, tiens le téléphone immobile, incline-le pour enlever le reflet. Des conseils s’affichent au bout de quelques secondes.</li>
+<li><b>Message rouge</b> : lis-le. Il dit quoi faire : date du téléphone fausse (règle la date automatique), caméra refusée (autorise-la dans les réglages), page ouverte dans Snapchat ou Instagram (ouvre-la dans Chrome ou Safari).</li>
+<li><b>« Ce QR est celui de la classe … »</b> : ton groupe a été inscrit dans une autre classe. L’appli propose de passer dans la bonne : <b>toutes vos saisies sont gardées</b>.</li>
+<li><b>Toujours rien</b> : au bout de 10 secondes, le bouton ${B('Le QR ne passe pas ? Code du professeur')} apparaît. Le professeur tape son code sur ton téléphone : la séance s’ouvre.</li>
+<li><b>Un camarade a déjà ouvert la séance</b> : sur son téléphone, ${B('📲 Faire scanner à un camarade')} affiche le QR du jour en grand pour toi.</li></ul>`},
+{k:'cours',t:'✅ Pendant et en fin de cours',html:`<ul>
+<li><b>✓ Enregistré</b> s’affiche après chaque saisie : tout reste sur le téléphone, même sans internet.</li>
+<li>La ligne <b>▶ À faire</b> (en haut de la séance) dit ce qu’il reste à remplir. La barre de cases te montre les étapes faites (vertes ✓).</li>
+<li>Plusieurs élèves sur le même téléphone : ${B('Passer aux saisies de …')} change d’élève sans perdre ta place.</li>
+<li>En fin de cours : envoie ta séance (QR à montrer au professeur, ou envoi en ligne). Un bandeau rappelle une séance non envoyée.</li></ul>`},
+{k:'maj',t:'🔄 Nouvelle version, numéro de version',html:`<ul>
+<li>Le petit numéro (v1.52…) en haut à droite indique la version de l’appli.</li>
+<li>Quand le bandeau <b>« Nouvelle version »</b> apparaît, touche ${B('Mettre à jour')} : tes saisies sont gardées.</li>
+<li>Le bouton <b>?</b> ouvre ce mode d’emploi.</li></ul>`}];
+const COM_PROF=[
+{k:'qr',t:'▦ QR du cours et QR d’inscription',html:`<ul>
+<li><b>À chaque cours</b> : affichez le <b>QR du cours</b> (bouton QR de la classe / de démarrage / du jour). Il ne contient que la classe et la séance du jour : il se lit facilement, même avec un vieux téléphone. Les boutons sous le QR choisissent la séance qu’il ouvre. « En grand » le met plein écran ; « Imprimer » le prépare pour un autre jour.</li>
+<li><b>Premier cours, nouveau téléphone, nouveau groupe</b> : touchez ${B('📋 Nouveau téléphone ? QR d’inscription (avec la liste)')}. Ce QR contient la liste de la classe (les élèves choisissent leurs noms) ; il ouvre aussi la séance. ${B('← Revenir au QR du cours')} pour la suite.</li>
+<li>Les élèves ne tapent <b>jamais</b> de classe : elle vient du QR. Un groupe inscrit dans une autre classe se voit proposer de passer dans la bonne en scannant votre QR (saisies gardées).</li></ul>`},
+{k:'secours',t:'🔐 Code de secours du professeur',html:`<ul>
+<li>Réglez-le une fois (sous le QR « imprimer / autre date » : « Code de secours · régler »). Il part, protégé, avec chaque QR du cours.</li>
+<li>Un téléphone ne lit pas le QR : l’élève touche « Le QR ne passe pas ? Code du professeur » (dans le lecteur au bout de 10 s, ou dans la fenêtre du QR). <b>Tapez votre code</b> : la séance du jour s’ouvre.</li>
+<li>Téléphone qui n’a jamais lu de QR : tapez le code <b>deux fois</b>. La séance est notée « ouverte au code ».</li></ul>`},
+{k:'pronote',t:'📥 Import Pronote : classe et groupe',html:`<ul>
+<li>Pronote : liste des élèves → Exporter (xlsx, xls ou csv). Avec une colonne « Classe », plusieurs classes d’un coup.</li>
+<li><b>Seconde</b> : laissez « Nom du groupe » vide ; le groupe prend le nom de la classe.</li>
+<li><b>Terminale (groupes)</b> : écrivez le nom du groupe (ex. Term13h). Chaque élève garde aussi sa <b>classe Pronote</b> (TG06…) : elle s’affiche sur la carte de la classe (« Classes Pronote : TG06 (12) · TG03 (10) »), dans « Voir la liste » et dans une colonne « Classe Pronote » des exports. Elle reste sur cet appareil : refaites l’import sur un nouvel appareil.</li>
+<li>Classe déjà là : « Ajouter ces élèves » (arrivée en cours d’année) ou « Remplacer la liste ».</li></ul>`},
+{k:'cours',t:'🔔 Cours du jour et scanner de fin de cours',html:`<ul>
+<li>La carte <b>Cours du jour</b> donne les 3 gestes du cours : ① QR du cours ② appel ③ scanner les QR de fin de cours.</li>
+<li>Dans le scanner : l’encadré « Encore N élèves à scanner » se met à jour après chaque QR (absents non comptés), puis passe au vert.</li>
+<li>Un QR déjà lu aujourd’hui : <b>2 bips graves</b> et message bleu « Déjà lu » : rien n’est compté deux fois, passez au groupe suivant.</li></ul>`},
+{k:'maj',t:'🔄 Mise à jour, numéro de version',html:`<ul>
+<li>Le numéro de version (v1.94…) est en haut à droite. Quand le bandeau « Nouvelle version » apparaît, touchez « Mettre à jour » : les données sont gardées.</li>
+<li>Faites aussi mettre à jour les téléphones des élèves au début du cours (même bandeau).</li></ul>`}];
+function avecCommuns(p){
+  if(!window.EPSCode||A.communs===false||!p)return p.chapitres||[];
+  const prof=p.id==='prof'&&!(A.publics||[]).some(x=>x.id==='eleve');
+  let com=p.id==='eleve'?COM_ELEVE:prof?COM_PROF:null;if(!com)return p.chapitres||[];
+  const sauf=A.communsSauf||[],n0=p.id==='eleve'?2:3,n=com.slice(0,n0).filter(c=>sauf.indexOf(c.k)<0).length;com=com.filter(c=>sauf.indexOf(c.k)<0);   /* communsSauf:['pronote',…] : chapitres communs à ne pas mettre */
+  const C=p.chapitres||[],vieux=c=>/QR du jour|Ouvrir la séance du jour/i.test(c.t||'');
+  const i=C.findIndex(vieux),reste=C.filter(c=>!vieux(c));
+  const j=Math.max(0,i);   /* le QR à la place de l'ancien chapitre (ou en tête), le reste à la fin */
+  return reste.slice(0,j).concat(com.slice(0,n),reste.slice(j),com.slice(n));
+}
 function rendre(v){
   const P=A.publics||[];if(!pub||!P.some(p=>p.id===pub))pub=(P[0]||{}).id;const p=P.find(x=>x.id===pub)||{chapitres:[]};
   v.querySelector('.epsa-onglets').innerHTML=P.length>1?P.map(x=>`<button type="button" data-epsa-pub="${x.id}" class="${x.id===pub?'on':''}">${x.titre}</button>`).join(''):'';
   v.querySelector('.epsa-onglets').hidden=P.length<2;
-  v.querySelector('.epsa-corps').innerHTML=(p.intro?`<p>${p.intro}</p>`:'')+p.chapitres.map((c,i)=>`<details${i===0?' open':''}><summary>${c.t}</summary><div>${c.html}</div></details>`).join('');
+  v.querySelector('.epsa-corps').innerHTML=(p.intro?`<p>${p.intro}</p>`:'')+avecCommuns(p).map((c,i)=>`<details${i===0?' open':''}><summary>${c.t}</summary><div>${c.html}</div></details>`).join('');
 }
 function ouvrir(publicId){
   fermer();if(publicId)pub=publicId;
