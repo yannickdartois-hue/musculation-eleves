@@ -132,7 +132,7 @@ function accueil(){
     : `<section class="carte act"><h3>＋ Nouveau binôme</h3>${blocNouveau()}</section>`;
   return `<h2>Mon carnet de musculation</h2>${bandeauVideos()}${carnets}${nouveau}
   <button type="button" class="bt pleine acc-fiches" data-act="fichesLibres">📖 Fiches d'exercice</button>
-  <div class="acc-outils"><button type="button" class="bt mini" data-act="mobiles">📋 Les 3 mobiles</button><button type="button" class="bt mini" data-act="calcLibre">🧮 Calculette</button><button type="button" class="bt mini" data-act="demo">👀 Démo</button></div>
+  <div class="acc-outils"><button type="button" class="bt mini" data-act="mobiles">📋 Les 3 mobiles</button><button type="button" class="bt mini" data-act="calcLibre">🧮 Calculette</button><button type="button" class="bt mini" data-act="demo">👀 Démo</button>${window.EPSMaj && EPSMaj.forcer ? '<button type="button" class="bt mini" data-act="forcerMaj" title="Recharger la dernière version (les carnets restent)">🔄 Forcer la mise à jour</button>' : ''}</div>
   <p class="center"><button type="button" class="lien small acc-recup" data-act="importer">📥 Récupérer un carnet (nouveau téléphone)</button></p>`;
 }
 function blocNouveau(){
@@ -1561,6 +1561,7 @@ document.addEventListener('click', async ev => {
   if(d.qrseance){afficherQRSeance(d.qrseance);return}
   switch(d.act){
     case 'creer': creer();break;
+    case 'forcerMaj': if(window.EPSMaj && EPSMaj.forcer)EPSMaj.forcer();break;
     case 'scanClasse': scanner();break;
     case 'decSuite': DEC_I++;if(DEC_I >= DEC.length)decFin();else decEcran();break;
     case 'decFin': decFin();break;
