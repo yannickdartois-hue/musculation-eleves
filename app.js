@@ -894,8 +894,8 @@ function repriseTests(){
 }
 function nouveauTest(at, el){
   const a = atelier(at), sup = supDe(B.e[el], at), pas = pasMontee(sup);
-  const dep = chargeReelle(sup, sup === a.support ? (a.depart || SUPPORTS[sup].vide || 4) : SUPPORTS[sup].vide || 4);
-  return {at, el, sup, series:[], charge:dep ? dep.charge : 4, cpt:0, norep:0, suite:0, phase:'serie', pas, recupFin:0, reserve:''};
+  const dep = chargeReelle(sup, sup === a.support && !BARRE_LEGERE[at] ? (a.depart || SUPPORTS[sup].vide || 4) : SUPPORTS[sup].vide || 4);   /* v2.31 : ateliers 10 et 13 commencent à la barre seule */
+  return {at, el, sup, series:[], charge:dep ? dep.charge : 4, prop:dep ? dep.charge : 4, cpt:0, norep:0, suite:0, phase:'serie', pas, recupFin:0, reserve:''};
 }
 function changerTest(i){
   garderTests();
@@ -969,6 +969,12 @@ function reglageCharge(sup, charge){
   const c = charge != null ? charge : s.vide, bt = (k, cl) => `<button type="button" class="${k < 0 ? 'm' : 'p'}${cl}" data-tkg="${k}"${k < 0 && c + k < s.vide - 1e-9 ? ' disabled' : ''} aria-label="${k < 0 ? 'moins' : 'plus'} ${Math.abs(k)} kilo${Math.abs(k) > 1 ? 's' : ''}">${k < 0 ? '−' : '+'}${Math.abs(k)}<small>kg</small></button>`;
   return `<div class="step-kg">${bt(-5, ' g')}${bt(-1, '')}${bt(1, '')}${bt(5, ' g')}</div>`;
 }
+/* v2.31 : alerte (pas d'interdiction) quand la charge dépasse nettement la charge proposée par l'appli */
+function alerteMontee(){
+  const sp = SUPPORTS[supT()];if(!sp || T.prop == null)return '';
+  const ecart = +(T.charge - T.prop).toFixed(1), seuil = sp.vide <= 2 || sp.fixes ? 4 : 10;
+  return ecart > seuil ? `<p class="retour non alerte-montee">⚠️ <b>Grosse montée : +${fmtKg(ecart)}</b> par rapport à la charge proposée (${fmtKg(T.prop)}). Vérifie avec ton partenaire${sp.vide > 2 ? ', pareur en place' : ''}.</p>` : '';
+}
 function libTotal(sup){const s = SUPPORTS[sup];return !s ? '' : s.fixes ? 'par haltère' : s.un ? 'haltère comprise' : s.unite === 'par haltère' ? 'par haltère, haltère comprise' : 'au total, barre comprise'}
 /* montée conseillée selon la réserve annoncée après 10 répétitions */
 function monteeConseillee(sup, base, reserve){
@@ -988,7 +994,7 @@ function rendreTest(){
   if(T.phase === 'serie'){
     if(BARRE_LEGERE[T.at] && T.sup && T.sup !== a.support)h += `<p class="retour barre-l">🏋️ Avec la <b>barre droite de 1,20 m (${fmtKg(SUPPORTS[T.sup].vide)})</b>, à la place de la barre triceps. <button type="button" class="lien small" data-act="tBarreTri">Revenir à la barre triceps</button></p>`;
     if(!T.series.length)h += uniTest(a);
-    h += `<div class="charge-grande">${fmtKg(T.charge)}<small>${libTotal(supT())}</small></div>${T.cpt === 0 ? reglageCharge(supT(), T.charge) : ''}${detailCharge(supT(), T.charge, T.series.length ? T.series[T.series.length - 1].charge : undefined, true)}
+    h += `<div class="charge-grande">${fmtKg(T.charge)}<small>${libTotal(supT())}</small></div>${T.cpt === 0 ? reglageCharge(supT(), T.charge) + alerteMontee() : ''}${detailCharge(supT(), T.charge, T.series.length ? T.series[T.series.length - 1].charge : undefined, true)}
      <div class="compteur">${T.cpt}<small>répétitions valides${T.norep ? ` · ${T.norep} No REP` : ''}</small></div>
      <div class="rangee"><button type="button" class="bt ok geant" data-act="tPlus">+ 1</button><button type="button" class="bt danger geant" data-act="tNo">No REP</button></div>
      ${T.cpt < 10 ? `<button type="button" class="bt ok pleine dix-faites" data-act="tDix">✓ 10 répétitions effectuées</button>` : ''}
@@ -1005,7 +1011,7 @@ function rendreTest(){
      ${!T.reserve ? `<p class="small muted" style="text-align:center">Réponds d’abord à la question ① : l’appli te dira quoi faire ensuite.</p>`
       : T.reserve === '01' ? `<section class="rec-etape rec-fin"><h4><span class="rec-n">2</span>🎯 Tu as trouvé ton 10 RM : ${fmtKg(T.base)}</h4><p class="small">Arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button></section>`
       : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${detailCharge(supT(), T.charge, T.base)}
-         <details class="rec-disq"${T.ouvCh ? ' open' : ''}><summary>Changer la charge</summary>${reglageCharge(supT(), T.charge)}</details>
+         <details class="rec-disq"${T.ouvCh ? ' open' : ''}><summary>Changer la charge</summary>${reglageCharge(supT(), T.charge)}${alerteMontee()}</details>
          ${part ? `${boutonTour()}<p class="small muted" style="text-align:center;margin:4px 0 10px">Pendant que tu récupères, ${esc(part)} fait sa série. Ton chrono continue.</p>` : ''}
          <button type="button" id="tReprendre" class="bt pleine${!part || (T.recupFin || 0) <= Date.now() ? ' act' : ''}" data-act="tSuivante">${part ? 'Je reprends : ' : ''}série suivante à ${fmtKg(T.charge)}</button>
          <button type="button" class="lien small" data-act="tStop" style="display:block;margin:10px auto 0">J’arrête ici (je garde ma meilleure série)</button></section>`}`;
@@ -1534,7 +1540,7 @@ document.addEventListener('click', async ev => {
   if(d.tdisq){const sp = SUPPORTS[supT()];T.charge = Math.max(sp.vide, +(T.charge + 2 * +d.tdisq).toFixed(1));rendreTest();return}
   if(d.tkg){const sp = SUPPORTS[supT()];if(T.phase === 'recup')T.ouvCh = 1;T.charge = Math.max(sp.vide, +(T.charge + +d.tkg).toFixed(1));rendreTest();return}
   if(d.tfix){const p = chargesPossibles(supT()), k = p.indexOf(T.charge), n = p[Math.max(0, Math.min(p.length - 1, (k < 0 ? 0 : k) + +d.tfix))];if(n != null)T.charge = n;rendreTest();return}
-  if(d.treserve){T.reserve = d.treserve;T.charge = monteeConseillee(supT(), T.base, d.treserve);rendreTest();return}
+  if(d.treserve){T.reserve = d.treserve;T.charge = monteeConseillee(supT(), T.base, d.treserve);T.prop = T.charge;rendreTest();return}
   if(d.seqgo){const sq = etatSeq(EL(), SEANCE);sq.ouv = d.seqgo;sauver();rendre();setTimeout(() => {const x = document.getElementById('seq-' + d.seqgo);if(x)x.scrollIntoView({block:'start'})}, 0);return}
   if(d.seq){const sq = etatSeq(EL(), SEANCE), L = sequences(+SEANCE.slice(1)), cur = seqOuverte(L, sq);sq.ouv = cur === d.seq ? '' : d.seq;sauver();rendre();return}
   if(d.seqfin){if(d.conf && !confirm(d.conf))return;const sq = etatSeq(EL(), SEANCE), L = sequences(+SEANCE.slice(1));sq.fini[d.seqfin] = jour();
@@ -1633,7 +1639,7 @@ document.addEventListener('click', async ev => {
     case 'tBarre6': case 'tBarreTri': {const e = B.e[T.el], at = T.at, el = T.el;e.barre = e.barre || {};
       if(d.act === 'tBarre6')e.barre[at] = BARRE_LEGERE[at];else delete e.barre[at];sauver();
       T = nouveauTest(at, el);TS[el] = T;garderTests();rendreTest();toast(d.act === 'tBarre6' ? 'Barre droite 1,20 m (6 kg)' : 'Barre triceps');break}
-    case 'tRecommencer': {const p = chargesPossibles(supT()), c = [...p].reverse().find(x => x <= T.charge - 2 * T.pas + 1e-9);T.series = [];T.cpt = 0;T.norep = 0;T.phase = 'serie';if(c != null)T.charge = c;rendreTest();break}
+    case 'tRecommencer': {const p = chargesPossibles(supT()), c = [...p].reverse().find(x => x <= T.charge - 2 * T.pas + 1e-9);T.series = [];T.cpt = 0;T.norep = 0;T.phase = 'serie';if(c != null)T.charge = c;T.prop = T.charge;rendreTest();break}
     case 'changerMobile': if(confirm('Changer de mobile ? Tes exercices restent, leurs paramètres sont remis au milieu des fourchettes du nouveau mobile.')){const pr = EL().projet, ord = MOBILES_ORDRE, m = ord[(ord.indexOf(pr.mob) + 1) % 3];
       fenetre(`<h3>Nouveau mobile</h3><div class="mob-choix">${ord.map(k => `<button type="button" style="--mc:${MOBILES[k].coul}" data-chg-mob="${k}"><img src="${MOB_IMG[k]}" alt=""><span>${MOBILES[k].nom}</span></button>`).join('')}</div><button type="button" class="bt" data-act="fermerFen">Annuler</button>`)}break;
     case 'exporter': exporter();break;

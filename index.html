@@ -67,6 +67,8 @@ p{margin:6px 0}
 .bt.mini{min-height:44px;padding:0 12px;font-size:16px}
 .bt.danger{border-color:var(--alerte);color:var(--alerte)}
 .bt.geant{min-height:96px;font:800 34px/1 var(--d);flex:1}
+.bt.geant.danger{white-space:nowrap;font-size:clamp(24px,7.5vw,34px)}   /* v2.31 : « No REP » sur une ligne, même sur téléphone étroit */
+.alerte-montee{margin:0 0 10px}
 .bt.dix-faites{margin-top:10px;min-height:56px;font-size:18px} /* v6.25 */
 /* v6.26 : test 10 RM en binôme : un onglet par élève, on passe de l'un à l'autre sans quitter */
 .tt-onglets{display:flex;gap:8px;margin:-12px 0 10px;position:sticky;top:-12px;z-index:2;background:var(--sol);padding:12px 0 6px}
