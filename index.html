@@ -196,6 +196,12 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .compteur{font:800 120px/1 var(--d);text-align:center;margin:8px 0}
 .compteur small{display:block;font:700 18px var(--t);color:var(--repere)}
 .charge-grande{font:800 44px/1 var(--d);text-align:center}
+.charge-grande small{display:block;font-size:12px;font-weight:600;font-family:inherit;color:var(--muted,#6b7280);margin-top:3px}
+.step-kg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 10px}
+.step-kg button{height:62px;border-radius:14px;border:2px solid;background:#fff;font:800 21px/1 var(--d)}
+.step-kg button small{display:block;font-size:12px;font-weight:700;margin-top:2px}
+.step-kg .m{border-color:#fca5a5;color:#991b1b}.step-kg .p{border-color:#86efac;color:#14532d}.step-kg .g{background:#f3f4f6}
+.step-kg button:disabled{opacity:.3}
 .series{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .series span{border-radius:10px;padding:4px 10px;background:var(--craie);border:1px solid var(--trait);font-size:15px}
 .series span.ok{background:var(--ok-pale);border-color:var(--ok)}

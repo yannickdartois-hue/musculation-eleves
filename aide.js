@@ -15,7 +15,7 @@ window.EPS_AIDE = {
       {t:'Sécurité', html:`<p>Jamais d'effort à 100 %, jamais moins de 3 répétitions. Un pareur au développé couché. <b>Douleur dans une articulation : STOP</b>, tu préviens le professeur.</p>`}
     ,
 {t:'🆕 Charges, côté faible, fin de cours',html:`<ul>
-<li><b>Charges</b> : les boutons de disques ont maintenant <b>± 0,5 kg</b> pour les petits disques.</li>
+<li><b>Régler la charge</b> : 4 boutons <b>−5 kg, −1 kg, +1 kg, +5 kg</b> sur la charge <b>au total, barre comprise</b>. L’appli te montre ensuite les disques à mettre de chaque côté (dessin + « Sur chaque côté »).</li>
 <li><b>Exercices avec un haltère ou une jambe à la fois</b> (tirage bûcheron, split squat bulgare…) : la charge est celle <b>d’une seule main</b>. Fais le test avec <b>ton côté le plus faible</b>, et commence chaque série par lui : l’autre côté fait le même nombre de répétitions.</li>
 <li><b>Exercice 17 · Split squat bulgare</b> (pied arrière sur un step) : pour charger les cuisses sans machine. Fiche et vidéo dans l’atelier.</li>
 <li>Les exercices 10 et 13 sont nommés <b>bras fléchis</b> (extension triceps barre) et <b>bras tendus</b> (pull-over sur steps).</li>
