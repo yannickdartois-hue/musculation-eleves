@@ -700,8 +700,11 @@ function lancerBinome(){
   const E2 = B.e.slice(0, 2), ats = [$('cb0').value, $('cb1').value];fermerFen();
   const P = E2.map((e, i) => {const at = ats[i], a = atelier(at), p = prevuDe(e, SEANCE, at) || {}, M = MOBILES[p.mob] || {};
     const ch = p.charge && p.charge.charge ? fmtKg(p.charge.charge) : (a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
-    const ap = approche(a, p);return {prenom:prenom(e.nom), nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, bloque:p.mob === 'volume' || p.mob === 'puiss', approche:ap ? ap.txt : '', rappel:rappelMobile(p.mob), compo:p.charge ? p.charge.compo : '', series:p.series || 3, reps:p.reps || 10, temps:!!a.temps, chargeTxt:ch, recupS:M.recupS || 90, cle:POINT_CLE[at] || ''}});
-  MinuteurM.binome(P, {onFin:r => {
+    const ap = approche(a, p);return {prenom:prenom(e.nom), nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, bloque:p.mob === 'volume' || p.mob === 'puiss', approche:ap ? ap.txt : '', rappel:rappelMobile(p.mob), compo:p.charge ? p.charge.compo : '', series:p.series || 3, reps:p.reps || 10, temps:!!a.temps, chargeTxt:ch, recupS:M.recupS || 90, cle:POINT_CLE[at] || '', at, sup:supDe(e, at), charge:p.charge && p.charge.charge ? p.charge.charge : null}});
+  /* v2.60 : barre / haltères partagés — même suivi que dans le test 10 RM (B.barres) */
+  const barre = i => {const q = P[i], b = q.sup && B.barres && B.barres[q.at];return b && b.sup === q.sup && Date.now() - b.t < 3 * 3600e3 ? b : null};
+  const onSerie = i => {const q = P[i];if(q.charge == null || !q.sup)return;B.barres = B.barres || {};B.barres[q.at] = {ch:q.charge, sup:q.sup, el:i, t:Date.now()};sauver()};
+  MinuteurM.binome(P, {barre, onSerie, onFin:r => {
     E2.forEach((e, i) => {const at = ats[i], s = sea(e, SEANCE);s.exos = s.exos || {};const x = s.exos[at] = s.exos[at] || {}, p = prevuDe(e, SEANCE, at);
       if(r.faites[i] > 0)x.real = {series:r.faites[i], reps:p ? p.reps : 10, charge:p && p.charge ? p.charge.charge : null, niv:p ? p.niv : null, diff:!!(p && r.faites[i] !== p.series)};
       if(r.cle[i]){x.avis = x.avis || {signes:[], conseil:''};x.avis.par = E2[1 - i].nom;x.avis.cle = r.cle[i]}});

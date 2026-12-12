@@ -146,7 +146,7 @@ const dyn = t => `<span class="dyn">${esc(t)}</span>`;
 function binome(P, opts){
   const N = P.map(p => Math.max(1, nb(p.series)));
   const st = P.map(() => ({faites:0, repos:null, bip:false, depart:null, trans:null, cle:null, finTr:false}));
-  let qui = 0, tick = null, TR = lireTr(), cleStruct = '';
+  let qui = 0, tick = null, TR = lireTr(), cleStruct = '', regl = false;
   st[0].trans = Date.now();
   const div = document.createElement('div');div.className = 'chb';div.setAttribute('role', 'dialog');div.setAttribute('aria-modal', 'true');document.body.appendChild(div);
   document.documentElement.classList.add('chrono-ouvert');eveil(true);
@@ -154,53 +154,70 @@ function binome(P, opts){
   const reposRestant = i => st[i].repos == null ? 0 : P[i].recupS - (Date.now() - st[i].repos) / 1000;
   const pills = i => `<div class="chb-pills" aria-label="séries">${Array.from({length:N[i]}, (_, k) => `<span class="${k < st[i].faites ? 'ok' : k === st[i].faites && qui === i ? 'ici' : ''}">${k + 1}</span>`).join('')}</div>`;
   const rappel = p => p.rappel ? `<p class="chb-rap">📋 ${esc(p.rappel)}</p>` : '';
+  /* v2.60 : chaque moitié dit une seule chose — préparer (bleu nuit), soulever (vert), récupérer (rouge), coacher (clair).
+     Le partenaire donne son avis sur la série qu'il vient de regarder en haut de SA préparation. Réglages derrière ⚙. */
+  const G = root, SUPS = () => (typeof SUPPORTS !== 'undefined' ? SUPPORTS : null), kg = x => String(+(+x).toFixed(1)).replace('.', ',') + ' kg';
+  const nomP = i => `<span class="chb-nom n${'AB'[i]}">${esc(P[i].prenom)}</span>`;
+  const serieTxt = i => `Série ${Math.min(st[i].faites + 1, N[i])} / ${N[i]}`;
+  function chargeBloc(i){const p = P[i];
+    if(p.charge == null || !p.sup || !SUPS() || !SUPS()[p.sup])return `<p class="chb-charge"><b>${esc(p.chargeTxt || p.nom)}</b>${p.chargeTxt ? ' · ' + esc(p.nom) : ''}</p>`;
+    const S = SUPS()[p.sup], d = G.disquesCote ? G.disquesCote(p.sup, p.charge) : [], hal = S.unite === 'par haltère' || !!S.un;
+    let bar = '';try{const b = opts.barre && opts.barre(i);if(b && b.el !== i && Math.abs(b.ch - p.charge) > 1e-9 && G.diffDisques)bar = `<div class="chb-barre">🔄 ${hal ? 'Les haltères sont' : 'La barre est'} à <b>${kg(b.ch)}</b> (${esc(P[b.el] ? P[b.el].prenom : '')})${G.diffDisques(p.sup, b.ch, p.charge)}</div>`;
+      else if(b && b.el !== i)bar = `<div class="chb-barre ok">✓ Déjà à ${kg(p.charge)} : rien à changer.</div>`}catch(e){}
+    return `<div class="chb-kg">${kg(p.charge)} <small>${esc(G.libTotal ? G.libTotal(p.sup) : '')}</small><span class="chb-ex">${esc(p.nom)}</span></div>${bar}
+      ${G.dessinBarre ? `<div class="chb-dessin">${G.dessinBarre(p.sup, p.charge)}</div>` : ''}
+      <p class="chb-cote">${d.length ? `Sur chaque côté${hal && !S.un ? ' de chaque haltère' : ''} : ${d.map(x => String(x).replace('.', ',') + ' kg').join(' + ')}` : (hal ? 'Haltère' : 'Barre') + ' seule, sans disque'}</p>`;
+  }
+  function avisSur(o){   // avis sur la série que l'on vient de regarder (o = celui qui a soulevé)
+    const a = P[o];if(!a.cle || !st[o].faites)return '';const c = st[o].cle;
+    return `<div class="chb-avis"><p>${esc(a.prenom)} : 🎯 ${esc(a.cle)} ?</p><div class="chb-cb"><button type="button" class="${c === '1' ? 'on' : ''}" data-b="cle" data-o="${o}" data-v="1" aria-pressed="${c === '1'}">✓ Tenu</button><button type="button" class="${c === '0' ? 'on' : ''}" data-b="cle" data-o="${o}" data-v="0" aria-pressed="${c === '0'}">✗ À revoir</button></div></div>`}
+  function regarde(i, fort){const o = 1 - i, a = P[o];if(!a.cle)return '';
+    return `<div class="chb-cle${fort ? ' fort' : ''}"><b>${st[o].depart != null && Date.now() >= st[o].depart ? 'REGARDE' : 'PENDANT SA SÉRIE, REGARDE'}</b>🎯 ${esc(a.cle)}</div>`}
   function moitie(i){
     const p = P[i], s = st[i], o = 1 - i, autre = P[o], now = Date.now();
-    if(fini(i))return `<section class="chb-m fin"><div class="chb-l"><b>${esc(p.prenom)}</b> · ✓ TERMINÉ</div><p>${esc(p.nom)} : ${N[i]} séries faites.${!fini(o) ? ` Tu restes coach de ${esc(autre.prenom)} jusqu'à la fin.` : ''}</p>${!fini(o) ? coach(i) : ''}</section>`;
+    if(fini(i))return `<section class="chb-m fin"><div class="chb-l">${nomP(i)} ✓ Terminé</div><p>${esc(p.nom)} : ${N[i]} séries faites.${!fini(o) ? ` Tu restes coach de ${esc(autre.prenom)} jusqu'à la fin.` : ''}</p>${!fini(o) ? regarde(i) + avisSur(o) : ''}</section>`;
     if(qui === i){
-      /* 1. préparation : transition pour changer les disques, puis « JE SUIS PRÊT » */
+      /* 1. préparation (bleu nuit) : avis sur le partenaire, charge à mettre, puis « JE SUIS PRÊT » */
       if(s.depart == null){
         const r = reposRestant(i), tr = s.trans == null ? 0 : TR - (now - s.trans) / 1000;
         const bloque = r > 0 && (p.bloque || fini(o)) && s.repos != null, attentionRec = r > 0 && s.repos != null && !bloque;
-        return `<section class="chb-m prep"><div class="chb-l"><b>${esc(p.prenom)}</b> · 🔧 PRÉPARE TA CHARGE</div>${pills(i)}
-          <p class="chb-charge"><b>${esc(p.chargeTxt || p.nom)}</b>${p.chargeTxt ? ' · ' + esc(p.nom) : ''}${p.compo ? `<br><span>${esc(p.compo)}</span>` : ''}</p>
-          ${s.faites === 0 && p.approche ? `<p class="chb-rap">🔸 Série d'approche avant : ${esc(p.approche)}</p>` : ''}
-          ${tr > 0 ? `<p class="chb-rec">Temps pour changer les disques : <b>${dyn(mmss(tr))}</b></p>` : `<p class="chb-rec">${s.faites || i ? 'Barre prête ? Partenaire en place pour parer ?' : 'Barre chargée ? Partenaire en place ?'}</p>`}
+        return `<section class="chb-m prep"><div class="chb-l">${nomP(i)} Prépare ta charge</div><p class="chb-sous">${serieTxt(i)}${tr > 0 && (s.faites || st[o].faites) ? ` · ${dyn(mmss(tr))} pour changer` : ''}</p>
+          ${avisSur(o)}${chargeBloc(i)}
+          ${s.faites === 0 && p.approche ? `<p class="chb-rap">🔸 D'abord la série d'approche : ${esc(p.approche)}</p>` : ''}
           ${bloque ? `<p class="chb-att">⏸ Récupération obligatoire${p.bloque ? ' en ' + esc(p.mobNom || '') : ''} : encore ${dyn(mmss(r))}</p>` : attentionRec ? `<p class="chb-att">⚠️ Récupération conseillée : encore ${dyn(mmss(r))}</p>` : ''}
-          <div class="chb-tr"><span>Transition</span><button type="button" data-b="tr" data-v="-10" aria-label="moins 10 secondes">−10 s</button><b>${TR} s</b><button type="button" data-b="tr" data-v="10" aria-label="plus 10 secondes">+10 s</button></div>
-          ${root.EPSSifflet ? root.EPSSifflet.bouton() : ''}<button type="button" class="chb-bt" data-b="pret"${bloque ? ' disabled' : ''}>${bloque ? 'Attends la fin de ta récupération' : '✋ JE SUIS PRÊT'}</button></section>`;
+          <button type="button" class="chb-bt" data-b="pret"${bloque ? ' disabled' : ''}>${bloque ? 'Attends la fin de ta récupération' : '✋ JE SUIS PRÊT'}</button></section>`;
       }
       /* 2. décompte 3 s */
-      if(now < s.depart)return `<section class="chb-m prep"><div class="chb-l"><b>${esc(p.prenom)}</b> · ⏳ ATTENTION…</div><div class="chb-t">${dyn(String(Math.max(1, Math.ceil((s.depart - now) / 1000))))}</div>${pills(i)}<p>${esc(p.nom)}${p.chargeTxt ? ' · ' + esc(p.chargeTxt) : ''}</p></section>`;
-      /* 3. travail */
+      if(now < s.depart)return `<section class="chb-m prep"><div class="chb-l">${nomP(i)} Attention…</div><div class="chb-t">${dyn(String(Math.max(1, Math.ceil((s.depart - now) / 1000))))}</div><p class="chb-sous">${serieTxt(i)} · ${esc(p.nom)}${p.chargeTxt ? ' · ' + esc(p.chargeTxt) : ''}</p></section>`;
+      /* 3. effort (vert) */
       const e = (now - s.depart) / 1000;
-      return `<section class="chb-m trav"><div class="chb-l"><b>${esc(p.prenom)}</b> · 💪 TRAVAIL</div>${pills(i)}
-        <div class="chb-ligne"><img src="${esc(p.img || '')}" alt="" onerror="this.remove()"><div><div class="chb-t">${dyn(p.temps ? mmss(nb(p.reps) - e) : mmss(e))}</div>
-        <p><b>Série ${s.faites + 1}/${N[i]}</b> · ${esc(String(nb(p.reps)))} ${p.temps ? 's' : 'rép.'}${p.chargeTxt ? ' · ' + esc(p.chargeTxt) : ''}<br>${esc(p.nom)}</p></div></div>
-        ${rappel(p)}<button type="button" class="chb-bt" data-b="fin">✓ Série finie</button></section>`;
+      return `<section class="chb-m trav"><div class="chb-l">${nomP(i)} ${serieTxt(i)}</div><p class="chb-sous">${esc(String(nb(p.reps)))} ${p.temps ? 's' : 'répétitions'}${p.chargeTxt ? ' · ' + esc(p.chargeTxt) : ''} · ${esc(p.nom)}</p>
+        <div class="chb-t chb-centre">${dyn(p.temps ? mmss(nb(p.reps) - e) : mmss(e))}</div>
+        ${rappel(p)}<button type="button" class="chb-bt" data-b="fin">✓ SÉRIE FINIE</button></section>`;
     }
+    /* le partenaire : coach (clair) avant sa 1re série, récupération (rouge) ensuite */
+    if(s.repos == null)return `<section class="chb-m coach"><div class="chb-l">${nomP(i)} Tu coaches ${esc(autre.prenom)}</div>${regarde(i, st[o].depart != null && now >= st[o].depart)}
+      <p class="chb-sous">${st[o].depart != null && now >= st[o].depart ? 'Tu donnes ton avis quand ' + esc(autre.prenom) + ' a fini.' : 'Tu commences après ' + esc(autre.prenom) + '. Place-toi pour parer.'}</p></section>`;
     const r = reposRestant(i);
-    return `<section class="chb-m rep"><div class="chb-l"><b>${esc(p.prenom)}</b> · ⏸ REPOS</div>${pills(i)}
-      <p class="chb-rec">${s.repos == null ? 'Tu commences après ' + esc(autre.prenom) + '.' : r <= 0 ? 'Récupération minimale faite ✓' : 'Récupération : encore <b>' + dyn(mmss(r)) + '</b>'}</p>${coach(i)}</section>`;
+    return `<section class="chb-m rep"><div class="chb-l">${nomP(i)} ${r <= 0 ? 'Récupération faite ✓' : 'Récupère · ' + dyn(mmss(r))}</div><p class="chb-sous">${serieTxt(i)} ensuite · tu coaches ${esc(autre.prenom)}</p>${regarde(i)}</section>`;
   }
-  function coach(i){const o = 1 - i, a = P[o], c = st[o].cle;
-    return `<div class="chb-coach">👀 <b>Tu regardes ${esc(a.prenom)}</b>${a.cle ? ` : 🎯 ${esc(a.cle)}` : ''}<div class="chb-cb"><button type="button" class="${c === '1' ? 'on' : ''}" data-b="cle" data-o="${o}" data-v="1" aria-pressed="${c === '1'}">✓ Tenu</button><button type="button" class="${c === '0' ? 'on' : ''}" data-b="cle" data-o="${o}" data-v="0" aria-pressed="${c === '0'}">✗ À revoir</button></div></div>`}
   /* rendu : structure réécrite seulement si elle change, sinon mise à jour des chiffres */
   function rendu(force){
     let h;
     if(fini(0) && fini(1))h = `<div class="chb-fin"><h2>🎉 Binôme terminé</h2>${P.map((p, i) => `<p><b>${esc(p.prenom)}</b> : ${esc(p.nom)}, ${st[i].faites} séries${st[i].cle ? ` · point clé ${st[i].cle === '1' ? 'tenu ✓' : 'à revoir'} (vu par ${esc(P[1 - i].prenom)})` : ''}</p>`).join('')}
-        <p>Enregistre, puis chacun note son ressenti et son coach écrit son conseil.</p><button type="button" class="chb-bt" data-b="ok">✓ Enregistrer les deux</button><button type="button" class="chb-bt sec" data-b="quit">Fermer sans enregistrer</button></div>`;
-    else h = `<button type="button" class="chb-x" data-b="quit" aria-label="Quitter">✕</button>${moitie(0)}${moitie(1)}`;
+        ${P.map((p, i) => !st[i].cle && p.cle && st[i].faites ? avisSur(i) : '').join('')}<p>Enregistre, puis chacun note son ressenti et son coach écrit son conseil.</p><button type="button" class="chb-bt" data-b="ok">✓ Enregistrer les deux</button><button type="button" class="chb-bt sec" data-b="quit">Fermer sans enregistrer</button></div>`;
+    else h = `<div class="chb-outils"><button type="button" class="chb-x2" data-b="regl" aria-label="Réglages : transition et sifflet" aria-expanded="${regl}">⚙</button><button type="button" class="chb-x2" data-b="quit" aria-label="Quitter">✕</button></div>${regl ? `<div class="chb-regl"><div class="chb-tr"><span>Temps pour changer les disques</span><button type="button" data-b="tr" data-v="-10" aria-label="moins 10 secondes">−10 s</button><b>${TR} s</b><button type="button" data-b="tr" data-v="10" aria-label="plus 10 secondes">+10 s</button></div>${root.EPSSifflet ? root.EPSSifflet.bouton() : ''}<button type="button" class="chb-bt sec" data-b="regl">Fermer les réglages</button></div>` : ''}${moitie(0)}${moitie(1)}`;
     const k = h.replace(/<span class="dyn">[^<]*<\/span>/g, '#');
     if(force || k !== cleStruct){cleStruct = k;div.innerHTML = h;return}
     const v = [...h.matchAll(/<span class="dyn">([^<]*)<\/span>/g)].map(m => m[1]), els = div.querySelectorAll('.dyn');
     els.forEach((el, n) => {const t = (v[n] || '').replace(/&amp;/g, '&');if(el.textContent !== t)el.textContent = t});
   }
-  function bascule(){const i = qui;st[i].faites++;st[i].repos = Date.now();st[i].bip = false;st[i].depart = null;son(1320, .35);
+  function bascule(){const i = qui;try{opts.onSerie && opts.onSerie(i)}catch(e){}st[i].faites++;st[i].repos = Date.now();st[i].bip = false;st[i].depart = null;son(1320, .35);
     const o = 1 - i;if(!fini(o))qui = o;st[qui].trans = Date.now();st[qui].finTr = false;st[qui].depart = null;if(fini(0) && fini(1) && !SIF('fin'))son(880, .6);rendu()}
   div.addEventListener('click', ev => {const b = ev.target.closest('[data-b]');if(!b || b.disabled)return;const a = b.dataset.b;
     if(a === 'fin'){bascule();return}
     if(a === 'pret'){st[qui].depart = Date.now() + 3000;son(880, .12);rendu();return}
+    if(a === 'regl'){regl = !regl;rendu();return}
     if(a === 'tr'){TR = Math.max(0, Math.min(TR_MAX, TR + +b.dataset.v));ecrireTr(TR);rendu();return}
     if(a === 'cle'){const o = +b.dataset.o;st[o].cle = st[o].cle === b.dataset.v ? null : b.dataset.v;rendu();return}
     if(a === 'ok'){fermer();opts.onFin && opts.onFin({cle:st.map(s => s.cle), faites:st.map(s => s.faites)});return}

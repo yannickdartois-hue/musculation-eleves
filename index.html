@@ -390,7 +390,7 @@ p.onglet-aide{background:none!important;border:0!important;padding:0!important;m
 .chb{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:#0f172a;color:#fff}
 .chb-m{flex:1 1 50%;min-height:0;overflow:auto;padding:10px 14px;display:flex;flex-direction:column;gap:6px;border-bottom:4px solid #0f172a;transition:background .3s}
 .chb-m:first-of-type{padding-top:max(10px,env(safe-area-inset-top))}
-.chb-m.trav{background:#15803d}.chb-m.rep{background:#b91c1c}.chb-m.prep{background:#b45309}.chb-m.fin{background:#1e3a8a}
+.chb-m.trav{background:#15803d}.chb-m.rep{background:#b91c1c}.chb-m.prep{background:#12222b}.chb-m.fin{background:#334155}.chb-m.coach{background:#f3f5f8;color:#1c2128}   /* v2.60 : couleurs de la charte (préparer bleu nuit, effort vert, repos rouge) */
 .chb-l{font:900 clamp(22px,6vw,40px)/1.05 "Archivo",system-ui,sans-serif;letter-spacing:.03em}
 .chb-t{font:900 clamp(40px,11vw,72px)/1 "Archivo",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .chb-ligne{display:flex;gap:12px;align-items:center}.chb-ligne img{width:34%;max-width:170px;max-height:22vh;object-fit:contain;background:#fff;border-radius:12px}
@@ -476,7 +476,7 @@ h3 .titre-fiche{font-size:inherit;min-height:0}
 .chb-rap{background:rgba(0,0,0,.22);border-radius:10px;padding:6px 10px;margin:0;font-size:16px}
 .chb-charge{font-size:18px;margin:2px 0}.chb-charge span{font-size:16px;opacity:.95}
 .chb-tr{display:flex;align-items:center;gap:8px;font-size:15px}.chb-tr button{min-width:56px;min-height:48px;border-radius:10px;border:2px solid rgba(255,255,255,.7);background:transparent;color:#fff;font:inherit;font-weight:800}
-.chb-m.prep .chb-bt{color:#9a3412}.chb-bt:disabled{background:rgba(255,255,255,.55);color:#3f3f46}
+.chb-m.prep .chb-bt{color:#12222b}.chb-bt:disabled{background:rgba(255,255,255,.55);color:#3f3f46}
 p.uni{margin:6px 0;padding:8px 10px;border-left:4px solid #c2410c;border-radius:8px;background:#fff7ed;color:#1c2128}.se-compact{align-items:flex-start}.se-tt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;flex:1}.se-l2b{flex-basis:100%;display:flex;align-items:center;gap:8px}.se-tt .se-h2{flex:1;min-width:0;margin:2px 0 0;font-size:22px;line-height:1.15}.se-tt .se-mob{min-height:40px;font-size:15px;padding:0 10px}
 .fin-rappel{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:#ecfccb;border:2px solid var(--act,#4d7c0f);font-weight:700;font-size:16px}.fin-rappel .bt{min-height:48px}
 .fin-go{display:block;width:100%;margin-top:6px;min-height:48px}.fin-cours{border:2px solid var(--act,#4d7c0f)}.fin-cours.ok{background:#f7fee7}.fin-l{list-style:none;padding:0;margin:6px 0 10px}.fin-l li{padding:6px 0;font-size:17px;border-bottom:1px solid #e5e7eb}.fin-l li.non{color:#7c2d12}.fin-l li.abs{color:#64748b}.fin-qr{min-height:60px;font-size:19px}
@@ -517,6 +517,24 @@ button.cm-l{cursor:pointer}.cm-l.cm-ok{background:#f0fdf4;border-color:#86efac}
 /* v2.50 : série compacte, tout le comptage sur un écran */
 #ecranTest.ph-serie .barre-svg{height:62px}#ecranTest.ph-serie .ch-calc{display:none}#ecranTest.ph-serie .charger{padding:6px 10px;margin:4px 0}#ecranTest.ph-serie .ch-action{font-size:16px}
 #ecranTest.ph-serie .charge-grande{font-size:38px}#ecranTest.ph-serie .compteur{margin:0;font-size:70px}#ecranTest.ph-serie .compteur small{font-size:14px}#ecranTest.ph-serie .bt.geant{min-height:74px;font-size:30px}#ecranTest.ph-serie .barre-svg{height:52px}#ecranTest.ph-serie .ch-coll{font-size:13px;margin:0}#ecranTest.ph-serie .dix-faites{margin-top:6px}
+
+/* v2.60 : chrono binôme lisible */
+.chb .chb-l{font-size:clamp(21px,5.6vw,30px);letter-spacing:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:92px}
+.chb-nom{border-radius:999px;padding:2px 12px;font-size:.72em;color:#fff;letter-spacing:0}.chb-nom.nA{background:#1d4ed8}.chb-nom.nB{background:#c2410c}
+.chb-m+.chb-m .chb-l{padding-right:0}
+.chb-sous{margin:0;font-size:15px;opacity:.92}.chb-m.coach .chb-sous{color:#5b6470;opacity:1}
+.chb-kg{font:900 40px/1 "Archivo",system-ui,sans-serif}.chb-kg small{font:600 15px system-ui,sans-serif;opacity:.85}.chb-ex{display:block;font:600 15px system-ui,sans-serif;opacity:.85;margin-top:2px}
+.chb-dessin{background:#fff;border-radius:12px;padding:2px 6px}.chb-dessin svg{height:54px;width:100%;display:block}
+/* celui qui agit prend la place ; le partenaire (coach ou récupération) se contente du nécessaire */
+.chb-m.prep,.chb-m.trav{flex:1 1 auto}.chb-m.rep,.chb-m.coach{flex:0 0 auto;max-height:42%}.chb-m.fin{flex:1 1 auto}
+.chb-cote{margin:0;font-size:15px}
+.chb-barre{background:#fff7ed;color:#7c2d12;border-radius:10px;padding:6px 10px;font-size:15px}.chb-barre.ok{background:#f0fdf4;color:#14532d}.chb-barre .ch-diff{margin:2px 0 0}
+.chb-avis{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 10px}.chb-avis p{margin:0;font-size:16px}
+.chb-cle{background:#fff;color:#1c2128;border:2px solid #cbd5e1;border-radius:12px;padding:8px 10px;font-size:16px;line-height:1.35}.chb-cle b{display:block;font-size:13px;color:#5b6470}.chb-cle.fort{font-size:20px}
+.chb-centre{text-align:center}
+.chb-outils{position:absolute;right:10px;top:max(8px,env(safe-area-inset-top));z-index:3;display:flex;gap:8px}
+.chb-x2{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);color:#fff;font-size:18px}
+.chb-regl{position:absolute;left:10px;right:10px;top:calc(56px + env(safe-area-inset-top));z-index:4;background:#12222b;border:2px solid #fff;border-radius:14px;padding:12px;display:grid;gap:10px}
 </style>
 <link rel="stylesheet" href="eps-charte-v1.css">
 </head>
