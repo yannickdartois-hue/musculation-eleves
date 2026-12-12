@@ -38,6 +38,6 @@ ecrans.push(
   {nom:'Chrono binôme · Léa prépare', principal:'[data-b="pret"]', aller:chrono},
   {nom:'Chrono binôme · Léa soulève', principal:'[data-b="fin"]', attente:3600, aller:async p => {await js(p, () => document.querySelector('[data-b="pret"]').click())}},
   {nom:'Chrono binôme · Hugo juge et prépare', principal:'.chb-m.prep [data-b="pret"]', aller:async p => {await js(p, () => document.querySelector('[data-b="fin"]').click())}},
-  {nom:'Chrono binôme · réglages', aller:async p => {await js(p, () => document.querySelector('[data-b="regl"]').click())}},
+  {nom:'Chrono binôme · réglages', couche:'.chb-regl', aller:async p => {await js(p, () => document.querySelector('[data-b="regl"]').click())}},
 );
 V.lancer({appli:'musculation-eleves', ecrans});

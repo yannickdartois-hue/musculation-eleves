@@ -4,7 +4,8 @@
    Chaque appli a sa fiche tests/parcours.js qui appelle :
      require('./eps-verif.js').lancer({appli, url, ecrans})
    Un écran qui n'existe pas dans cette appli (séquence absente…) : aller() lance une erreur contenant « SAUTER ».
-   ecrans : liste de {nom, aller: async page => {...}, principal?: 'sélecteur', max?: nb d'écrans de défilement}
+   ecrans : liste de {nom, aller: async page => {...}, principal?: 'sélecteur', max?: nb d'écrans de défilement, couche?: 'sélecteur'}
+     - couche : fenêtre posée par-dessus l'écran (réglages, menu) : seuls ses boutons sont contrôlés ;
      - aller() amène la page sur l'écran voulu (clics d'élève ou état interne de l'appli) ;
      - principal : le bouton que l'élève doit voir SANS faire défiler (avertissement sinon) ;
      - max : nombre d'écrans de défilement au-delà duquel on avertit (charte : 3 par séquence).
@@ -46,6 +47,7 @@ function controler(opt){
   let couche = document.body;
   for(const el of document.querySelectorAll('body *')){const s = getComputedStyle(el);if(s.position !== 'fixed' || !visible(el))continue;const r = el.getBoundingClientRect();
     if(r.width >= W * .9 && r.height >= H * .5 && el.querySelector('button,input,select,a'))couche = el}
+  if(opt.couche && document.querySelector(opt.couche))couche = document.querySelector(opt.couche);   // fenêtre posée par-dessus (réglages…) : on ne contrôle qu'elle
   // la page déborde à droite
   if(document.documentElement.scrollWidth > W + 1)out.err.push(`La page est plus large que l'écran (${document.documentElement.scrollWidth} px pour ${W} px) : il faut défiler de côté.`);
   // longueur
@@ -121,7 +123,7 @@ async function lancer({appli, url, ecrans, avant}){
         await e.aller(page);await page.waitForTimeout(e.attente || 350);
         await page.evaluate(() => {document.documentElement.style.scrollBehavior = 'auto';const t = document.querySelector('[id^="ecran"].ecran,.chb,.fen,.modal.on');if(t && t.scrollTop)t.scrollTop = 0;window.scrollTo({top:0, behavior:'instant'})});
         await page.waitForTimeout(400);
-        const c = await page.evaluate(controler, {max:e.max, principal:e.principal});
+        const c = await page.evaluate(controler, {max:e.max, principal:e.principal, couche:e.couche});
         Object.assign(r, c);
       }catch(x){if(/SAUTER/.test(String(x.message || x)))saute = true;else r.err.push(`Étape impossible : ${String(x.message || x).split('\n')[0].slice(0, 160)}`)}
       if(saute){parEcran.get(cle).saute = true;continue}
