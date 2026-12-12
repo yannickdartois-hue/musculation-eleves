@@ -59,7 +59,9 @@ function controler(opt){
   for(const el of couche.querySelectorAll('*')){if(n > 4)break;if(!visible(el) || el.closest('svg'))continue;const r = el.getBoundingClientRect();
     if(r.right > W + 2 && r.left < W && !dansDefil(el) && getComputedStyle(el).position !== 'fixed'){out.av.push(`Dépasse à droite de ${Math.round(r.right - W)} px : « ${txt(el)} »`);n++}}
   /* barre fixe collée en haut ou en bas de l'écran (onglets, en-tête) : elle cache normalement ce qui défile dessous */
-  const barreBord = t => {for(let p = t; p && p !== document.body; p = p.parentElement){const q = getComputedStyle(p);if(q.position === 'fixed' || q.position === 'sticky'){const pr = p.getBoundingClientRect();return pr.height < H * .4 && (pr.top <= 2 || pr.bottom >= H - 2)}}return false};
+  /* … et bouton flottant posé en bas (chrono, pouls) : ce qui passe dessous se dégage en faisant défiler ;
+     on vérifie seulement, tout en bas de la page, que rien n'y reste caché */
+  const barreBord = t => {for(let p = t; p && p !== document.body; p = p.parentElement){const q = getComputedStyle(p);if(q.position === 'fixed' || q.position === 'sticky'){const pr = p.getBoundingClientRect();return pr.height < H * .4 && (pr.top <= 2 || pr.bottom >= H - 2 || (q.position === 'fixed' && pr.bottom >= H - 200))}}return false};
   const cache = b => {const r = b.getBoundingClientRect();
     const pts = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 6, r.top + r.height / 2], [r.right - 6, r.top + r.height / 2]];
     const t = pts.map(([x, y]) => document.elementFromPoint(x, y));
