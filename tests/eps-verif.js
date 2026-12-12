@@ -66,6 +66,10 @@ function controler(opt){
     const pts = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 6, r.top + r.height / 2], [r.right - 6, r.top + r.height / 2]];
     const t = pts.map(([x, y]) => document.elementFromPoint(x, y));
     return t.every(e => e && e !== b && !b.contains(e) && !e.contains(b)) ? t[0] : null};
+  // boutons coupés à droite par un cadre qui masque ce qui dépasse (ex. rangée de boutons sous une vidéo)
+  for(const b of couche.querySelectorAll('button')){const r = b.getBoundingClientRect();if(r.width < 2 || n > 6)continue;
+    for(let p = b.parentElement; p && p !== document.body; p = p.parentElement){const q = getComputedStyle(p);
+      if(/(hidden|clip)/.test(q.overflowX) && r.right > p.getBoundingClientRect().right + 2 && r.left < p.getBoundingClientRect().right){out.av.push(`Bouton coupé à droite : « ${txt(b)} »`);n++;break}}}
   // boutons
   const boutons = [...couche.querySelectorAll('button,[role=button],a.bt,select,input:not([type=hidden]):not([type=file])')].filter(visible);
   let petits = [];const toasts = new Set();
