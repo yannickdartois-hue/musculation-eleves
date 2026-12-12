@@ -1,0 +1,30 @@
+# Élève virtuel : l'appli est parcourue en démo sur 3 téléphones à chaque mise en ligne (onglet Actions).
+# Croix rouge = un défaut d'affichage bloquant (bouton caché, page trop large, erreur JavaScript…).
+# Le rapport s'affiche dans le résumé de l'exécution ; les captures sont dans « captures-eleve-virtuel ».
+# Original : mon-EPS/atelier/applis-eleves/tests/eleve-virtuel.yml (recopié par synchroniser.py).
+name: Élève virtuel (affichage téléphone)
+on: [push, workflow_dispatch]
+jobs:
+  eleve-virtuel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer Playwright
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Parcours de l'élève virtuel (3 téléphones)
+        run: |
+          python3 -m http.server 8830 >/dev/null 2>&1 &
+          sleep 1
+          URL=http://localhost:8830/ node tests/parcours.js
+      - name: Captures d'écran et rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-eleve-virtuel
+          path: tests/verif
+          retention-days: 30
