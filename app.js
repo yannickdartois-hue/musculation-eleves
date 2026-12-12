@@ -27,6 +27,10 @@ let ONGLET = 'seance';
 let FICHES_LIBRES = false;   // v2.6 : onglet Fiches consultable depuis l'accueil, sans carnet
 let SEANCE = 'S1';
 let DEMO = false;
+/* 12/12/2026 : protéger le carnet contre l'effacement automatique du navigateur (Safari peut vider le stockage
+   d'un site non installé après quelques jours sans visite). Demandé une fois par ouverture de l'appli. */
+let PERSIST_DEMANDE = false;
+function protegerStockage(){if(PERSIST_DEMANDE || DEMO)return;PERSIST_DEMANDE = true;try{navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {})}catch(e){}}
 /* v4.0 : une phrase en tête de chaque onglet pour dire à quoi il sert */
 const AIDE_ONGLET = {seance:"✏️ <b>On remplit ici pendant le cours</b> : échauffement, exercices, chrono, ressentis, coaching. Tout s'enregistre dans ton carnet.",
  charges:"⚖️ <b>Tes charges max</b> (une par atelier) et la calculette : la charge à mettre selon le %.",
@@ -162,7 +166,7 @@ async function creer(){
   if(!/^\d{4}$/.test(code))return toast('Le code secret : 4 chiffres.');
   const id = uid();
   B = {id, v:1, app:'musculation-eleves', classe, cree:jour(), maj:Date.now(), equipe:'', listes:{}, motsClasse:[], envois:[], e:noms.map(nouvelEleve), code:await empreinte(id, code)};SEL = {classe:'', noms:[]};
-  P = 0;ONGLET = 'seance';SEANCE = 'S1';sauver();ecrire(CLE_DERNIER, id);rendre();window.scrollTo(0, 0);
+  P = 0;ONGLET = 'seance';SEANCE = 'S1';sauver();ecrire(CLE_DERNIER, id);protegerStockage();rendre();window.scrollTo(0, 0);
 }
 function ouvrir(id){
   const c = CARNETS[id];if(!c)return;
@@ -179,7 +183,7 @@ async function codeOubli(id){
 async function validerCode(id){
   const c = CARNETS[id];if(!c)return;
   if(await empreinte(id, $('oCode').value.trim()) !== c.code){$('oErr').textContent = 'Code faux.';return}
-  B = c;P = 0;reprendreTests();ONGLET = 'seance';SEANCE = seanceEnCours();ecrire(CLE_DERNIER, id);fermerFen();rendre();window.scrollTo(0, 0);
+  B = c;P = 0;reprendreTests();ONGLET = 'seance';SEANCE = seanceEnCours();ecrire(CLE_DERNIER, id);protegerStockage();fermerFen();rendre();window.scrollTo(0, 0);
 }
 function seanceEnCours(){ // première séance sans saisie, sinon la dernière
   for(const S of SEANCES_IDS)if(!B.e.some(e => (e.seances[S] && Object.keys(e.seances[S]).length) || (S === 'S2' && Object.keys(e.tests).length)))return S;
@@ -1429,6 +1433,9 @@ function vueEnvoyer(){
     <div class="puces">${SEANCES_IDS.map(S => `<button type="button" class="${S === SEANCE ? 'ici' : ''}${B.e.some(x => Object.keys(x.seances[S] || {}).length) ? ' fait' : ''}" data-qrseance="${S}">${S}</button>`).join('')}</div>
     <button type="button" class="bt act pleine" data-qrseance="${SEANCE}">▦ Montrer le QR au prof · ${SEANCE}</button>
     <p class="small muted">Une autre séance ? Touche son numéro.</p></section>
+   ${!DEMO && !installeeV() ? `<section class="carte"><h3>📲 Installe l'appli</h3>
+    <p>Ajoutée à l'écran d'accueil, elle garde ton carnet. Sinon, le téléphone peut l'effacer après quelques jours.</p>
+    <details><summary>Comment ?</summary><p class="small">iPhone (Safari) : bouton Partager ⬆, puis « Sur l'écran d'accueil ».<br>Android (Chrome) : menu ⋮, puis « Ajouter à l'écran d'accueil » ou « Installer l'appli ».<br>Ensuite, ouvre toujours l'appli depuis son icône.</p></details></section>` : ''}
    <section class="carte"><h3>📤 Secours : fichier pour le Nuage</h3>
     <button type="button" class="bt act pleine" data-act="exporter">Télécharger le carnet</button>${CLASSES[B.classe] && CLASSES[B.classe].u ? `<a class="bt pleine" style="margin-top:8px" href="${esc(CLASSES[B.classe].u)}" target="_blank" rel="noopener">☁️ Ouvrir le dépôt Nuage de la classe</a>` : ''}${navigator.share ? `<button type="button" class="bt pleine" style="margin-top:8px" data-act="partager">Partager le fichier</button>` : ''}
     <p class="small muted">${der ? 'Dernier envoi : ' + esc(der) : 'Pas encore envoyé.'}</p></section>
