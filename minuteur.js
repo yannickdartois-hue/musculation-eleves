@@ -170,7 +170,7 @@ function binome(P, opts){
   }
   function avisSur(o){   // avis sur la série que l'on vient de regarder (o = celui qui a soulevé)
     const a = P[o];if(!a.cle || !st[o].faites)return '';const c = st[o].cle;
-    return `<div class="chb-avis"><p>${esc(a.prenom)} : 🎯 ${esc(a.cle)} ?</p><div class="chb-cb"><button type="button" class="${c === '1' ? 'on' : ''}" data-b="cle" data-o="${o}" data-v="1" aria-pressed="${c === '1'}">✓ Tenu</button><button type="button" class="${c === '0' ? 'on' : ''}" data-b="cle" data-o="${o}" data-v="0" aria-pressed="${c === '0'}">✗ À revoir</button></div></div>`}
+    return `<div class="chb-avis"><p>${esc(a.prenom)} a tenu : 🎯 ${esc(a.cle)}</p><div class="chb-cb"><button type="button" class="${c === '1' ? 'on' : ''}" data-b="cle" data-o="${o}" data-v="1" aria-pressed="${c === '1'}">✓ Tenu</button><button type="button" class="${c === '0' ? 'on' : ''}" data-b="cle" data-o="${o}" data-v="0" aria-pressed="${c === '0'}">✗ À revoir</button></div></div>`}
   function regarde(i, fort){const o = 1 - i, a = P[o];if(!a.cle)return '';
     return `<div class="chb-cle${fort ? ' fort' : ''}"><b>${st[o].depart != null && Date.now() >= st[o].depart ? 'REGARDE' : 'PENDANT SA SÉRIE, REGARDE'}</b>🎯 ${esc(a.cle)}</div>`}
   function moitie(i){
@@ -192,7 +192,7 @@ function binome(P, opts){
       /* 3. effort (vert) */
       const e = (now - s.depart) / 1000;
       return `<section class="chb-m trav"><div class="chb-l">${nomP(i)} ${serieTxt(i)}</div><p class="chb-sous">${esc(String(nb(p.reps)))} ${p.temps ? 's' : 'répétitions'}${p.chargeTxt ? ' · ' + esc(p.chargeTxt) : ''} · ${esc(p.nom)}</p>
-        <div class="chb-t chb-centre">${dyn(p.temps ? mmss(nb(p.reps) - e) : mmss(e))}</div>
+        ${p.temps ? `<div class="chb-t chb-centre">${dyn(mmss(nb(p.reps) - e))}</div>` : `<div class="chb-t chb-centre">${esc(String(nb(p.reps)))} <small class="chb-u">répétitions</small></div><p class="chb-sous chb-centre">⏱ ${dyn(mmss(e))}</p>`}
         ${rappel(p)}<button type="button" class="chb-bt" data-b="fin">✓ SÉRIE FINIE</button></section>`;
     }
     /* le partenaire : coach (clair) avant sa 1re série, récupération (rouge) ensuite */

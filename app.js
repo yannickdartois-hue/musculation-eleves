@@ -890,7 +890,7 @@ function finirTest(el){delete TS[el];if(T && T.el === el)T = null;garderTests()}
 function iPartenaire(el){if(!B || B.e.length < 2)return -1;const i = el === 0 ? 1 : 0;return absent(B.e[i]) ? -1 : i}
 const mmss = r => Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0');
 function etatTest(st){
-  if(!st)return {t:'aucun test', k:''};
+  if(!st)return {t:'à faire', k:''};   // v2.61 : « aucun test » sonnait comme une erreur
   if(st.phase === 'serie')return {t:'série ' + (st.series.length + 1), k:''};
   if(st.phase === 'recup'){const r = Math.max(0, Math.round((st.recupFin - Date.now()) / 1000));return r ? {t:'récup ' + mmss(r), k:'recup'} : {t:'prêt ✓', k:'pret'}}
   return {t:'à valider', k:''};
@@ -1007,13 +1007,13 @@ function rendreTest(){
   el.className = 'ecran ph-' + T.phase;
   const series = `<div class="series">${T.series.map((s, i) => `<span class="${s.valides >= 10 ? 'ok' : ''}">S${i + 1} : ${fmtKg(s.charge)} × ${s.valides}${s.norep ? ` (${s.norep} No REP)` : ''}</span>`).join('')}</div>`;
   garderTests();
-  let h = ongletsTest() + `<div class="test-tete"><h3>Test 10 RM · ${titreFiche(T.at)}</h3><button type="button" class="lien small" data-act="annulerTest">✕ Quitter</button></div>${T.phase === 'recup' ? '' : `<p class="muted small">${esc(prenom(e.nom))} soulève, le partenaire compte et juge. Série ${T.series.length + (T.phase === 'serie' ? 1 : 0)} sur 5 au maximum.</p>`}${T.phase === 'serie' && !T.series.length && !T.cpt && e.rm[T.at] ? `<p class="small retour">Tu as déjà ta charge de référence ici : touche <b>✕ Quitter</b> pour choisir un autre atelier, ou refais le test.</p>` : ''}${T.phase === 'recup' ? '' : series}`;
+  let h = ongletsTest() + `<div class="test-tete"><h3>${titreFiche(T.at)}</h3><button type="button" class="lien small" data-act="annulerTest">✕ Quitter</button></div>${T.phase === 'recup' ? '' : `<p class="muted small test-sous">Test 10 RM · série ${T.series.length + (T.phase === 'serie' ? 1 : 0)} / 5 max · ${esc(prenom(e.nom))} soulève, le partenaire compte</p>`}${T.phase === 'serie' && !T.series.length && !T.cpt && e.rm[T.at] ? `<p class="small retour">Tu as déjà ta charge de référence ici : touche <b>✕ Quitter</b> pour choisir un autre atelier, ou refais le test.</p>` : ''}${T.phase === 'recup' ? '' : series}`;
   if(T.phase === 'serie'){
     if(BARRE_LEGERE[T.at] && T.sup && T.sup !== a.support)h += `<p class="retour barre-l">🏋️ Avec la <b>barre droite de 1,20 m (${fmtKg(SUPPORTS[T.sup].vide)})</b>, à la place de la barre triceps. <button type="button" class="lien small" data-act="tBarreTri">Revenir à la barre triceps</button></p>`;
     if(!T.series.length)h += uniTest(a);
     const bq = barreDe(T.at, supT()), avant = bq ? bq.ch : T.series.length ? T.series[T.series.length - 1].charge : undefined;
     h += `${T.cpt === 0 ? etatBarre() : ''}<div class="charge-grande">${fmtKg(T.charge)}<small>${libTotal(supT())}</small></div>${T.cpt === 0 ? reglageCharge(supT(), T.charge) + alerteMontee() : ''}${detailCharge(supT(), T.charge, avant, true)}
-     <div class="compteur">${T.cpt}<small>répétitions valides${T.norep ? ` · ${T.norep} No REP` : ''}</small></div>
+     <div class="compteur${T.cpt === 0 && !T.norep ? ' zero' : ''}">${T.cpt}<small>répétitions valides${T.norep ? ` · ${T.norep} No REP` : ''}</small></div>
      <div class="rangee"><button type="button" class="bt ok geant" data-act="tPlus">+ 1</button><button type="button" class="bt danger geant" data-act="tNo">No REP</button></div>
      ${T.cpt < 10 ? `<button type="button" class="bt ok pleine dix-faites" data-act="tDix">✓ 10 répétitions effectuées</button>` : ''}
      <button type="button" class="bt pleine" data-act="tFinSerie" style="margin-top:8px">L'élève s'arrête : fin de la série</button>
@@ -1028,9 +1028,10 @@ function rendreTest(){
       <div class="seg trois rec-choix">${R.map(([k, t, d]) => `<button type="button" class="rr${k}${T.reserve === k ? ' ici' : ''}" data-treserve="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></section>`}
      ${!T.reserve ? `<p class="small muted" style="text-align:center">Réponds d’abord à la question ① : l’appli te dira quoi faire ensuite.</p>`
       : T.reserve === '01' ? `<section class="rec-etape rec-fin"><h4><span class="rec-n">2</span>🎯 Tu as trouvé ton 10 RM : ${fmtKg(T.base)}</h4><p class="small">Arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button></section>`
-      : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${(() => {const bq = barreDe(T.at, supT());return detailCharge(supT(), T.charge, bq ? bq.ch : T.base)})()}
+      : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>
+         ${part ? `${boutonTour()}<p class="small muted" style="text-align:center;margin:4px 0 8px">Pendant ta récup, ${esc(part)} fait sa série. Ton chrono continue.</p>` : ''}
+         ${(() => {const bq = barreDe(T.at, supT());return detailCharge(supT(), T.charge, bq ? bq.ch : T.base)})()}
          <details class="rec-disq"${T.ouvCh ? ' open' : ''}><summary>Changer la charge</summary>${reglageCharge(supT(), T.charge)}${alerteMontee()}</details>
-         ${part ? `${boutonTour()}<p class="small muted" style="text-align:center;margin:4px 0 10px">Pendant que tu récupères, ${esc(part)} fait sa série. Ton chrono continue.</p>` : ''}
          <button type="button" id="tReprendre" class="bt pleine${!part || (T.recupFin || 0) <= Date.now() ? ' act' : ''}" data-act="tSuivante">${part ? 'Je reprends : ' : ''}série suivante à ${fmtKg(T.charge)}</button>
          <button type="button" class="lien small" data-act="tStop" style="display:block;margin:10px auto 0">J’arrête ici (je garde ma meilleure série)</button></section>`}`;
   } else {

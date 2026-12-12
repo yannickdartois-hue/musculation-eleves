@@ -30,7 +30,7 @@ ecrans.push(
   {nom:'Test 10 RM · Hugo arrive', principal:'[data-act="tPlus"]', aller:async p => {await clic(p, '.au-tour')}},
   {nom:'Test 10 RM · Hugo compte 7', principal:'[data-act="tFinSerie"]', aller:async p => {for(let i = 0; i < 7; i++)await clic(p, '[data-act="tPlus"]')}},
   {nom:'Test 10 RM · fin du test de Hugo', aller:async p => {await clic(p, '[data-act="tFinSerie"]')}},
-  {nom:'Test 10 RM · retour de Léa, barre de Hugo', principal:'[data-act="tPlus"]', aller:async p => {await clic(p, '[data-act="tValider"]');await js(p, () => {const b = document.querySelector('.tt-onglets button:not(.ici)') || document.querySelector('[data-tsw]');b && b.click()});await p.waitForTimeout(200);await js(p, () => {const b = document.querySelector('[data-act="tSuivante"]');b && b.click()})}},
+  {nom:'Test 10 RM · retour de Léa, barre de Hugo', principal:'[data-act="tPlus"]', aller:async p => {await clic(p, '[data-act="tValider"]');await p.waitForTimeout(300);/* l'appli repasse d'elle-même à Léa, en récupération */await js(p, () => {const b = document.querySelector('[data-act="tSuivante"]');b && b.click()})}},
 );
 /* chrono binôme (S4) */
 const chrono = async p => {await demo(p);await js(p, () => {SEANCE = 'S4';ONGLET = 'seance';rendre();choixBinome();if(window.EPSSifflet)EPSSifflet.choix = () => false;lancerBinome()})};
