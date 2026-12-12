@@ -488,6 +488,9 @@ figure.vid{margin:6px 0 10px}figure.vid video{width:100%;max-height:60vh;border-
 .rec-etape{border:1px solid var(--bord,#dde2e8);border-radius:14px;padding:10px 12px;margin:10px 0;background:#fff}.rec-etape h4{text-transform:none;letter-spacing:0;color:var(--texte,#1c2128);margin:0 0 8px;display:flex;gap:8px;align-items:flex-start;font-size:17px;line-height:1.25}
 .rec-n{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--act-fonce,#3f6212);color:#fff;font-size:15px}
 .rec-choix button{display:flex;flex-direction:column;gap:2px;padding:10px 4px}.rec-choix button small{font-weight:400;font-size:13px;opacity:.8}
+/* v2.33 : écran de récupération plus lisible (il restait beaucoup de place) */
+#ecranTest .rec-etape h4{font-size:20px;line-height:1.25}#ecranTest .rec-choix button{min-height:110px;font-size:22px;justify-content:center}#ecranTest .rec-choix button small{font-size:15px}#ecranTest .rec-titre{font-size:19px}
+.choix-exos{margin:4px 0 8px;font-size:14px}.choix-exos summary{display:block;cursor:pointer;color:var(--texte,#1c2128);font-weight:700;padding:6px 0}.choix-exos .bt{margin-top:4px}
 .rec-ch{font-size:22px;color:var(--act-fonce,#3f6212)}.rec-fin{border-color:#86efac;background:#f0fdf4}.rec-disq{margin:6px 0 10px}.rec-disq summary{cursor:pointer;font-weight:700;font-size:15px}
 .test-tete{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.test-tete h3{margin:0}.test-tete .lien{flex:none}.num-f{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;margin-right:6px;border-radius:7px;background:#1c2128;color:#fff;font:800 14px/1 var(--d,system-ui);vertical-align:2px;text-decoration:none}.rec-choix button.rr5{background:#ecfdf3;border-color:#86efac;color:#14532d}.rec-choix button.rr24{background:#fff7ed;border-color:#fdba74;color:#7c2d12}.rec-choix button.rr01{background:#fef2f2;border-color:#fca5a5;color:#7f1d1d}
 .rec-choix button.rr5.ici{background:#15803d;border-color:#15803d;color:#fff}.rec-choix button.rr24.ici{background:#ea580c;border-color:#ea580c;color:#fff}.rec-choix button.rr01.ici{background:#b91c1c;border-color:#b91c1c;color:#fff}
@@ -507,7 +510,7 @@ figure.vid{margin:6px 0 10px}figure.vid video{width:100%;max-height:60vh;border-
 <script src="qrcode.js"></script>
 <script src="jsqr.js"></script>
 <script src="eps-lecteur.js"></script>
-<script src="eps-code.js"></script>
+<script src="eps-code.js"></script><script src="eps-pin.js"></script>
 <script src="eps-cours.js"></script>
 <script src="eps-pouls.js"></script>
 <script src="eps-sifflet.js"></script>

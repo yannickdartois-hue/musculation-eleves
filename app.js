@@ -98,7 +98,7 @@ function rendre(){
   main.style.minHeight = main.offsetHeight + 'px';
   main.innerHTML = demo + (['seance', 'envoyer', 'charges'].includes(ONGLET) ? '' : `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>`) + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + (ONGLET === 'seance' ? repriseTests() : '') + corps;
   {const q = main.querySelector('.qui');document.documentElement.style.setProperty('--qh', (q ? q.offsetHeight : 0) + 'px')}   /* la barre des séquences se colle sous « Qui pratique ? » */
-  const bs = $('btnSeance');if(bs)EPSSeances.bouton(bs, {cle:'musculation-eleves:seance', rang:SEANCES_IDS.indexOf(SEANCE), total:SEANCES_IDS.length, texte:`<span class="se-l1">${SEANCE} / ${SEANCES_IDS.length}</span><span class="se-l2">Changer <span aria-hidden="true">▾</span></span>`});
+  const bs = $('btnSeance');if(bs)EPSSeances.bouton(bs, {cle:'musculation-eleves:seance', rang:SEANCES_IDS.indexOf(SEANCE), total:SEANCES_IDS.length, texte:`<span class="se-l1">Séance ${+SEANCE.slice(1)} / ${SEANCES_IDS.length}</span><span class="se-l2">Changer <span aria-hidden="true">▾</span></span>`});
   window.scrollTo(0, y);
   if(anc){try{const n = main.querySelector(anc.sel);if(n){const d = n.getBoundingClientRect().top - anc.top;if(Math.abs(d) > 1)window.scrollBy(0, d)}}catch(e){}}
   main.style.minHeight = '';
@@ -388,7 +388,7 @@ function vueSeance(){
     return `<button type="button" class="sb2-c${fini ? ' ok' : ''}${c ? ' cur' : ''}" data-seqgo="${x.k}" aria-label="Séquence ${i + 1}${fini ? ' (terminée)' : ''}">${c ? `<span class="sb2-n">${fini ? '✓' : i + 1}</span><span class="sb2-t">${esc(x.t)}</span>` : fini ? '✓' : i + 1}</button>`}).join('')}</div></nav>`;
   /* v1.7 : « À faire maintenant » — une ligne, la prochaine action de l'élève qui saisit */
   if(ouv && !absent(e, SEANCE)){const x = L.find(z => z.k === ouv), i = L.indexOf(x), b = x.bouton ? x.bouton() : {txt:'Séquence terminée', ok:true};
-    const sansForme = !(e.seances[SEANCE] || {}).forme && (i === 0 || n >= 4);   /* 11/12/2026 : le partenaire qui arrive en séquence 2 donne aussi son état de forme */
+    const sansForme = !(e.seances[SEANCE] || {}).forme && n >= 4;   /* v2.33 : en S1-S3 il n'y a pas de carte « état de forme » : ne plus la demander */   /* 11/12/2026 : le partenaire qui arrive en séquence 2 donne aussi son état de forme */
     const quoi = sansForme ? 'touche ton état de forme du jour' : b.ok ? `c'est fait : touche « ${b.txt.replace(/^✓\s*/, '')} » en bas` : b.bloque && b.aide ? x.t + ' · ' + b.aide.replace(/<[^>]+>/g, '').replace(/^\w/, c => c.toLowerCase()) : `${x.t}${b.aide && !b.aide.startsWith('⚠️') ? ' · ' + b.aide.replace(/<[^>]+>/g, '') : ''}`;
     h += `<p class="a-faire" role="status"><b>▶ À faire · ${esc(prenom(e.nom))}</b> ${esc(quoi)}</p>`;if(sansForme && i > 0)h += carteForme()}
   L.forEach((x, i) => {
@@ -543,12 +543,14 @@ function carteEchauffement(s1){   // v3.0 : échauffement guidé en 5 parties, c
    <p class="small"><a class="lien small" href="fiche-echauffement-musculation.pdf" target="_blank" rel="noopener">📄 Fiche illustrée (PDF)</a></p>
    <div class="wtimer" id="wtimer"${WT ? '' : ' hidden'}><span id="wtt">0:00</span><button type="button" class="bt mini" data-wta="stop">Arrêter</button></div>
    ${parts}
-   ${(() => {const ks = autresPresents();if(!ks.length || !wc.length)return '';   /* 11/12/2026 : en trinôme, le report va à tous les présents (avant : au suivant seulement) */
+   <details class="wdet renf"${OUV_ECH.has('renf') ? ' open' : ''} data-wdet="renf"><summary>💪 Exercices au poids du corps (facultatifs)</summary><p class="small muted">Pompes, gainage, abdominaux : en complément, si tu as le temps. Ils ne comptent pas dans les 4 étapes.</p><div class="wgrid">${renf.map(id => carte(id)).join('')}</div></details>
+   <div class="rangee" style="margin-top:8px"><button type="button" class="bt mini" data-act="pouls">❤️ Prendre mon pouls</button>${ech.pouls ? `<b>${ech.pouls} puls/min</b>` : ''}</div>
+   ${(() => {const ks = autresPresents();if(!ks.length)return '';
+     /* v2.33 : bouton toujours visible (grisé tant que rien n'est coché), en bas de la carte, juste au-dessus de « Terminer l'échauffement » */
+     if(!wc.length)return `<button type="button" class="bt pleine rep-bt" disabled>📋 Reporter mes coches à ${ks.map(k => esc(prenom(B.e[k].nom))).join(' et ')}</button><p class="small muted" style="text-align:center;margin:4px 0 0">Coche d'abord tes étapes : ton partenaire les reçoit ensuite en une touche.</p>`;   /* 11/12/2026 : en trinôme, le report va à tous les présents (avant : au suivant seulement) */
      const af = ks.filter(k => !cochesAJour(k)), noms = L => L.map(k => esc(prenom(B.e[k].nom))).join(' et ');
      if(af.length)return `<button type="button" class="bt act pleine rep-bt" data-act="copierEch" data-v="tous">📋 Reporter mes ${wc.length} coche${wc.length > 1 ? 's' : ''} à ${noms(af)}</button>`;
      return ks.map(k => {const pn = esc(prenom(B.e[k].nom)), m = echManque(k);return m.length ? `<p class="retour non rep-ok">✓ ${pn} a tes coches. Il lui reste à cocher : <b>${m.map(esc).join(', ')}</b>${m.some(x => /Spécifique/.test(x)) ? ' (séries d\'approche de ses propres exercices)' : ''}.</p>` : `<p class="retour ok rep-ok">✓ ${pn} a les mêmes coches que toi.</p>`}).join('')})()}
-   <details class="wdet renf"${OUV_ECH.has('renf') ? ' open' : ''} data-wdet="renf"><summary>💪 Exercices au poids du corps (facultatifs)</summary><p class="small muted">Pompes, gainage, abdominaux : en complément, si tu as le temps. Ils ne comptent pas dans les 4 étapes.</p><div class="wgrid">${renf.map(id => carte(id)).join('')}</div></details>
-   <div class="rangee" style="margin-top:8px"><button type="button" class="bt mini" data-act="pouls">❤️ Prendre mon pouls</button>${ech.pouls ? `<b>${ech.pouls} puls/min</b>` : ''}</div>
    </section>`;   /* v2.32 (12/12/2026) : grilles « Ressenti · début / fin » de l'échauffement (S1-S3) retirées — échelle d'effort de série inadaptée, non exploitée ; le pouls reste. Les notes déjà saisies restent dans le carnet. */
 }
 const ECH_ITEM = {};ECHAUF_LIB.forEach(g => g.l.forEach(x => {ECH_ITEM[x[0]] = x}));
@@ -617,6 +619,16 @@ function reglesListe(S){
     if(r6.length < 3 || !zz.has('haut') || !zz.has('bas'))err.push(`Il ne resterait plus assez d’exercices de Puissance pour la S6 (il en faut 3 nouveaux, dont un du haut du corps). Gardez pour la S6 au moins un de ceux-ci : ${dispoPour('puiss').filter(a => a.zone === 'haut' && l.includes(a.id)).map(a => a.nom).join(', ')}.`)}
   B.e.forEach(e => {const sans = l.filter(at => atelier(at).type === 'charge' && !cmDe(e, at));if(sans.length)err.push(`${prenom(e.nom)} n'a pas de charge max sur : ${sans.map(at => atelier(at).nom).join(', ')}.`)});
   return {err, ok};
+}
+/* v2.33 : S4 à S6 — expliquer d'où viennent les exercices du jour et comment en changer */
+function choixExosHTML(){
+  const S = SEANCE, perso = !!(B.listes && B.listes[S]), av = S === 'S5' ? 'de la S4' : S === 'S6' ? 'de la S4 et de la S5' : '';
+  return `<details class="choix-exos"><summary>📋 ${perso ? 'Exercices choisis par votre binôme' : 'Exercices proposés par ton professeur'} : <u>pourquoi ceux-là ?</u></summary><ul class="ats small">
+   <li>${perso ? 'Votre binôme a modifié la liste proposée par le professeur.' : 'Ton professeur propose 3 exercices : au moins un pour le <b>haut</b> et un pour le <b>bas du corps</b>.'}</li>
+   <li>Le binôme peut <b>en changer</b>, en gardant : 3 ou 4 exercices, au moins un du haut et un du bas, et une charge max pour chacun de vous deux.</li>
+   ${av ? `<li>Ils doivent être <b>différents ${av}</b>.</li>` : '<li>Les exercices de la S4, de la S5 et de la S6 seront tous différents.</li>'}
+   <li>Chaque exercice se fait avec les réglages du mobile du jour (séries, répétitions, % de ta charge max).</li></ul>
+   <button type="button" class="bt mini" data-act="changerListe">Changer un exercice</button></details>`;
 }
 function carteReglesListe(){const r = reglesListe(SEANCE);
   return r.err.length ? `<section class="carte alerte-c"><h3>⚠️ À corriger avant de commencer</h3><ul class="ats small">${r.err.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button type="button" class="bt act" data-act="changerListe">Changer les exercices</button></section>` : r.ok.length ? `<p class="retour ok">${r.ok.map(esc).join(' · ')}</p>` : ''}
@@ -1127,7 +1139,7 @@ function listeExos(ids, projet){
   if(!projet){const l = B.listes[S];if(l)ids = l}
   const pres = B.e.slice(0, 2).filter(x => !absent(x));
   const bin = B.e.length > 1 && pres.length < 2 ? `<p class="small muted">Partenaire absent : utilise le « chrono des séries » de chaque exercice.</p>` : B.e.length > 1 && window.MinuteurM && MinuteurM.binome ? `<section class="chb-pub"><button type="button" class="bt act pleine" data-act="chronoBinome">Lancer le chrono binôme</button></section>` : '';
-  return bin + `<h3 style="margin-top:16px">Les exercices · ${esc(prenom(e.nom))}</h3>${projet ? '' : `<p class="small muted">Liste du binôme ; <button type="button" class="lien" data-act="changerListe">changer un exercice</button>.</p>`}` + ids.map(at => carteExo(at, at === (s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0]))).join('');
+  return bin + `<h3 style="margin-top:16px">Les exercices · ${esc(prenom(e.nom))}</h3>${projet ? '' : choixExosHTML()}` + ids.map(at => carteExo(at, at === (s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0]))).join('');
 }
 const OUVERT = new Set();   // fiches terminées rouvertes à la main
 function carteExo(at, estCle){
