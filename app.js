@@ -549,7 +549,7 @@ function carteEchauffement(s1){   // v3.0 : échauffement guidé en 5 parties, c
      return ks.map(k => {const pn = esc(prenom(B.e[k].nom)), m = echManque(k);return m.length ? `<p class="retour non rep-ok">✓ ${pn} a tes coches. Il lui reste à cocher : <b>${m.map(esc).join(', ')}</b>${m.some(x => /Spécifique/.test(x)) ? ' (séries d\'approche de ses propres exercices)' : ''}.</p>` : `<p class="retour ok rep-ok">✓ ${pn} a les mêmes coches que toi.</p>`}).join('')})()}
    <details class="wdet renf"${OUV_ECH.has('renf') ? ' open' : ''} data-wdet="renf"><summary>💪 Exercices au poids du corps (facultatifs)</summary><p class="small muted">Pompes, gainage, abdominaux : en complément, si tu as le temps. Ils ne comptent pas dans les 4 étapes.</p><div class="wgrid">${renf.map(id => carte(id)).join('')}</div></details>
    <div class="rangee" style="margin-top:8px"><button type="button" class="bt mini" data-act="pouls">❤️ Prendre mon pouls</button>${ech.pouls ? `<b>${ech.pouls} puls/min</b>` : ''}</div>
-   ${n <= 3 ? `<h4>Ressenti · ${s1 ? 'après 2-3 min de course' : 'début'}</h4>${ressentiHTML('ech.debut', ech.debut)}<h4>Ressenti · fin</h4>${ressentiHTML('ech.fin', ech.fin)}` : ''}</section>`;
+   </section>`;   /* v2.32 (12/12/2026) : grilles « Ressenti · début / fin » de l'échauffement (S1-S3) retirées — échelle d'effort de série inadaptée, non exploitée ; le pouls reste. Les notes déjà saisies restent dans le carnet. */
 }
 const ECH_ITEM = {};ECHAUF_LIB.forEach(g => g.l.forEach(x => {ECH_ITEM[x[0]] = x}));
 const OUV_ECH = new Set();
