@@ -15,7 +15,7 @@ const ecrire = (k, v) => {try{localStorage.setItem(k, JSON.stringify(v));return 
 const jour = () => {const d = new Date();return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')};
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const num = v => {const n = parseFloat(String(v == null ? '' : v).replace(',', '.'));return isFinite(n) ? n : null};
-function toast(t){const d = document.createElement('div');d.textContent = t;d.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#1c2128;color:#fff;padding:12px 18px;border-radius:14px;z-index:99;font-weight:700;width:max-content;max-width:90vw;text-align:center';document.body.appendChild(d);setTimeout(() => d.remove(), arguments[1] || 2600)}
+function toast(t){const d = document.createElement('div');d.textContent = t;d.className = 'toast';d.setAttribute('role', 'status');document.querySelectorAll('.toast').forEach(x => x.remove());document.body.appendChild(d);setTimeout(() => d.remove(), arguments[1] || 2000)}   /* v2.50 : message en haut, petit, un seul à la fois (il cachait le compteur) */
 
 /* ---------- État ---------- */
 let CARNETS = lire(CLE, {});
@@ -389,7 +389,7 @@ function vueSeance(){
   /* v1.7 : « À faire maintenant » — une ligne, la prochaine action de l'élève qui saisit */
   if(ouv && !absent(e, SEANCE)){const x = L.find(z => z.k === ouv), i = L.indexOf(x), b = x.bouton ? x.bouton() : {txt:'Séquence terminée', ok:true};
     const sansForme = !(e.seances[SEANCE] || {}).forme && n >= 4;   /* v2.33 : en S1-S3 il n'y a pas de carte « état de forme » : ne plus la demander */   /* 11/12/2026 : le partenaire qui arrive en séquence 2 donne aussi son état de forme */
-    const quoi = sansForme ? 'touche ton état de forme du jour' : b.ok ? `c'est fait : touche « ${b.txt.replace(/^✓\s*/, '')} » en bas` : b.bloque && b.aide ? x.t + ' · ' + b.aide.replace(/<[^>]+>/g, '').replace(/^\w/, c => c.toLowerCase()) : `${x.t}${b.aide && !b.aide.startsWith('⚠️') ? ' · ' + b.aide.replace(/<[^>]+>/g, '') : ''}`;
+    const quoi = sansForme ? 'touche ton état de forme du jour' : b.faire ? b.faire : b.ok ? `c'est fait : touche « ${b.txt.replace(/^✓\s*/, '')} » en bas` : b.bloque && b.aide ? x.t + ' · ' + b.aide.replace(/<[^>]+>/g, '').replace(/^\w/, c => c.toLowerCase()) : `${x.t}${b.aide && !b.aide.startsWith('⚠️') ? ' · ' + b.aide.replace(/<[^>]+>/g, '') : ''}`;
     h += `<p class="a-faire" role="status"><b>▶ À faire · ${esc(prenom(e.nom))}</b> ${esc(quoi)}</p>`;if(sansForme && i > 0)h += carteForme()}
   L.forEach((x, i) => {
     if(ouv && x.k !== ouv)return;   /* v6.49 : seule la séquence ouverte est affichée ; la barre du haut mène aux autres */
@@ -413,7 +413,7 @@ function controleFin(S){
   return B.e.map(e => {if(absent(e, S))return {e, abs:true, m:[]};
     const s = e.seances[S] || {}, fini = (s.seq && s.seq.fini) || {}, m = [];
     if(!Object.keys(s).length)return {e, m:['rien de rempli']};
-    if(!s.forme)m.push('état de forme');
+    if(!s.forme && n >= 4)m.push('état de forme');   /* v2.50 : pas d'état de forme en S1-S3 */
     const nf = L.filter(x => !fini[x.k]).map(x => L.indexOf(x) + 1);if(nf.length)m.push('séquence' + (nf.length > 1 ? 's ' : ' ') + nf.join(', ') + ' à terminer');
     if(n >= SEANCE_MOBILE[0] && Object.values(s.exos || {}).some(x => x && x.real && !(x.ressenti && x.ressenti.note)))m.push('ressenti à noter');
     if(n >= SEANCE_MOBILE[0] && !bilanComplet(e, S))m.push('bilan');
@@ -459,7 +459,7 @@ function sequences(n){
     L.push({k:'test', t:'Je détermine mes charges de référence (10 RM)', obj:'Trouver, pour chaque atelier, la charge que tu soulèves 10 fois proprement : elle sert à calculer toutes tes charges ensuite.',
       faire:`Lis le mode d'emploi, puis fais 4 à 5 tests aujourd'hui${n === 3 ? ' : seuls les ateliers qu\'il te reste sont proposés' : ''}. Ton partenaire compte et juge.`,
       valid:'tes tests du jour enregistrés. Un test non fait reste « à rattraper » plus tard.', corps:() => carteTest(), commence:() => Object.values(e.rm).some(r => r.S === S),
-      bouton:() => ({txt:'✓ J\'ai fini mes tests du jour', ok:true})});
+      bouton:() => ({txt:'✓ J\'ai fini mes tests du jour', ok:true, faire:Object.values(e.rm).some(r => r.S === S) ? '' : 'choisis un exercice et touche « ▶ Tester »'})});   /* v2.50 : ne plus dire « c'est fait » avant tout test */
   }
   if(n >= SEANCE_MOBILE[0] && n <= SEANCE_MOBILE[1]){
     const mob = MOBILE_DU_JOUR[S], ids = listeDe(S);
@@ -844,20 +844,22 @@ function ligneValide(id){
   const a = atelier(id), r = EL().rm[id];
   return `<div class="val-l"><div class="val-h">${vignette(id)}<div class="val-t"><b>${numF(id)}${esc(a.nom)}</b><span>${r.dix ? `10 RM <b>${fmtKg(r.dix)}</b> · ` : ''}max <b>${fmtKg(r.cm)}</b></span></div></div><div class="val-bts"><button type="button" class="bt mini" data-test="${id}">Refaire</button><button type="button" class="bt mini" data-direct="${id}">Modifier</button></div></div>`;
 }
+/* v2.50 : lignes simples, communes à la séance et à l'onglet Charges max */
+function progCharges(e){const ats = ATELIERS.filter(a => a.menu), nb = ats.filter(a => e.rm[a.id]).length, t = ATELIERS_TEST.length ? ats.length : ats.length;
+  return `<div class="cm-prog"><b>${nb} trouvée${nb > 1 ? 's' : ''} sur ${t}</b> · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} avant la fin de la S3<div class="cm-pb"><i style="width:${Math.round(100 * nb / t)}%"></i></div></div>`}
+function ligneATrouver(id, e){const a = atelier(id), st = statutTest(e, id), v = rmVerrou(e);
+  return `<div class="cm-l"><span class="cm-v">${vignette(id)}</span><span class="cm-n">${titreFiche(id)}<small>${esc(SUPPORTS[supDe(e, id)] ? SUPPORTS[supDe(e, id)].nom : '')}${st.k === 'ratt' ? ' · <b class="alerte-txt">à rattraper</b>' : st.k === 'cours' ? ' · <b>test en cours</b>' : ''}</small><button type="button" class="lien small cm-dir" data-direct="${id}"${v ? ' disabled' : ''}>je la connais déjà</button></span><button type="button" class="bt act cm-t" data-test="${id}"${v ? ' disabled' : ''}>▶ Tester</button></div>`}
+function ligneTrouvee(id, e){const a = atelier(id), r = e.rm[id], h = r.hist && r.hist.length ? r.hist : null, prog = h && r.cm > h[0].cm ? Math.round(100 * (r.cm / h[0].cm - 1)) : 0;
+  const im = imgAtelier(id);
+  return `<button type="button" class="cm-l cm-ok" data-chfiche="${id}"><span class="cm-v">${im ? `<img class="vign" src="${im}" alt="" loading="lazy">` : ''}</span><span class="cm-n"><b>${numF(id)}${esc(a.nom)}</b><small>${r.dix ? `10 RM ${fmtKg(r.dix)} · ` : ''}max estimée ${fmtKg(r.cm)}${prog ? ` · <b class="okc">↗ +${prog} % depuis le 1er test</b>` : ''}</small></span><span class="cm-kg">${fmtKg(r.dix || r.cm)}</span><span class="cm-chev" aria-hidden="true">›</span></button>`}
+function ficheCharge(id){const e = EL(), a = atelier(id), r = e.rm[id];if(!r)return;const v = rmVerrou(e);
+  fenetre(`<h3>${numF(id)}${esc(a.nom)}</h3><p class="retour ok">${r.dix ? `10 RM : <b>${fmtKg(r.dix)}</b><br>` : ''}Charge max estimée : <b>${fmtKg(r.cm)}</b></p>
+   <div class="cm-fiche"><button type="button" class="bt act pleine" data-calc="${id}">📊 Mes charges en %</button><button type="button" class="bt pleine" data-test="${id}"${v ? ' disabled' : ''}>▶ Refaire le test</button><button type="button" class="bt pleine" data-direct="${id}"${v ? ' disabled' : ''}>✎ Corriger la charge</button><button type="button" class="bt pleine" data-act="fermerFen">Fermer</button></div>`)}
 function carteTest(){
-  const e = EL();
-  const nb = ATELIERS_TEST.filter(id => e.rm[id]).length, bas = ATELIERS_TEST.some(id => e.rm[id] && atelier(id).zone === 'bas');
-  const restants = ATELIERS_TEST.filter(id => !e.rm[id]), faits = ATELIERS_TEST.filter(id => e.rm[id]);
-  const ligne = id => {const a = atelier(id), r = e.rm[id], st = statutTest(e, id);
-    return `<div class="ex${r ? ' fait' : ''}"><header>${vignette(id)}${titreFiche(id)}${r || st.k === 'ratt' ? `<span class="statut st-${st.k}">${st.t}</span>` : ''}</header>
-     ${r ? '' : uniTest(a)}${r ? `<p class="small">${r.dix ? `10 RM : <b>${fmtKg(r.dix)}</b> · ` : r.charge ? `${fmtKg(r.charge)} × ${r.reps} · ` : ''}charge max estimée <b>${fmtKg(r.cm)}</b> <span class="muted">(${MODE_RM[r.mode] || r.mode})</span></p>` : ''}
-     <div class="rangee ex-act"><button type="button" class="bt mini act" data-test="${id}">${r ? 'Refaire' : '▶ Tester'}</button><button type="button" class="lien small" data-direct="${id}">Saisie directe</button></div></div>`};
-  return `${protocole10RM(false)}<section class="carte"><h3>Mes tests 10 RM · ${esc(prenom(e.nom))}</h3>
-   <p class="retour ${nb >= OBJ_TESTS[0] ? 'ok' : 'non'}"><b>${nb} / ${ATELIERS_TEST.length}</b> charges · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} fin S3${bas ? '' : ' · pense au bas du corps'}</p>
-   ${(() => {const ong = TEST_ONG === 'val' && faits.length ? 'val' : restants.length ? 'faire' : 'val';
-     return `<div class="axe-tabs test-tabs" role="tablist"><button type="button" role="tab" aria-selected="${ong === 'faire'}" class="${ong === 'faire' ? 'on' : ''}" data-act="testOng" data-v="faire"><b>À tester</b><small>${restants.length} atelier${restants.length > 1 ? 's' : ''}</small></button><button type="button" role="tab" aria-selected="${ong === 'val'}" class="${ong === 'val' ? 'on ok' : 'ok'}" data-act="testOng" data-v="val"><b>✅ Validés</b><small>${faits.length} charge${faits.length > 1 ? 's' : ''}</small></button></div>
-      <div class="test-panneau">${ong === 'faire' ? (restants.length ? restants.map(ligne).join('') : `<p class="retour ok">Tous tes ateliers ont une charge de référence ✓</p>`)
-        : faits.map(ligneValide).join('')}</div>`})()}</section>`;
+  const e = EL(), restants = ATELIERS_TEST.filter(id => !e.rm[id]), faits = ATELIERS_TEST.filter(id => e.rm[id]);
+  return `${progCharges(e)}${protocole10RM(false)}<section class="carte cm-liste">
+   ${restants.length ? `<h4 class="cm-sec">À trouver (${restants.length})</h4>${restants.map(id => ligneATrouver(id, e)).join('')}` : `<p class="retour ok">Tous tes ateliers ont une charge de référence ✓</p>`}
+   ${faits.length ? `<h4 class="cm-sec">Trouvées (${faits.length})</h4>${faits.map(id => ligneTrouvee(id, e)).join('')}` : ''}</section>`;
 }
 /* S4 et après : les charges de référence qui manquent pour les exercices du jour */
 function carteRattrapage(ids){
@@ -892,7 +894,7 @@ function etatTest(st){
 }
 function ongletsTest(){
   const i = iPartenaire(T.el);if(i < 0)return '';
-  return `<div class="tt-onglets">${[0, 1].map(k => {const st = k === T.el ? T : TS[k], et = etatTest(st);
+  return `<div class="tt-onglets">${[0, 1].map(k => {const st = k === T.el ? T : TS[k], r = B.e[k].rm[T.at], et = !st && r ? {t:'✓ ' + fmtKg(r.dix || r.cm), k:'fait'} : etatTest(st);
     return `<button type="button" id="tt-${k}" class="tt t${'ab'[k]}${k === T.el ? ' ici' : ''}${et.k ? ' ' + et.k : ''}" data-tsw="${k}"><b>${esc(prenom(B.e[k].nom))}</b><span>${et.t}</span></button>`}).join('')}</div>`;
 }
 function boutonTour(){
@@ -915,7 +917,6 @@ function changerTest(i){
   T = TS[i] || (at ? nouveauTest(at, i) : null);
   if(T)TS[i] = T;garderTests();rendreTest();rendre();
   const el = $('ecranTest');if(el)el.scrollTop = 0;
-  toast('✏️ Test de ' + prenom(B.e[i].nom));
 }
 function ouvrirTest(at){
   const st = TS[P];
@@ -999,30 +1000,32 @@ function monteeConseillee(sup, base, reserve){
 function rendreTest(){
   if(!T){const x = $('ecranTest');if(x)x.remove();return}
   const a = atelier(T.at), e = B.e[T.el];
-  let el = $('ecranTest');if(!el){el = document.createElement('div');el.className = 'ecran';el.id = 'ecranTest';document.body.appendChild(el)}
+  let el = $('ecranTest');if(!el){el = document.createElement('div');el.id = 'ecranTest';document.body.appendChild(el)}
+  el.className = 'ecran ph-' + T.phase;
   const series = `<div class="series">${T.series.map((s, i) => `<span class="${s.valides >= 10 ? 'ok' : ''}">S${i + 1} : ${fmtKg(s.charge)} × ${s.valides}${s.norep ? ` (${s.norep} No REP)` : ''}</span>`).join('')}</div>`;
   garderTests();
   let h = ongletsTest() + `<div class="test-tete"><h3>Test 10 RM · ${titreFiche(T.at)}</h3><button type="button" class="lien small" data-act="annulerTest">✕ Quitter</button></div>${T.phase === 'recup' ? '' : `<p class="muted small">${esc(prenom(e.nom))} soulève, le partenaire compte et juge. Série ${T.series.length + (T.phase === 'serie' ? 1 : 0)} sur 5 au maximum.</p>`}${T.phase === 'serie' && !T.series.length && !T.cpt && e.rm[T.at] ? `<p class="small retour">Tu as déjà ta charge de référence ici : touche <b>✕ Quitter</b> pour choisir un autre atelier, ou refais le test.</p>` : ''}${T.phase === 'recup' ? '' : series}`;
   if(T.phase === 'serie'){
     if(BARRE_LEGERE[T.at] && T.sup && T.sup !== a.support)h += `<p class="retour barre-l">🏋️ Avec la <b>barre droite de 1,20 m (${fmtKg(SUPPORTS[T.sup].vide)})</b>, à la place de la barre triceps. <button type="button" class="lien small" data-act="tBarreTri">Revenir à la barre triceps</button></p>`;
     if(!T.series.length)h += uniTest(a);
-    h += `<div class="charge-grande">${fmtKg(T.charge)}<small>${libTotal(supT())}</small></div>${T.cpt === 0 ? reglageCharge(supT(), T.charge) + alerteMontee() : ''}${detailCharge(supT(), T.charge, T.series.length ? T.series[T.series.length - 1].charge : undefined, true)}
+    const bq = barreDe(T.at, supT()), avant = bq ? bq.ch : T.series.length ? T.series[T.series.length - 1].charge : undefined;
+    h += `${T.cpt === 0 ? etatBarre() : ''}<div class="charge-grande">${fmtKg(T.charge)}<small>${libTotal(supT())}</small></div>${T.cpt === 0 ? reglageCharge(supT(), T.charge) + alerteMontee() : ''}${detailCharge(supT(), T.charge, avant, true)}
      <div class="compteur">${T.cpt}<small>répétitions valides${T.norep ? ` · ${T.norep} No REP` : ''}</small></div>
      <div class="rangee"><button type="button" class="bt ok geant" data-act="tPlus">+ 1</button><button type="button" class="bt danger geant" data-act="tNo">No REP</button></div>
      ${T.cpt < 10 ? `<button type="button" class="bt ok pleine dix-faites" data-act="tDix">✓ 10 répétitions effectuées</button>` : ''}
-     <p class="small muted">No REP : amplitude incomplète, trajet déformé, charge non freinée. Deux No REP de suite arrêtent la série.</p>
-     <button type="button" class="bt pleine" data-act="tFinSerie" style="margin-top:8px">L'élève s'arrête : fin de la série</button>`;
+     <button type="button" class="bt pleine" data-act="tFinSerie" style="margin-top:8px">L'élève s'arrête : fin de la série</button>
+     <p class="small muted">No REP : amplitude incomplète, trajet déformé, charge non freinée. Deux No REP de suite arrêtent la série.</p>`;
   } else if(T.phase === 'recup'){
     /* v6.30 : écran de récupération en 3 étapes, dans l'ordre où l'élève les vit (plus lisible) */
     const R = [['5', '5 ou plus', 'trop facile'], ['24', '2 à 4', 'presque'], ['01', '0 ou 1', 'c’est mon maximum']];
     const part = iPartenaire(T.el) >= 0 ? prenom(B.e[iPartenaire(T.el)].nom) : '';
     h += `<p class="retour ok rec-titre">✓ Série réussie : <b>10 répétitions à ${fmtKg(T.base)}</b></p>
      <div class="rec-chrono"><span>⏱ Récupération</span><b class="chrono" id="tChrono">${(r => Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'))(Math.max(0, Math.round(((T.recupFin || Date.now()) - Date.now()) / 1000)))}</b></div>
-     <section class="rec-etape"><h4><span class="rec-n">1</span>Combien de répétitions propres aurais-tu encore pu faire ?</h4>
-      <div class="seg trois rec-choix">${R.map(([k, t, d]) => `<button type="button" class="rr${k}${T.reserve === k ? ' ici' : ''}" data-treserve="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></section>
+     ${T.reserve ? `<div class="rec-q1"><span><span class="rec-n">1</span> Encore possible : <b>${R.find(x => x[0] === T.reserve)[1]}</b></span><button type="button" class="lien" data-act="tReserveRaz">changer</button></div>` : `<section class="rec-etape"><h4><span class="rec-n">1</span>Combien de répétitions propres aurais-tu encore pu faire ?</h4>
+      <div class="seg trois rec-choix">${R.map(([k, t, d]) => `<button type="button" class="rr${k}${T.reserve === k ? ' ici' : ''}" data-treserve="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></section>`}
      ${!T.reserve ? `<p class="small muted" style="text-align:center">Réponds d’abord à la question ① : l’appli te dira quoi faire ensuite.</p>`
       : T.reserve === '01' ? `<section class="rec-etape rec-fin"><h4><span class="rec-n">2</span>🎯 Tu as trouvé ton 10 RM : ${fmtKg(T.base)}</h4><p class="small">Arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button></section>`
-      : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${detailCharge(supT(), T.charge, T.base)}
+      : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>${(() => {const bq = barreDe(T.at, supT());return detailCharge(supT(), T.charge, bq ? bq.ch : T.base)})()}
          <details class="rec-disq"${T.ouvCh ? ' open' : ''}><summary>Changer la charge</summary>${reglageCharge(supT(), T.charge)}${alerteMontee()}</details>
          ${part ? `${boutonTour()}<p class="small muted" style="text-align:center;margin:4px 0 10px">Pendant que tu récupères, ${esc(part)} fait sa série. Ton chrono continue.</p>` : ''}
          <button type="button" id="tReprendre" class="bt pleine${!part || (T.recupFin || 0) <= Date.now() ? ' act' : ''}" data-act="tSuivante">${part ? 'Je reprends : ' : ''}série suivante à ${fmtKg(T.charge)}</button>
@@ -1045,7 +1048,18 @@ function meilleure(series){
   series.forEach(s => {const v = Math.min(10, s.valides), cm = brzycki(s.charge, v);if(cm && (!b || cm > b.cm))b = {cm, charge:s.charge, valides:v}});
   return b;
 }
+/* v2.50 : la barre est partagée par le binôme — on retient la dernière charge chargée sur cet atelier (par qui, sur quel support) */
+function noterBarre(){B.barres = B.barres || {};B.barres[T.at] = {ch:T.charge, sup:supT(), el:T.el, t:Date.now()};sauver()}
+function barreDe(at, sup){const b = B && B.barres && B.barres[at];return b && b.sup === sup && Date.now() - b.t < 3 * 3600e3 ? b : null}
+function etatBarre(){   // bandeau « La barre est à 18 kg (série de Léa) » quand c'est le partenaire qui l'a chargée
+  const sup = supT(), b = B && B.barres && B.barres[T.at];if(!b || Date.now() - b.t > 3 * 3600e3 || b.el === T.el || !B.e[b.el])return '';
+  const qui = esc(prenom(B.e[b.el].nom));
+  if(b.sup !== sup)return `<div class="barre-etat">🔄 ${qui} a utilisé la <b>${esc(SUPPORTS[b.sup].nom.toLowerCase())}</b> : prends la <b>${esc(SUPPORTS[sup].nom.toLowerCase())}</b>.</div>`;
+  if(Math.abs(b.ch - T.charge) < 1e-9)return `<div class="barre-etat ok">✓ La barre est déjà à <b>${fmtKg(b.ch)}</b> (série de ${qui}) : rien à changer.</div>`;
+  return `<div class="barre-etat">🔄 La barre est à <b>${fmtKg(b.ch)}</b> (série de ${qui}).${diffDisques(sup, b.ch, T.charge)}</div>`;
+}
 function finSerie(){
+  noterBarre();
   T.series.push({charge:T.charge, valides:T.cpt, norep:T.norep});
   const ok = T.cpt >= 10;T.cpt = 0;T.norep = 0;T.suite = 0;
   if(ok && T.series.length < 5){T.base = T.charge;T.reserve = '';T.phase = 'recup';T.recupFin = Date.now() + 120000;T.repSif = 0;rendreTest();return}
@@ -1297,14 +1311,14 @@ function carteAfl(){
 }
 
 /* ================== Vue : charges ================== */
-function vueCharges(){
-  const e = EL(), ats = ATELIERS.filter(a => a.menu), nb = ats.filter(a => e.rm[a.id]).length;
-  return `<h2>Mes charges max · ${esc(prenom(e.nom))}</h2><p class="retour ${nb >= OBJ_TESTS[0] ? 'ok' : 'non'}"><b>${nb} / ${ats.length}</b> charges · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} fin S3</p>
-   <p><button type="button" class="bt pleine" data-act="scanRM">📷 Récupérer mes charges max (QR du prof)</button></p><p class="small muted">Nouveau téléphone ou nouveau groupe ? Demande au prof le QR de tes charges : rien à refaire.</p>
-   <section class="carte">${rmVerrou(e) ? '<p class="small">🔒 <b>Évaluation en cours (S9)</b> : les charges max ne bougent plus.</p>' : ''}<details class="seq-info"><summary>ℹ️ C'est quoi la charge max estimée ?</summary><p class="small"> ce n'est pas le poids que tu peux soulever une fois, c'est une estimation (± 10 %) calculée à partir de ta meilleure série de 3 à 10 répétitions. Elle sert à calculer tes charges. <b>Ne la vérifie jamais.</b></p></details><div class="test-panneau ch-liste">${ats.map(a => {const r = e.rm[a.id], h = r && r.hist && r.hist.length ? r.hist : null, prog = r && h && r.cm > h[0].cm ? Math.round(100 * (r.cm / h[0].cm - 1)) : 0;
-     return `<div class="val-l${r ? '' : ' sans'}"><div class="val-h">${vignette(a.id)}<div class="val-t"><b>${numF(a.id)}${esc(a.nom)}</b><span>${r ? `max <b>${fmtKg(r.cm)}</b>${prog ? ` <b class="okc">+${prog} %</b>` : ''}` : '<span class="muted">pas encore de charge</span>'}</span></div></div>
-      <div class="val-bts">${r ? `<button type="button" class="bt mini" data-calc="${a.id}" aria-label="Mes charges en % : ${esc(a.nom)}">%</button><button type="button" class="bt mini" data-direct="${a.id}" aria-label="Modifier : ${esc(a.nom)}"${rmVerrou(e) ? ' disabled' : ''}>✎</button>` : `<button type="button" class="bt mini" data-direct="${a.id}" aria-label="Saisir une charge : ${esc(a.nom)}"${rmVerrou(e) ? ' disabled' : ''}>＋</button>`}</div></div>`}).join('')}</div><p class="small muted">% = mes charges selon le pourcentage · ✎ = modifier · ＋ = saisir</p></section>
-   <section class="carte info calc-pub"><h3>🧮 Calculette</h3><p class="small">① Ta charge max → la charge à mettre pour chaque pourcentage, disques compris.<br>② Une série (tant de kilos × tant de répétitions) → ta charge max.</p><button type="button" class="bt act pleine" data-act="calcLibre">Ouvrir la calculette</button></section>`;
+function vueCharges(){   /* v2.50 : « À trouver » avec ▶ Tester, « Mes charges » en lignes simples, le reste en petit en bas */
+  const e = EL(), ats = ATELIERS.filter(a => a.menu), reste = ats.filter(a => !e.rm[a.id]), faits = ats.filter(a => e.rm[a.id]);
+  return `<h2>Mes charges max · ${esc(prenom(e.nom))}</h2>${progCharges(e)}
+   ${rmVerrou(e) ? '<p class="retour non">🔒 <b>Évaluation en cours (S9)</b> : les charges max ne bougent plus.</p>' : ''}
+   <section class="carte cm-liste">${reste.length ? `<h4 class="cm-sec">À trouver (${reste.length})</h4>${reste.map(a => ligneATrouver(a.id, e)).join('')}` : ''}
+   ${faits.length ? `<h4 class="cm-sec">Mes charges (${faits.length})</h4>${faits.map(a => ligneTrouvee(a.id, e)).join('')}` : ''}
+   <details class="seq-info"><summary>ℹ️ C'est quoi la charge max estimée ?</summary><p class="small">Ce n'est pas le poids que tu peux soulever une fois : c'est une estimation (± 10 %) calculée à partir de ta meilleure série de 3 à 10 répétitions. Elle sert à calculer tes charges. <b>Ne la vérifie jamais.</b></p></details></section>
+   <p class="cm-bas"><button type="button" class="lien" data-act="calcLibre">🧮 Calculette</button> · <button type="button" class="lien" data-act="scanRM">📷 Nouveau téléphone ? Récupérer mes charges (QR du prof)</button></p>`;
 }
 function tableauCharges(sup, cm){
   return `<table class="tb"><tr><th>%</th><th>Charge réelle</th><th>Mobile</th></tr>${[30,40,50,55,60,65,70,75,80].map(p => {const r = chargeReelle(sup, cm * p / 100), mobs = MOBILES_ORDRE.filter(k => p >= MOBILES[k].pct[0] && p <= MOBILES[k].pct[1]);
@@ -1548,7 +1562,8 @@ document.addEventListener('click', async ev => {
   if(d.ech){ouvrirEchauf(d.ech);return}
   if(d.test){ouvrirTest(d.test);return}
   if(d.tsw != null){const i = +d.tsw;if(T && i === T.el)return;changerTest(i);return}
-  if(d.direct){saisieDirecte(d.direct);return}
+  if(d.chfiche){ficheCharge(d.chfiche);return}
+  if(d.direct){fermerFen();saisieDirecte(d.direct);return}
   if(d.tdisq){const sp = SUPPORTS[supT()];T.charge = Math.max(sp.vide, +(T.charge + 2 * +d.tdisq).toFixed(1));rendreTest();return}
   if(d.tkg){const sp = SUPPORTS[supT()];if(T.phase === 'recup')T.ouvCh = 1;T.charge = Math.max(sp.vide, +(T.charge + +d.tkg).toFixed(1));rendreTest();return}
   if(d.tfix){const p = chargesPossibles(supT()), k = p.indexOf(T.charge), n = p[Math.max(0, Math.min(p.length - 1, (k < 0 ? 0 : k) + +d.tfix))];if(n != null)T.charge = n;rendreTest();return}
@@ -1648,6 +1663,7 @@ document.addEventListener('click', async ev => {
     case 'tSuivante': T.phase = 'serie';T.ouvCh = 0;rendreTest();break;
     case 'tStop': T.phase = 'fin';rendreTest();break;
     case 'tValider': validerTest();break;
+    case 'tReserveRaz': T.reserve = '';T.charge = T.base;rendreTest();break;
     case 'tBarre6': case 'tBarreTri': {const e = B.e[T.el], at = T.at, el = T.el;e.barre = e.barre || {};
       if(d.act === 'tBarre6')e.barre[at] = BARRE_LEGERE[at];else delete e.barre[at];sauver();
       T = nouveauTest(at, el);TS[el] = T;garderTests();rendreTest();toast(d.act === 'tBarre6' ? 'Barre droite 1,20 m (6 kg)' : 'Barre triceps');break}

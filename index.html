@@ -496,7 +496,28 @@ figure.vid{margin:6px 0 10px}figure.vid video{width:100%;max-height:60vh;border-
 .rec-choix button.rr5.ici{background:#15803d;border-color:#15803d;color:#fff}.rec-choix button.rr24.ici{background:#ea580c;border-color:#ea580c;color:#fff}.rec-choix button.rr01.ici{background:#b91c1c;border-color:#b91c1c;color:#fff}
 .rec-choix button.ici small{opacity:1}.charger{border:1px solid var(--bord,#dde2e8);border-radius:12px;padding:8px 10px;margin:6px 0;background:#fff}.ch-action{font-size:18px;margin:2px 0;line-height:1.5}.dq{display:inline-block;background:#e5e7eb;border-radius:8px;padding:0 6px;border:1px solid #1f2937}
 .barre-svg{width:100%;max-width:420px;display:block;margin:2px auto}.ch-calc{margin:0;text-align:center}.ch-coll{margin:4px 0 0;text-align:center;font-weight:700}.ch-diff{background:#fff7ed;border-radius:10px;padding:6px 10px;margin:0 0 6px;font-size:16px}</style>
-<style>/* Lisibilité terrain : textes à 15 px minimum à l'écran ; tailles d'origine à l'impression. */@media print{:root{--fs-min:0px}}</style>
+<style>/* Lisibilité terrain : textes à 15 px minimum à l'écran ; tailles d'origine à l'impression. */@media print{:root{--fs-min:0px}}
+/* v2.50 : messages en haut */
+.toast{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);background:#12222b;color:#fff;padding:7px 14px;border-radius:10px;z-index:200;font-weight:700;font-size:14px;width:max-content;max-width:92vw;text-align:center;box-shadow:0 4px 14px #0003;pointer-events:none}
+/* v2.50 : charges max et liste des tests en lignes simples */
+.cm-prog{background:#fff;border:1px solid var(--bord,#dde2e8);border-radius:14px;padding:10px 12px;margin:8px 0}.cm-prog b{font-size:17px}.cm-pb{height:10px;border-radius:6px;background:#e5e7eb;margin-top:6px;overflow:hidden}.cm-pb i{display:block;height:100%;background:#15803d}
+.cm-sec{margin:10px 2px 6px;font-size:14px;letter-spacing:.02em;color:var(--muted,#5b6470);text-transform:uppercase}
+.cm-l{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border:1px solid var(--bord,#dde2e8);border-radius:14px;padding:8px 10px;margin:0 0 6px;text-align:left;font:inherit;color:inherit}
+button.cm-l{cursor:pointer}.cm-l.cm-ok{background:#f0fdf4;border-color:#86efac}
+.cm-v{flex:none;width:44px}.cm-v img,.cm-v .vign{width:44px;height:44px;object-fit:cover;border-radius:8px}
+.cm-n{flex:1;min-width:0;line-height:1.25}.cm-n small{display:block;color:var(--muted,#5b6470);font-size:13px;margin-top:2px}.cm-n .titre-fiche{font-size:16px;text-align:left}
+.cm-dir{display:block;margin-top:2px;font-size:13px;min-height:28px;padding:0;text-align:left;white-space:nowrap}
+.cm-t{flex:none;min-height:46px;padding:0 12px;white-space:nowrap}
+.cm-kg{flex:none;font:800 19px/1 var(--d);white-space:nowrap}.cm-chev{flex:none;color:var(--muted,#5b6470);font-size:22px}
+.cm-fiche{display:grid;gap:8px;margin-top:8px}.cm-bas{text-align:center;font-size:14px;margin:14px 0}
+/* v2.50 : barre du binôme */
+.barre-etat{background:#fff7ed;border:2px solid #fdba74;border-radius:12px;padding:8px 10px;margin:4px 0 8px;font-size:16px;line-height:1.4}.barre-etat.ok{background:#f0fdf4;border-color:#86efac}.barre-etat .ch-diff{margin:4px 0 0}
+/* v2.50 : récupération, question 1 repliée */
+.rec-q1{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid var(--bord,#dde2e8);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:16px}.rec-q1 .rec-n{margin-right:4px}
+/* v2.50 : série compacte, tout le comptage sur un écran */
+#ecranTest.ph-serie .barre-svg{height:62px}#ecranTest.ph-serie .ch-calc{display:none}#ecranTest.ph-serie .charger{padding:6px 10px;margin:4px 0}#ecranTest.ph-serie .ch-action{font-size:16px}
+#ecranTest.ph-serie .charge-grande{font-size:38px}#ecranTest.ph-serie .compteur{margin:0;font-size:70px}#ecranTest.ph-serie .compteur small{font-size:14px}#ecranTest.ph-serie .bt.geant{min-height:74px;font-size:30px}#ecranTest.ph-serie .barre-svg{height:52px}#ecranTest.ph-serie .ch-coll{font-size:13px;margin:0}#ecranTest.ph-serie .dix-faites{margin-top:6px}
+</style>
 <link rel="stylesheet" href="eps-charte-v1.css">
 </head>
 <body>
