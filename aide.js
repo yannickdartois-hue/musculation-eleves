@@ -19,6 +19,7 @@ window.EPS_AIDE = {
 <li><b>Exercices avec un haltère ou une jambe à la fois</b> (tirage bûcheron, split squat bulgare…) : la charge est celle <b>d’une seule main</b>. Fais le test avec <b>ton côté le plus faible</b>, et commence chaque série par lui : l’autre côté fait le même nombre de répétitions.</li>
 <li><b>Exercice 17 · Split squat bulgare</b> (pied arrière sur un step) : pour charger les cuisses sans machine. Fiche et vidéo dans l’atelier.</li>
 <li>Les exercices 10 et 13 sont nommés <b>bras fléchis</b> (extension triceps barre) et <b>bras tendus</b> (pull-over sur steps).</li>
+<li>Si tu n’arrives pas à faire 10 répétitions avec la <b>barre triceps à vide (8 kg)</b> aux exercices 10 et 13, l’appli te propose de refaire le test avec la <b>barre droite de 1,20 m (6 kg)</b> : tes charges sont ensuite calculées pour cette barre.</li>
 <li><b>Nouveau téléphone</b> : après avoir recréé ton carnet, touche ${'<span class="bouton">📷 Récupérer mes charges max (QR du prof)</span>'} : le professeur affiche ton QR depuis ta fiche.</li>
 <li><b>Fin de cours</b> : la carte « 📤 Fin de cours » vérifie ce qu’il manque, puis montre le QR au professeur.</li></ul>`}]},
     {id:'prof', titre:'Professeur', chapitres:[
