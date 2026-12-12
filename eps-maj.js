@@ -166,9 +166,10 @@
     if(!confirm('Forcer la mise à jour de l’appli ?\n\nTes carnets et tes saisies restent sur l’appareil.\nIl faut du réseau (Wi-Fi ou 4G).'))return;
     enCours=true;message('🔄 Mise à jour en cours…');
     var dossier=location.pathname.replace(/[^\/]*$/,'');
-    fetch(dossier+'sw.js?maj='+Date.now(),{cache:'no-store'}).then(function(r){
-      if(!r.ok)throw new Error('serveur');return r.text();
-    }).then(function(t){
+    /* sw.js de l'appli : celui qui pilote la page, sinon dans le dossier, sinon un dossier au-dessus (pages « prof/ ») */
+    var sc=navigator.serviceWorker&&navigator.serviceWorker.controller&&navigator.serviceWorker.controller.scriptURL;
+    function lireSW(u){return fetch(u.split('?')[0]+'?maj='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('serveur');return r.text()})}
+    (sc?lireSW(sc):Promise.reject()).catch(function(){return lireSW(dossier+'sw.js')}).catch(function(){return lireSW(dossier+'../sw.js')}).then(function(t){
       try{window.dispatchEvent(new Event('eps-avant-maj'))}catch(e){}
       /* nom du cache de l'appli, ex. « musculation-eleves-v2.19 » → on efface les « musculation-eleves-v… » */
       var m=t.match(/['"]([A-Za-z0-9_.\-]*?)v\d+(?:\.\d+)?['"]/),prefixe=m?m[1]:null;
