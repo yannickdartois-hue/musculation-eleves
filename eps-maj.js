@@ -286,15 +286,17 @@
 })();
 
 /* ---------------------------------------------------------------------
-   Installer l'appli (12/12/2026) — toutes les applis EPS.
+   Installer l'appli (12/12/2026, revu le 13/12/2026) — toutes les applis EPS.
    Une appli ouverte dans le navigateur, sans être installée sur l'écran d'accueil, peut voir ses
    données effacées par le téléphone ou la tablette (Safari : après quelques jours sans visite).
    - Demande au navigateur de garder les données de l'appli (navigator.storage.persist), sans rien afficher.
-   - Sur téléphone ou tablette, si l'appli n'est pas installée : bandeau « 📲 Installer l'appli ».
-     Android (Chrome) : bouton « Installer » direct quand le navigateur le permet ; sinon « Comment ? »
-     donne la marche à suivre (iPhone / iPad : Partager ⬆ puis « Sur l'écran d'accueil »).
-     « Plus tard » : le bandeau revient le lendemain.
-   - Rien en démo, ni dans une page intégrée (iframe), ni sur ordinateur, ni si l'appli est déjà installée.
+   - Sur téléphone ou tablette, si l'appli n'est pas installée : fenêtre « 📲 Installer l'appli » au centre,
+     À L'OUVERTURE SEULEMENT (jamais en cours d'activité : un bandeau posé sur l'écran cachait des boutons,
+     ex. « Léa court » en demi-fond). Android (Chrome) : bouton « Installer » direct quand le navigateur le
+     permet ; sinon « Comment ? » donne la marche à suivre (iPhone / iPad : Partager ⬆ puis « Sur l'écran d'accueil »).
+     « Plus tard » : elle revient le lendemain. Une fois par ouverture au plus.
+   - Rien en démo, ni dans une page intégrée (iframe), ni sur ordinateur, ni dans un navigateur piloté par un
+     programme (tests automatiques : personne pour répondre), ni si l'appli est déjà installée.
    Une appli peut s'en passer avec data-installer="non" sur la balise de ce script.
    Utilisable depuis une appli : EPSMaj.installee() → true / false.
    --------------------------------------------------------------------- */
@@ -305,43 +307,56 @@
   function installee(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true}catch(e){return false}}
   window.EPSMaj=window.EPSMaj||{};window.EPSMaj.installee=installee;
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(function(){})}catch(e){}
-  if(sans)return;
+  if(sans||navigator.webdriver)return;
   var ua=navigator.userAgent||'',ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
   var tactile=ios||/Android/i.test(ua)||(navigator.maxTouchPoints>0&&matchMedia&&matchMedia('(pointer: coarse)').matches);
   var invite=null;
-  addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();invite=ev;var b=document.querySelector('.eps-inst-go');if(b)b.style.display=''});
-  addEventListener('appinstalled',function(){var d=document.getElementById('eps-inst');if(d)d.remove()});
+  addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();invite=ev;var b=document.querySelector('.eps-inst-go');if(b){b.style.display='';var h=document.querySelector('.eps-inst-how');if(h)h.style.display='none'}});
+  addEventListener('appinstalled',function(){var f=document.getElementById('eps-inst-fond');if(f)f.remove()});
   var CLE='eps-installer-plus-tard:'+location.pathname.replace(/[^\/]*$/,'');
   function jour(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
   function demo(){return window.DEMO===true||!!document.querySelector('.demo-bandeau,#eps-demo,.eps-demo')||/[?&]demo\b/.test(location.search)}
   function montrer(){
-    if(!tactile||installee()||demo()||!document.body||document.getElementById('eps-inst')||document.querySelector('.eps-maj'))return;
+    if(!tactile||installee()||demo()||!document.body||document.getElementById('eps-inst-fond'))return;
     try{if(window.top!==window.self)return}catch(e){return}
-    try{if(localStorage.getItem(CLE)===jour())return}catch(e){}
+    try{if(localStorage.getItem(CLE)===jour()||sessionStorage.getItem(CLE))return;sessionStorage.setItem(CLE,'1')}catch(e){}
     if(!document.getElementById('eps-inst-style')){
       var s=document.createElement('style');s.id='eps-inst-style';
-      s.textContent='#eps-inst{position:fixed;left:12px;right:12px;bottom:max(84px,calc(env(safe-area-inset-bottom) + 84px));z-index:2147482500;padding:12px 14px;border-radius:14px;background:#fff;border:2px solid #1d4ed8;color:#1c2128;font:16px/1.4 "Atkinson","Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.2)}'+
-        '#eps-inst b{font-weight:700}#eps-inst .eps-inst-r{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}'+
-        '#eps-inst button{min-height:48px;padding:0 16px;border-radius:12px;border:0;font:inherit;font-weight:700;cursor:pointer}'+
-        '#eps-inst .eps-inst-go,#eps-inst .eps-inst-how{background:#1d4ed8;color:#fff}#eps-inst .eps-inst-x{background:transparent;color:#5b6470}'+
-        '#eps-inst .eps-inst-aide{margin-top:8px;font-size:15px}'+
-        '@media print{#eps-inst{display:none}}';
+      s.textContent='#eps-inst-fond{position:fixed;inset:0;z-index:2147482500;background:rgba(28,33,40,.55);display:flex;align-items:center;justify-content:center;padding:16px}'+
+        '#eps-inst{width:100%;max-width:440px;padding:18px;border-radius:16px;background:#fff;border:2px solid #1d4ed8;color:#1c2128;font:18px/1.4 "Atkinson","Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}'+
+        '#eps-inst .eps-inst-t{font:700 21px/1.3 "Archivo","Segoe UI",Roboto,Arial,sans-serif;margin-bottom:6px}#eps-inst b{font-weight:700}'+
+        '#eps-inst .eps-inst-r{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}'+
+        '#eps-inst button{min-height:56px;padding:0 18px;border-radius:12px;border:0;font:inherit;font-weight:700;cursor:pointer}'+
+        '#eps-inst .eps-inst-go,#eps-inst .eps-inst-how{background:#1d4ed8;color:#fff}#eps-inst .eps-inst-x{background:#eef1f5;color:#1c2128}'+
+        '#eps-inst .eps-inst-aide{margin-top:10px;font-size:17px;padding:10px 12px;background:#f3f5f8;border-radius:12px}'+
+        '@media print{#eps-inst-fond{display:none}}';
       document.head.appendChild(s);
     }
     var etapes=ios?'Bouton <b>Partager</b> ⬆ de Safari (en bas ou en haut), puis <b>« Sur l’écran d’accueil »</b>.'
                   :'Menu <b>⋮</b> du navigateur, puis <b>« Installer l’appli »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.';
-    var d=document.createElement('div');d.id='eps-inst';d.setAttribute('role','status');
-    d.innerHTML='<div>📲 <b>Installer l’appli sur l’écran d’accueil</b> : elle marche sans réseau et garde les données sur l’appareil.</div>'+
+    var f=document.createElement('div');f.id='eps-inst-fond';
+    f.innerHTML='<div id="eps-inst" role="dialog" aria-modal="true" aria-labelledby="eps-inst-t">'+
+      '<div class="eps-inst-t" id="eps-inst-t">📲 Installer l’appli</div>'+
+      '<div>Sur l’écran d’accueil, elle marche sans réseau et <b>garde les données</b> sur l’appareil.</div>'+
       '<div class="eps-inst-aide" hidden>'+etapes+'<br>Ensuite, toujours ouvrir l’appli depuis son icône.</div>'+
       '<div class="eps-inst-r"><button type="button" class="eps-inst-x">Plus tard</button>'+
-      '<button type="button" class="eps-inst-how">Comment ?</button><button type="button" class="eps-inst-go" style="display:none">Installer</button></div>';
-    var go=d.querySelector('.eps-inst-go'),how=d.querySelector('.eps-inst-how');
+      '<button type="button" class="eps-inst-how">Comment ?</button><button type="button" class="eps-inst-go" style="display:none">Installer</button></div></div>';
+    var go=f.querySelector('.eps-inst-go'),how=f.querySelector('.eps-inst-how');
+    function fermer(){f.remove()}
     if(invite){go.style.display='';how.style.display='none'}
-    go.onclick=function(){if(!invite){how.click();return}invite.prompt();(invite.userChoice||Promise.resolve()).then(function(r){if(r&&r.outcome==='accepted')d.remove()});invite=null;go.style.display='none';how.style.display=''};
-    how.onclick=function(){d.querySelector('.eps-inst-aide').hidden=false;how.style.display='none'};
-    d.querySelector('.eps-inst-x').onclick=function(){try{localStorage.setItem(CLE,jour())}catch(e){}d.remove()};
-    document.body.appendChild(d);
+    go.onclick=function(){if(!invite){how.click();return}invite.prompt();(invite.userChoice||Promise.resolve()).then(function(r){if(r&&r.outcome==='accepted')fermer()});invite=null;go.style.display='none';how.style.display=''};
+    how.onclick=function(){f.querySelector('.eps-inst-aide').hidden=false;how.style.display='none';var x=f.querySelector('.eps-inst-x');x.textContent='Fermer'};
+    f.querySelector('.eps-inst-x').onclick=function(){try{localStorage.setItem(CLE,jour())}catch(e){}fermer()};
+    document.body.appendChild(f);
+    f.querySelector(invite?'.eps-inst-go':'.eps-inst-how').focus();
   }
-  function lancer(){setTimeout(montrer,2500)}
+  /* à l'ouverture seulement : peu après le chargement, jamais plus tard dans la séance.
+     Si une autre fenêtre est ouverte (rappel « téléphone portable », choix du groupe…), on attend qu'elle soit fermée
+     (2 s au plus après sa fermeture, 30 s d'attente en tout) : jamais deux fenêtres l'une sur l'autre. */
+  function autreFenetre(){var l=document.querySelectorAll('[aria-modal="true"],[role="dialog"],dialog[open]');
+    for(var i=0;i<l.length;i++){var e=l[i];if(e.id==='eps-inst')continue;var r=e.getBoundingClientRect();if(r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden')return true}return false}
+  var essais=0;
+  function attendre(){if(autreFenetre()){if(++essais<60)setTimeout(attendre,500);return}setTimeout(function(){if(!autreFenetre())montrer();else if(++essais<60)setTimeout(attendre,500)},essais?800:0)}
+  function lancer(){setTimeout(attendre,1200)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',lancer);else lancer();
 })();
