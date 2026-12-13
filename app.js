@@ -92,16 +92,17 @@ function rendre(){
   const y = window.scrollY, main = $('main');let anc = null;
   try{if(ANCRE && main.contains(ANCRE)){const sel = selAncre(ANCRE);if(sel)anc = {sel, top:ANCRE.getBoundingClientRect().top}}}catch(e){}
   ANCRE = null;
-  if(!B){$('nav').hidden = true;$('btMob').hidden = true;$('sous').textContent = 'Lycée Georges Pompidou · CA5 Terminale';$('main').innerHTML = FICHES_LIBRES ? `<button type="button" class="bt" data-act="fichesRetour" style="margin:4px 0 10px">← Retour</button>` + vueFiches() : accueil();return}
+  if(!B){cadreEleve();$('nav').hidden = true;$('btMob').hidden = true;$('sous').textContent = 'Lycée Georges Pompidou · CA5 Terminale';$('main').innerHTML = FICHES_LIBRES ? `<button type="button" class="bt" data-act="fichesRetour" style="margin:4px 0 10px">← Retour</button>` + vueFiches() : accueil();return}
   $('sous').textContent = (B.classe ? B.classe + ' · ' : '') + B.e.map(x => prenom(x.nom)).join(' & ');
   $('nav').hidden = false;$('btMob').hidden = false;
   $('nav').innerHTML = ONGLETS.map(([k, i, t]) => `<button type="button" data-onglet="${k}" class="${k === ONGLET ? 'ici' : ''}"><i>${i}</i>${t}</button>`).join('');
-  const qui = `<div class="qui"><span>Qui pratique ?</span>${B.e.map((x, i) => `<button type="button" data-qui="${i}" class="${i === P ? 'ici' : ''}">${esc(prenom(x.nom))}</button>`).join('')}</div>`;
+  const qui = `<div class="qui"><span>Qui pratique ?</span>${B.e.map((x, i) => `<button type="button" data-qui="${i}" class="${i === P ? 'ici' : ''}${B.e.length > 1 ? ' el' : ''}" style="--ce:${COUL_EL[i] || COUL_EL[0]}">${esc(prenom(x.nom))}</button>`).join('')}</div>`;
   const demo = DEMO ? `<div class="demo-bandeau"><span>👀 <b>Mode démo</b> : rien n'est enregistré.</span><button type="button" class="bt mini" data-act="quitterDemo">Quitter</button></div>` : '';
   const corps = {seance:vueSeance, charges:vueCharges, projet:vueProjet, carnet:vueCarnet, fiches:vueFiches, envoyer:vueEnvoyer}[ONGLET]();
   main.style.minHeight = main.offsetHeight + 'px';
   main.innerHTML = demo + (['seance', 'envoyer', 'charges'].includes(ONGLET) ? '' : `<p class="onglet-aide">${AIDE_ONGLET[ONGLET] || ''}</p>`) + (ONGLET === 'envoyer' || ONGLET === 'fiches' ? '' : qui) + (ONGLET === 'seance' ? repriseTests() : '') + corps;
-  {const q = main.querySelector('.qui');document.documentElement.style.setProperty('--qh', (q ? q.offsetHeight : 0) + 'px')}   /* la barre des séquences se colle sous « Qui pratique ? » */
+  {const q = main.querySelector('.qui');document.documentElement.style.setProperty('--qh', (q ? q.offsetHeight : 0) + 'px')}
+  cadreEleve();   /* la barre des séquences se colle sous « Qui pratique ? » */
   const bs = $('btnSeance');if(bs)EPSSeances.bouton(bs, {cle:'musculation-eleves:seance', rang:SEANCES_IDS.indexOf(SEANCE), total:SEANCES_IDS.length, texte:`<span class="se-l1">Séance ${+SEANCE.slice(1)} / ${SEANCES_IDS.length}</span><span class="se-l2">Changer <span aria-hidden="true">▾</span></span>`});
   window.scrollTo(0, y);
   if(anc){try{const n = main.querySelector(anc.sel);if(n){const d = n.getBoundingClientRect().top - anc.top;if(Math.abs(d) > 1)window.scrollBy(0, d)}}catch(e){}}
@@ -1164,25 +1165,37 @@ function listeExos(ids, projet){
   const pres = B.e.slice(0, 2).filter(x => !absent(x));
   /* v2.66 : un seul chrono — le bouton « ⏱ Chrono » de chaque exercice (binôme si le partenaire est là, seul sinon) ; plus de « Lancer le chrono binôme » en haut */
   const bin = B.e.length > 1 && pres.length < 2 ? `<p class="small muted">Partenaire absent : le bouton « ⏱ Chrono » de chaque exercice lance ton chrono seul.</p>` : '';
-  return bin + `<h3 style="margin-top:16px">Les exercices · ${esc(prenom(e.nom))}</h3>${projet ? '' : choixExosHTML()}` + ids.map(at => carteExo(at, at === (s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0]))).join('');
+  return bin + `<h3 style="margin-top:16px">Les exercices · <span class="ex-qui" style="--ce:${B.e.length > 1 ? COUL_EL[P] || COUL_EL[0] : 'inherit'}">${esc(prenom(e.nom))}</span></h3>${projet ? '' : choixExosHTML()}` + ids.map(at => carteExo(at, at === (s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0]))).join('');
 }
 const OUVERT = new Set();   // fiches terminées rouvertes à la main
 /* v2.67 : dans chaque fiche (S4 et après), ce que le partenaire fait sur le MÊME exercice, à sa couleur ; un toucher ouvre sa fiche */
-const COUL_EL = ['#1d4ed8', '#c2410c', '#15803d'];
+const COUL_EL = ['#1d4ed8', '#c2410c', '#15803d'];   /* charte 7 ter : A bleu, B orange, C vert (trinôme) */
+/* v2.67 : cadre de l'écran à la couleur de l'élève affiché (binôme / trinôme) */
+function cadreEleve(){let c = document.getElementById('cadre-el');const on = B && B.e.length > 1 && ONGLET !== 'envoyer' && ONGLET !== 'fiches';
+  if(!on){if(c)c.remove();return}
+  if(!c){c = document.createElement('div');c.id = 'cadre-el';c.setAttribute('aria-hidden', 'true');document.body.appendChild(c)}
+  c.style.setProperty('--ce', COUL_EL[P] || COUL_EL[0])}
+/* v2.67 : initiale de chaque élève (2 lettres si deux prénoms commencent pareil) */
+function initiale(i){const n = B.e.map(x => prenom(x.nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase());
+  const k = n.filter(x => x[0] === n[i][0]).length > 1 ? 2 : 1;return prenom(B.e[i].nom).slice(0, k).toUpperCase()}
+/* v2.67 : une pastille par élève sur chaque exercice ; toucher l'autre = sa fiche, même exercice */
+function pastilles(at){if(!B || B.e.length < 2)return '';
+  return `<span class="pastilles">${B.e.map((x, i) => i !== P && absent(x) ? '' : `<button type="button" class="pas${i === P ? ' ici' : ''}" style="--ce:${COUL_EL[i] || COUL_EL[0]}" data-partex="${i}" data-at="${at}" aria-pressed="${i === P}" aria-label="${i === P ? 'Fiche de ' + esc(prenom(x.nom)) + ' (affichée)' : 'Voir la fiche de ' + esc(prenom(x.nom))}">${esc(initiale(i))}</button>`).join('')}</span>`}
 function partLigne(at){
   if(+SEANCE.slice(1) < 4)return '';const i = iSuivant();if(i < 0)return '';
   const o = B.e[i], a = atelier(at);let p = null;try{p = prevuDe(o, SEANCE, at)}catch(e){}
   if(!p)return '';
   const s = a.temps ? `${p.series} × ${TEMPS[p.mob] || p.reps}` : `${p.series} × ${p.reps}`;
   const c = a.type === 'charge' ? (p.charge ? fmtKg(p.charge.charge) + (/par haltère/.test(p.charge.unite || '') ? ' par haltère' : '') : 'charge à trouver') : (a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
-  return `<button type="button" class="part-l" style="--pc:${COUL_EL[i] || COUL_EL[0]}" data-partex="${i}" data-at="${at}" aria-label="Voir la fiche de ${esc(prenom(o.nom))} pour cet exercice"><span>👤 <b>${esc(prenom(o.nom))}</b> : ${esc(s)}${c ? ` · <b>${esc(c)}</b>` : ''}</span><span class="part-v">Sa fiche ›</span></button>`;
+  return `<p class="part-l" style="--pc:${COUL_EL[i] || COUL_EL[0]}">👤 <b>${esc(prenom(o.nom))}</b> : ${esc(s)}${c ? ` · <b>${esc(c)}</b>` : ''}</p>`;
 }
 function carteExo(at, estCle){
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at), ex = (sea(e, SEANCE).exos || {})[at] || {};
   const r = ex.ressenti || {}, coh = ex.coh, aut = autre(), n = +SEANCE.slice(1);
   const fini = n >= 4 && ex.real && ficheFinie(ex, p, aut, estCle);
   const etat = fini ? ' fait' : ex.real && coh && !coh.ok && n < 4 ? ' alerte' : '';
-  let h = `<div class="ex${etat}" id="ex-${at}"><header>${vignette(at)}${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span></header>`;
+  const pa = pastilles(at);   /* v2.67 : pastilles des élèves en haut à droite, le titre dessous (pleine largeur à côté du dessin) */
+  let h = `<div class="ex${etat}" id="ex-${at}"><header>${vignette(at)}${pa ? `<div class="ex-tt">${pa}${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span></div>` : `${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span>`}</header>`;
   if(fini && !OUVERT.has(at))return h + resumeFiche(at, ex, p) + '</div>';
   h += rappelPrec(at, ex) + prevuTexte(a, p) + partLigne(at) + uniSerie(a);
   if(a.type === 'charge' && !(p && p.charge))h += `<p class="small">Pas encore de charge max sur cet atelier : <button type="button" class="lien" data-direct="${at}">saisie directe</button> (une série réussie entre 3 et 10 répétitions).</p>`;
@@ -1539,6 +1552,7 @@ document.addEventListener('click', async ev => {
   if(d.onglet){ONGLET = d.onglet;rendre();window.scrollTo(0, 0);return}
   if(d.qui != null){P = +d.qui;rendre();return}
   /* v2.67 : « Sa fiche › » : la fiche du partenaire pour le même exercice, même séquence ouverte, l'écran se place dessus */
+  if(d.partex != null && +d.partex === P)return;
   if(d.partex != null){const sq0 = t.closest('[id^="seq-"]'), k = sq0 ? sq0.id.slice(4) : null;P = +d.partex;if(k){const sq = etatSeq(EL(), SEANCE);sq.ouv = k;sauver()}ANCRE = null;rendre();
     const el = document.getElementById('ex-' + d.at), q = document.querySelector('.qui');
     if(el)window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - (q ? q.offsetHeight : 0) - 8));
