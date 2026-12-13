@@ -1187,7 +1187,7 @@ function partLigne(at){
   if(!p)return '';
   const s = a.temps ? `${p.series} × ${TEMPS[p.mob] || p.reps}` : `${p.series} × ${p.reps}`;
   const c = a.type === 'charge' ? (p.charge ? fmtKg(p.charge.charge) + (/par haltère/.test(p.charge.unite || '') ? ' par haltère' : '') : 'charge à trouver') : (a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
-  return `<p class="part-l" style="--pc:${COUL_EL[i] || COUL_EL[0]}">👤 <b>${esc(prenom(o.nom))}</b> : ${esc(s)}${c ? ` · <b>${esc(c)}</b>` : ''}</p>`;
+  return `<p class="part-l" style="--pc:${COUL_EL[i] || COUL_EL[0]}"><svg class="part-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21.5c0-5 4-8.5 9-8.5s9 3.5 9 8.5z"/></svg><b>${esc(prenom(o.nom))}</b> : ${esc(s)}${c ? ` · <b>${esc(c)}</b>` : ''}</p>`;
 }
 function carteExo(at, estCle){
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at), ex = (sea(e, SEANCE).exos || {})[at] || {};
