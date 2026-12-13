@@ -12,7 +12,8 @@
    Ne fait rien sans service worker ni sans réseau.
    Une appli qui a déjà son propre bandeau charge ce fichier avec
    data-bandeau="non" : il ne fait alors que les vérifications.
-   Il pose aussi le lien « Confidentialité » en bas de page (voir plus bas).
+   Il pose aussi le lien « Confidentialité » en bas de page (voir plus bas)
+   et invite à installer l'appli sur l'écran d'accueil (voir tout en bas, 12/12/2026).
    ===================================================================== */
 /* Bord du haut net sur iPad (21/11/2026).
    Depuis iPadOS 26, une appli ouverte depuis l'écran d'accueil reçoit un voile flou en haut de l'écran,
@@ -282,4 +283,65 @@
     var m=t&&t.match(/['"]([A-Za-z0-9_.\-]*?)(v\d+(?:\.\d+)?)['"]/);if(!m)return;
     depuisCache(m[1]).then(function(v){v=v||m[2];ecrire(cle,m[1]+'|'+v);montrer(v)});
   }).catch(function(){});
+})();
+
+/* ---------------------------------------------------------------------
+   Installer l'appli (12/12/2026) — toutes les applis EPS.
+   Une appli ouverte dans le navigateur, sans être installée sur l'écran d'accueil, peut voir ses
+   données effacées par le téléphone ou la tablette (Safari : après quelques jours sans visite).
+   - Demande au navigateur de garder les données de l'appli (navigator.storage.persist), sans rien afficher.
+   - Sur téléphone ou tablette, si l'appli n'est pas installée : bandeau « 📲 Installer l'appli ».
+     Android (Chrome) : bouton « Installer » direct quand le navigateur le permet ; sinon « Comment ? »
+     donne la marche à suivre (iPhone / iPad : Partager ⬆ puis « Sur l'écran d'accueil »).
+     « Plus tard » : le bandeau revient le lendemain.
+   - Rien en démo, ni dans une page intégrée (iframe), ni sur ordinateur, ni si l'appli est déjà installée.
+   Une appli peut s'en passer avec data-installer="non" sur la balise de ce script.
+   Utilisable depuis une appli : EPSMaj.installee() → true / false.
+   --------------------------------------------------------------------- */
+(function(){
+  'use strict';
+  if(window.__epsInstaller)return;window.__epsInstaller=true;
+  var sc=document.currentScript,sans=!!(sc&&sc.getAttribute('data-installer')==='non');
+  function installee(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true}catch(e){return false}}
+  window.EPSMaj=window.EPSMaj||{};window.EPSMaj.installee=installee;
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(function(){})}catch(e){}
+  if(sans)return;
+  var ua=navigator.userAgent||'',ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  var tactile=ios||/Android/i.test(ua)||(navigator.maxTouchPoints>0&&matchMedia&&matchMedia('(pointer: coarse)').matches);
+  var invite=null;
+  addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();invite=ev;var b=document.querySelector('.eps-inst-go');if(b)b.style.display=''});
+  addEventListener('appinstalled',function(){var d=document.getElementById('eps-inst');if(d)d.remove()});
+  var CLE='eps-installer-plus-tard:'+location.pathname.replace(/[^\/]*$/,'');
+  function jour(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+  function demo(){return window.DEMO===true||!!document.querySelector('.demo-bandeau,#eps-demo,.eps-demo')||/[?&]demo\b/.test(location.search)}
+  function montrer(){
+    if(!tactile||installee()||demo()||!document.body||document.getElementById('eps-inst')||document.querySelector('.eps-maj'))return;
+    try{if(window.top!==window.self)return}catch(e){return}
+    try{if(localStorage.getItem(CLE)===jour())return}catch(e){}
+    if(!document.getElementById('eps-inst-style')){
+      var s=document.createElement('style');s.id='eps-inst-style';
+      s.textContent='#eps-inst{position:fixed;left:12px;right:12px;bottom:max(84px,calc(env(safe-area-inset-bottom) + 84px));z-index:2147482500;padding:12px 14px;border-radius:14px;background:#fff;border:2px solid #1d4ed8;color:#1c2128;font:16px/1.4 "Atkinson","Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.2)}'+
+        '#eps-inst b{font-weight:700}#eps-inst .eps-inst-r{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}'+
+        '#eps-inst button{min-height:48px;padding:0 16px;border-radius:12px;border:0;font:inherit;font-weight:700;cursor:pointer}'+
+        '#eps-inst .eps-inst-go,#eps-inst .eps-inst-how{background:#1d4ed8;color:#fff}#eps-inst .eps-inst-x{background:transparent;color:#5b6470}'+
+        '#eps-inst .eps-inst-aide{margin-top:8px;font-size:15px}'+
+        '@media print{#eps-inst{display:none}}';
+      document.head.appendChild(s);
+    }
+    var etapes=ios?'Bouton <b>Partager</b> ⬆ de Safari (en bas ou en haut), puis <b>« Sur l’écran d’accueil »</b>.'
+                  :'Menu <b>⋮</b> du navigateur, puis <b>« Installer l’appli »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.';
+    var d=document.createElement('div');d.id='eps-inst';d.setAttribute('role','status');
+    d.innerHTML='<div>📲 <b>Installer l’appli sur l’écran d’accueil</b> : elle marche sans réseau et garde les données sur l’appareil.</div>'+
+      '<div class="eps-inst-aide" hidden>'+etapes+'<br>Ensuite, toujours ouvrir l’appli depuis son icône.</div>'+
+      '<div class="eps-inst-r"><button type="button" class="eps-inst-x">Plus tard</button>'+
+      '<button type="button" class="eps-inst-how">Comment ?</button><button type="button" class="eps-inst-go" style="display:none">Installer</button></div>';
+    var go=d.querySelector('.eps-inst-go'),how=d.querySelector('.eps-inst-how');
+    if(invite){go.style.display='';how.style.display='none'}
+    go.onclick=function(){if(!invite){how.click();return}invite.prompt();(invite.userChoice||Promise.resolve()).then(function(r){if(r&&r.outcome==='accepted')d.remove()});invite=null;go.style.display='none';how.style.display=''};
+    how.onclick=function(){d.querySelector('.eps-inst-aide').hidden=false;how.style.display='none'};
+    d.querySelector('.eps-inst-x').onclick=function(){try{localStorage.setItem(CLE,jour())}catch(e){}d.remove()};
+    document.body.appendChild(d);
+  }
+  function lancer(){setTimeout(montrer,2500)}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',lancer);else lancer();
 })();
