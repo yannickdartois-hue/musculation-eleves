@@ -1162,7 +1162,8 @@ function listeExos(ids, projet){
   const e = EL(), S = SEANCE, s = sea(e, S);s.exos = s.exos || {};
   if(!projet){const l = B.listes[S];if(l)ids = l}
   const pres = B.e.slice(0, 2).filter(x => !absent(x));
-  const bin = B.e.length > 1 && pres.length < 2 ? `<p class="small muted">Partenaire absent : utilise le « chrono des séries » de chaque exercice.</p>` : B.e.length > 1 && window.MinuteurM && MinuteurM.binome ? `<section class="chb-pub"><button type="button" class="bt act pleine" data-act="chronoBinome">Lancer le chrono binôme</button></section>` : '';
+  /* v2.66 : un seul chrono — le bouton « ⏱ Chrono » de chaque exercice (binôme si le partenaire est là, seul sinon) ; plus de « Lancer le chrono binôme » en haut */
+  const bin = B.e.length > 1 && pres.length < 2 ? `<p class="small muted">Partenaire absent : le bouton « ⏱ Chrono » de chaque exercice lance ton chrono seul.</p>` : '';
   return bin + `<h3 style="margin-top:16px">Les exercices · ${esc(prenom(e.nom))}</h3>${projet ? '' : choixExosHTML()}` + ids.map(at => carteExo(at, at === (s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0]))).join('');
 }
 const OUVERT = new Set();   // fiches terminées rouvertes à la main
