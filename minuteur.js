@@ -182,7 +182,7 @@ function binome(P, opts){
         const r = reposRestant(i), tr = s.trans == null ? 0 : TR - (now - s.trans) / 1000;
         const bloque = r > 0 && (p.bloque || fini(o)) && s.repos != null, attentionRec = r > 0 && s.repos != null && !bloque;
         return `<section class="chb-m prep"><div class="chb-l">${nomP(i)} Prépare ta charge</div><p class="chb-sous">${serieTxt(i)}${tr > 0 && (s.faites || st[o].faites) ? ` · ${dyn(mmss(tr))} pour changer` : ''}</p>
-          ${avisSur(o)}${chargeBloc(i)}
+          ${avisSur(o)}<div class="chb-vigb">${p.img ? `<img class="chb-vig" src="${esc(p.img)}" alt="" onerror="this.remove()">` : ''}${chargeBloc(i)}</div>
           ${s.faites === 0 && p.approche ? `<p class="chb-rap">🔸 D'abord la série d'approche : ${esc(p.approche)}</p>` : ''}
           ${bloque ? `<p class="chb-att">⏸ Récupération obligatoire${p.bloque ? ' en ' + esc(p.mobNom || '') : ''} : encore ${dyn(mmss(r))}</p>` : attentionRec ? `<p class="chb-att">⚠️ Récupération conseillée : encore ${dyn(mmss(r))}</p>` : ''}
           <button type="button" class="chb-bt" data-b="pret"${bloque ? ' disabled' : ''}>${bloque ? 'Attends la fin de ta récupération' : '✋ JE SUIS PRÊT'}</button></section>`;
@@ -192,7 +192,7 @@ function binome(P, opts){
       /* 3. effort (vert) */
       const e = (now - s.depart) / 1000;
       return `<section class="chb-m trav"><div class="chb-l">${nomP(i)} ${serieTxt(i)}</div><p class="chb-sous">${esc(String(nb(p.reps)))} ${p.temps ? 's' : 'répétitions'}${p.chargeTxt ? ' · ' + esc(p.chargeTxt) : ''} · ${esc(p.nom)}</p>
-        ${p.temps ? `<div class="chb-t chb-centre">${dyn(mmss(nb(p.reps) - e))}</div>` : `<div class="chb-t chb-centre">${esc(String(nb(p.reps)))} <small class="chb-u">répétitions</small></div><p class="chb-sous chb-centre">⏱ ${dyn(mmss(e))}</p>`}
+        <div class="chb-ligne">${p.img ? `<img src="${esc(p.img)}" alt="" onerror="this.remove()">` : ''}<div style="flex:1">${p.temps ? `<div class="chb-t chb-centre">${dyn(mmss(nb(p.reps) - e))}</div>` : `<div class="chb-t chb-centre">${esc(String(nb(p.reps)))} <small class="chb-u">répétitions</small></div><p class="chb-sous chb-centre">⏱ ${dyn(mmss(e))}</p>`}</div></div>
         ${rappel(p)}<button type="button" class="chb-bt" data-b="fin">✓ SÉRIE FINIE</button></section>`;
     }
     /* le partenaire : coach (clair) avant sa 1re série, récupération (rouge) ensuite */

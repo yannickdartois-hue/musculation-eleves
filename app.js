@@ -691,8 +691,8 @@ function carteTirage(e){
 }
 /* v4.0 : chrono binôme */
 function exosEleve(e){const n = +SEANCE.slice(1);if(n === SEANCE_EVAL)return tirageDe(e);if(n >= SEANCE_PROJET)return jourDe(e, SEANCE);return B.listes[SEANCE] || LISTES_DEFAUT[SEANCE] || []}
-function choixBinome(){
-  const opt = (e, i) => {const l = exosEleve(e), s = sea(e, SEANCE).exos || {}, def = l.find(at => !(s[at] && s[at].real)) || l[0];
+function choixBinome(pref){   /* v2.65 : pref = exercice touché (bouton ⏱ Chrono d'une fiche), pré-choisi pour l'élève en cours */
+  const opt = (e, i) => {const l = exosEleve(e), s = sea(e, SEANCE).exos || {}, def = (pref && i === P && l.includes(pref)) ? pref : l.find(at => !(s[at] && s[at].real)) || l[0];
     if(!l.length)return `<p class="retour non">${esc(prenom(e.nom))} n'a pas encore d'exercices pour cette séance${+SEANCE.slice(1) >= SEANCE_PROJET ? ' (projet à construire dans l\'onglet Projet)' : ''}.</p>`;
     return `<label class="ch">${esc(prenom(e.nom))}</label><select id="cb${i}">${l.map(at => `<option value="${at}"${at === def ? ' selected' : ''}>${esc(atelier(at).nom)}${s[at] && s[at].real ? ' ✓ fait' : ''}</option>`).join('')}</select>`};
   fenetre(`<div class="rangee" style="justify-content:space-between"><h3>⏱ Chrono binôme</h3><button type="button" class="bt mini" data-act="fermerFen">Fermer</button></div>
@@ -718,6 +718,8 @@ function lancerBinome(){
 function rappelMobile(mob){const M = MOBILES[mob];return M ? `${M.nom} (${M.theme.toLowerCase()}) : ${M.exec.charAt(0).toLowerCase() + M.exec.slice(1)} · récup ${M.recup}` : ''}
 /* v2.12 : chrono des séries (minuteur.js) : temps de travail, récupération du mobile, dessin, point clé pour le coach */
 function lancerChrono(at){
+  /* v2.65 : partenaire présent → le chrono binôme (les deux élèves à l'écran), exercice déjà choisi ; seul → chrono des séries */
+  if(B.e.length > 1 && P < 2 && B.e.slice(0, 2).every(x => !absent(x)) && window.MinuteurM && MinuteurM.binome)return choixBinome(at);
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at);if(!p)return toast('Pas de paramètres prévus pour cet exercice.');
   const M = MOBILES[p.mob] || {}, aut = autre();
   const ch = p.charge && p.charge.charge ? fmtKg(p.charge.charge) : (a.type === 'variante' && a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
