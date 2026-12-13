@@ -1167,6 +1167,16 @@ function listeExos(ids, projet){
   return bin + `<h3 style="margin-top:16px">Les exercices · ${esc(prenom(e.nom))}</h3>${projet ? '' : choixExosHTML()}` + ids.map(at => carteExo(at, at === (s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0]))).join('');
 }
 const OUVERT = new Set();   // fiches terminées rouvertes à la main
+/* v2.67 : dans chaque fiche (S4 et après), ce que le partenaire fait sur le MÊME exercice, à sa couleur ; un toucher ouvre sa fiche */
+const COUL_EL = ['#1d4ed8', '#c2410c', '#15803d'];
+function partLigne(at){
+  if(+SEANCE.slice(1) < 4)return '';const i = iSuivant();if(i < 0)return '';
+  const o = B.e[i], a = atelier(at);let p = null;try{p = prevuDe(o, SEANCE, at)}catch(e){}
+  if(!p)return '';
+  const s = a.temps ? `${p.series} × ${TEMPS[p.mob] || p.reps}` : `${p.series} × ${p.reps}`;
+  const c = a.type === 'charge' ? (p.charge ? fmtKg(p.charge.charge) + (/par haltère/.test(p.charge.unite || '') ? ' par haltère' : '') : 'charge à trouver') : (a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
+  return `<button type="button" class="part-l" style="--pc:${COUL_EL[i] || COUL_EL[0]}" data-partex="${i}" data-at="${at}" aria-label="Voir la fiche de ${esc(prenom(o.nom))} pour cet exercice"><span>👤 <b>${esc(prenom(o.nom))}</b> : ${esc(s)}${c ? ` · <b>${esc(c)}</b>` : ''}</span><span class="part-v">Sa fiche ›</span></button>`;
+}
 function carteExo(at, estCle){
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at), ex = (sea(e, SEANCE).exos || {})[at] || {};
   const r = ex.ressenti || {}, coh = ex.coh, aut = autre(), n = +SEANCE.slice(1);
@@ -1174,7 +1184,7 @@ function carteExo(at, estCle){
   const etat = fini ? ' fait' : ex.real && coh && !coh.ok && n < 4 ? ' alerte' : '';
   let h = `<div class="ex${etat}" id="ex-${at}"><header>${vignette(at)}${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span></header>`;
   if(fini && !OUVERT.has(at))return h + resumeFiche(at, ex, p) + '</div>';
-  h += rappelPrec(at, ex) + prevuTexte(a, p) + uniSerie(a);
+  h += rappelPrec(at, ex) + prevuTexte(a, p) + partLigne(at) + uniSerie(a);
   if(a.type === 'charge' && !(p && p.charge))h += `<p class="small">Pas encore de charge max sur cet atelier : <button type="button" class="lien" data-direct="${at}">saisie directe</button> (une série réussie entre 3 et 10 répétitions).</p>`;
   if(a.type === 'variante' && a.niveaux)h += `<div class="chips">${a.niveaux.map((t, i) => `<button type="button" class="${p && p.niv === i ? 'ici' : ''}" data-niv="${i}" data-at="${at}" title="${esc(t)}">Niv. ${i + 1}</button>`).join('')}</div>`;
   if(n >= 4 && aut){const av = ex.avis || {};
@@ -1528,6 +1538,11 @@ document.addEventListener('click', async ev => {
   const d = t.dataset;ANCRE = t;
   if(d.onglet){ONGLET = d.onglet;rendre();window.scrollTo(0, 0);return}
   if(d.qui != null){P = +d.qui;rendre();return}
+  /* v2.67 : « Sa fiche › » : la fiche du partenaire pour le même exercice, même séquence ouverte, l'écran se place dessus */
+  if(d.partex != null){const sq0 = t.closest('[id^="seq-"]'), k = sq0 ? sq0.id.slice(4) : null;P = +d.partex;if(k){const sq = etatSeq(EL(), SEANCE);sq.ouv = k;sauver()}ANCRE = null;rendre();
+    const el = document.getElementById('ex-' + d.at), q = document.querySelector('.qui');
+    if(el)window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - (q ? q.offsetHeight : 0) - 8));
+    toast('✏️ Fiche de ' + prenom(EL().nom));return}
   /* v6.15 : « Passer aux saisies de … » : même séquence ouverte chez le partenaire, l'écran se place dessus */
   if(d.tour != null){P = +d.tour;const k = d.tseq;if(k){const sq = etatSeq(EL(), SEANCE);sq.ouv = k;sauver()}ANCRE = null;rendre();
     const el = k && document.getElementById('seq-' + k), q = document.querySelector('.qui');
