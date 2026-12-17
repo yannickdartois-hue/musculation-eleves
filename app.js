@@ -1126,6 +1126,7 @@ function donneesSeance(e, S){
   if(+S.slice(1) >= SEANCE_PROJET){if(e.projet)o.pr = e.projet;if(e.choix)o.ch = e.choix;const aj = (e.ajust || []).filter(a => a.S === S);if(aj.length)o.aj = aj}
   if(e.afl && (e.afl.rep || e.afl.role))o.af = e.afl;
   if(e.tirage && S === 'S9')o.ti = e.tirage.l;
+  if(e.echelle && Object.values(e.echelle).some(Boolean))o.ec = e.echelle;   /* 17/12/2026 : son échelle de mots, lue par l'outil prof */
   return o;
 }
 const QR_MAX = 900;
