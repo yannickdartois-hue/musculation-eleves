@@ -467,11 +467,12 @@ function sequences(n){
       bouton:() => ({txt:'✓ J\'ai fini mes tests du jour', ok:true, faire:Object.values(e.rm).some(r => r.S === S) ? '' : 'choisis un exercice et touche « ▶ Tester »'})});   /* v2.50 : ne plus dire « c'est fait » avant tout test */
   }
   if(n >= SEANCE_MOBILE[0] && n <= SEANCE_MOBILE[1]){
+    adapterListe(S);
     const mob = MOBILE_DU_JOUR[S], ids = listeDe(S);
     L.push({k:'train', t:`Je m'entraîne · ${MOBILES[mob].nom}`, obj:`Découvrir le mobile ${MOBILES[mob].nom} (${MOBILES[mob].theme.toLowerCase()}) et ressentir ses effets.`,
       faire:'Vérifie tes charges, lance le chrono (binôme ou séries), puis note ton ressenti après chaque exercice. Ton partenaire coache.',
       valid:'chaque exercice noté comme fait, ressenti rempli.', commence:() => exosFaits(ids) > 0,
-      corps:() => carteMobile(mob) + (n === 6 ? carteNiveauPuiss() : '') + carteReglesListe() + carteRattrapage(ids) + listeExos(LISTES_DEFAUT[S]),
+      corps:() => carteMobile(mob) + (n === 6 ? carteNiveauPuiss() : '') + carteSansMax(S) + carteReglesListe() + carteRattrapage(ids) + listeExos(LISTES_DEFAUT[S]),
       bouton:() => boutonEntrainement(ids)});
   }
   if(n === SEANCE_PROJET)L.push({k:'choix', t:'Je choisis mon mobile et je construis mon projet', obj:'Choisir un mobile en t\'appuyant sur tes ressentis des S4 à S6, et construire ton programme.',
@@ -610,6 +611,40 @@ function ouvrirFiche(id){
    <button type="button" class="bt pleine" data-act="fermerFen" style="margin-top:10px">Fermer</button>`);
 }
 /* ================== v5.0 : organisation du cycle ================== */
+/* 17/12/2026 (demande du prof) : en S4-S6, ne pas proposer un exercice dont un élève présent n'a pas encore de charge max.
+   La liste du professeur est adaptée UNE fois (remplacement par un exercice de la même zone, avec charge max pour les deux, pas déjà fait),
+   puis enregistrée comme liste du binôme : elle ne bouge plus ensuite (les séances suivantes s'appuient dessus). */
+const sansMaxPour = (at, S) => atelier(at).type === 'charge' ? B.e.filter(e => !absent(e, S) && !cmDe(e, at)) : [];
+function adapterListe(S){
+  if(!B || DEMO || S !== SEANCE || (B.listes && B.listes[S]) || !LISTES_DEFAUT[S])return;
+  const base = LISTES_DEFAUT[S].slice(), avant = S === 'S5' ? listeDe('S4') : S === 'S6' ? listeDe('S4').concat(listeDe('S5')) : [];
+  const mauvais = at => sansMaxPour(at, S).length || avant.includes(at);   // sans charge max, ou déjà fait (liste adaptée d'une séance précédente)
+  if(!base.some(mauvais))return;
+  const plusTard = Object.entries(LISTES_DEFAUT).filter(([k]) => +k.slice(1) > +S.slice(1)).flatMap(([, v]) => v);
+  const cand = dispoPour(MOBILE_DU_JOUR[S]).filter(a => !avant.includes(a.id));   // sans charge max : seulement en dernier recours (classés en dernier)
+  const l = base.slice(), rempl = [];
+  base.forEach((at, i) => {if(!mauvais(at))return;const z = atelier(at).zone,rg = a => sansMaxPour(a.id, S).length * 4 + (a.zone === z ? 0 : 2) + (plusTard.includes(a.id) ? 1 : 0);
+    if(!avant.includes(at) && cand.every(a => l.includes(a.id) || sansMaxPour(a.id, S).length))return;   // aucun meilleur choix : on garde celui du professeur
+    const c = cand.filter(a => !l.includes(a.id)).sort((x, y) => rg(x) - rg(y));
+    for(const a of c){const essai = l.slice();essai[i] = a.id;B.listes = B.listes || {};B.listes[S] = essai;
+      const err = reglesListe(S).err.filter(x => !/charge max|déjà fait/.test(x));delete B.listes[S];
+      if(!err.length){rempl.push([at, a.id]);l[i] = a.id;break}}});
+  if(!rempl.length)return;
+  B.listes = B.listes || {};B.listes[S] = l;
+  if(reglesListe(S).err.some(x => !/charge max/.test(x))){delete B.listes[S];return}   // liste adaptée non conforme : on garde celle du professeur
+B.listesAuto = B.listesAuto || {};B.listesAuto[S] = rempl;sauver();
+}
+function carteSansMax(S){
+  const pres = B.e.filter(e => !absent(e, S)), atC = ATELIERS.filter(a => a.type === 'charge' && a.menu && a.n);
+  const lignes = pres.map(e => [e, atC.filter(a => !cmDe(e, a.id))]).filter(([, m]) => m.length);
+  const R = (B.listesAuto || {})[S] || [];
+  if(!lignes.length && !R.length)return '';
+  return `<section class="carte alerte-c"><h3>⚠️ Charges max manquantes</h3>
+   ${lignes.map(([e, m]) => `<p><b>${esc(prenom(e.nom))}</b>, tu n'as pas encore de charge max sur <b>${m.length} atelier${m.length > 1 ? 's' : ''}</b> : ${m.map(a => esc(a.nom)).join(', ')}.</p>`).join('')}
+   ${R.length ? `<p class="small">Ces ateliers sont évités quand c'est possible. Exercice${R.length > 1 ? 's' : ''} remplacé${R.length > 1 ? 's' : ''} : ${R.map(([a, b]) => `${esc(atelier(a).nom)} → <b>${esc(atelier(b).nom)}</b>`).join(' · ')}.</p>` : `<p class="small">Évite ces ateliers tant que la charge max n'est pas trouvée.</p>`}
+   <p class="small muted">Pour la trouver : onglet <b>Charges max</b> → test 10 RM (5 min environ), en début de séance ou quand ton professeur le demande.</p></section>`;
+}
+
 const listeDe = S => (B.listes && B.listes[S]) || LISTES_DEFAUT[S] || [];
 const dejaFait = at => SEANCE === 'S5' ? listeDe('S4').includes(at) : SEANCE === 'S6' ? listeDe('S4').concat(listeDe('S5')).includes(at) : false;
 function reglesListe(S){
@@ -627,9 +662,9 @@ function reglesListe(S){
 }
 /* v2.33 : S4 à S6 — expliquer d'où viennent les exercices du jour et comment en changer */
 function choixExosHTML(){
-  const S = SEANCE, perso = !!(B.listes && B.listes[S]), av = S === 'S5' ? 'de la S4' : S === 'S6' ? 'de la S4 et de la S5' : '';
-  return `<details class="choix-exos"><summary>📋 ${perso ? 'Exercices choisis par votre binôme' : 'Exercices proposés par ton professeur'} : <u>pourquoi ceux-là ?</u></summary><ul class="ats small">
-   <li>${perso ? 'Votre binôme a modifié la liste proposée par le professeur.' : 'Ton professeur propose 3 exercices : au moins un pour le <b>haut</b> et un pour le <b>bas du corps</b>.'}</li>
+  const S = SEANCE, auto = !!(B.listesAuto && B.listesAuto[S]), perso = !!(B.listes && B.listes[S]) && !(B.listesAuto && B.listesAuto[S]), av = S === 'S5' ? 'de la S4' : S === 'S6' ? 'de la S4 et de la S5' : '';
+  return `<details class="choix-exos"><summary>📋 ${perso ? 'Exercices choisis par votre binôme' : auto ? 'Exercices adaptés à vos charges max' : 'Exercices proposés par ton professeur'} : <u>pourquoi ceux-là ?</u></summary><ul class="ats small">
+   <li>${perso ? 'Votre binôme a modifié la liste proposée par le professeur.' : auto ? 'La liste du professeur a été adaptée : un exercice sans charge max pour l’un de vous a été remplacé par un exercice de la même zone.' : 'Ton professeur propose 3 exercices : au moins un pour le <b>haut</b> et un pour le <b>bas du corps</b>.'}</li>
    <li>Le binôme peut <b>en changer</b>, en gardant : 3 ou 4 exercices, au moins un du haut et un du bas, et une charge max pour chacun de vous deux.</li>
    ${av ? `<li>Ils doivent être <b>différents ${av}</b>.</li>` : '<li>Les exercices de la S4, de la S5 et de la S6 seront tous différents.</li>'}
    <li>Chaque exercice se fait avec les réglages du mobile du jour (séries, répétitions, % de ta charge max).</li></ul>
@@ -1166,7 +1201,8 @@ function listeExos(ids, projet){
   const pres = B.e.slice(0, 2).filter(x => !absent(x));
   /* v2.66 : un seul chrono — le bouton « ⏱ Chrono » de chaque exercice (binôme si le partenaire est là, seul sinon) ; plus de « Lancer le chrono binôme » en haut */
   const bin = B.e.length > 1 && pres.length < 2 ? `<p class="small muted">Partenaire absent : le bouton « ⏱ Chrono » de chaque exercice lance ton chrono seul.</p>` : '';
-  return bin + `<h3 style="margin-top:16px">Les exercices · <span class="ex-qui" style="--ce:${B.e.length > 1 ? COUL_EL[P] || COUL_EL[0] : 'inherit'}">${esc(prenom(e.nom))}</span></h3>${projet ? '' : choixExosHTML()}` + ids.map(at => carteExo(at, at === (s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0]))).join('');
+  return bin + `<h3 style="margin-top:16px">Les exercices · <span class="ex-qui" style="--ce:${B.e.length > 1 ? COUL_EL[P] || COUL_EL[0] : 'inherit'}">${esc(prenom(e.nom))}</span></h3>${projet ? '' : choixExosHTML()}` + (() => {const cle = s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0], o = +S.slice(1) >= 4 ? ids.filter(at => !etatBin(at).tous).concat(ids.filter(at => etatBin(at).tous)) : ids;   /* 17/12/2026 : ateliers faits par le binôme en bas */
+    return o.map(at => carteExo(at, at === cle)).join('')})();
 }
 const OUVERT = new Set();   // fiches terminées rouvertes à la main
 /* v2.67 : dans chaque fiche (S4 et après), ce que le partenaire fait sur le MÊME exercice, à sa couleur ; un toucher ouvre sa fiche */
@@ -1190,13 +1226,19 @@ function partLigne(at){
   const c = a.type === 'charge' ? (p.charge ? fmtKg(p.charge.charge) + (/par haltère/.test(p.charge.unite || '') ? ' par haltère' : '') : 'charge à trouver') : (a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
   return `<p class="part-l" style="--pc:${COUL_EL[i] || COUL_EL[0]}"><svg class="part-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21.5c0-5 4-8.5 9-8.5s9 3.5 9 8.5z"/></svg><b>${esc(prenom(o.nom))}</b> : ${esc(s)}${c ? ` · <b>${esc(c)}</b>` : ''}</p>`;
 }
+/* 17/12/2026 (demande du prof) : état de l'atelier pour le BINÔME — fait par les deux (vert, en bas de liste), par un seul (orange) */
+function etatBin(at){const pres = B.e.filter(x => !absent(x)), fait = pres.filter(x => (((x.seances || {})[SEANCE] || {}).exos || {})[at] && x.seances[SEANCE].exos[at].real);
+  return {pres, fait, tous:pres.length > 0 && fait.length === pres.length}}
+function bandeauBin(at){if(+SEANCE.slice(1) < 4)return '';const b = etatBin(at);if(!b.fait.length)return '';
+  if(b.tous)return `<div class="binF ok">✓ Fait${b.pres.length > 1 ? ' par ' + b.fait.map(x => esc(prenom(x.nom))).join(' et ') : ''}</div>`;
+  return `<div class="binF mi">✓ ${b.fait.map(x => esc(prenom(x.nom))).join(', ')} · ${b.pres.filter(x => !b.fait.includes(x)).map(x => esc(prenom(x.nom))).join(', ')} à faire</div>`}
 function carteExo(at, estCle){
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at), ex = (sea(e, SEANCE).exos || {})[at] || {};
   const r = ex.ressenti || {}, coh = ex.coh, aut = autre(), n = +SEANCE.slice(1);
   const fini = n >= 4 && ex.real && ficheFinie(ex, p, aut, estCle);
-  const etat = fini ? ' fait' : ex.real && coh && !coh.ok && n < 4 ? ' alerte' : '';
+  const eb = n >= 4 ? etatBin(at) : null, etat = (fini ? ' fait' : ex.real && coh && !coh.ok && n < 4 ? ' alerte' : '') + (eb && eb.tous ? ' bin-ok' : eb && eb.fait.length ? ' bin-mi' : '');
   const pa = pastilles(at);   /* v2.67 : pastilles des élèves en haut à droite, le titre dessous (pleine largeur à côté du dessin) */
-  let h = `<div class="ex${etat}" id="ex-${at}"><header>${vignette(at)}${pa ? `<div class="ex-tt">${pa}${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span></div>` : `${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span>`}</header>`;
+  let h = `<div class="ex${etat}" id="ex-${at}"><header>${vignette(at)}${pa ? `<div class="ex-tt">${pa}${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span></div>` : `${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span>`}</header>${bandeauBin(at)}`;
   if(fini && !OUVERT.has(at))return h + resumeFiche(at, ex, p) + '</div>';
   h += rappelPrec(at, ex) + prevuTexte(a, p) + partLigne(at) + uniSerie(a);
   if(a.type === 'charge' && !(p && p.charge))h += `<p class="small">Pas encore de charge max sur cet atelier : <button type="button" class="lien" data-direct="${at}">saisie directe</button> (une série réussie entre 3 et 10 répétitions).</p>`;
@@ -1277,8 +1319,10 @@ function modifierExo(at){
 function changerListe(){
   const S = SEANCE, l = B.listes[S] || LISTES_DEFAUT[S], mob = MOBILE_DU_JOUR[S];
   const dispo = dispoPour(mob);
+  /* 17/12/2026 : exercice sans charge max pour un élève présent = grisé (sauf s'il ne reste pas assez de choix) */
+  const sm = id => sansMaxPour(id, S).map(e => prenom(e.nom)), okN = dispo.filter(a => !dejaFait(a.id) && !sm(a.id).length).length, bloqueSM = okN >= 3;
   fenetre(`<h3>Exercices de ${S} (${esc(MOBILES[mob].nom)})</h3><p class="small muted">3 ou 4 exercices. ${S === 'S5' ? 'Aucun exercice de la S4. ' : S === 'S6' ? 'Aucun exercice de la S4 ni de la S5. ' : ''}Gardez au moins un exercice du haut du corps et un du bas${mob === 'puiss' ? ' (en Puissance : squat haltères ou hip thrust)' : ''}.</p>
-   ${[0, 1, 2, 3].map(i => {const id = l[i] || '';return `<label class="ch">Exercice ${i + 1}${i === 3 ? ' (facultatif)' : ''}</label><select data-liste="${i}">${i === 3 ? '<option value="">— aucun —</option>' : ''}${dispo.map(a => `<option value="${a.id}"${a.id === id ? ' selected' : ''}${dejaFait(a.id) && a.id !== id ? ' disabled' : ''}>${esc(a.nom)} · ${a.zone}${dejaFait(a.id) ? ' · déjà fait' : ''}</option>`).join('')}</select>`}).join('')}
+   ${[0, 1, 2, 3].map(i => {const id = l[i] || '';return `<label class="ch">Exercice ${i + 1}${i === 3 ? ' (facultatif)' : ''}</label><select data-liste="${i}">${i === 3 ? '<option value="">— aucun —</option>' : ''}${dispo.map(a => `<option value="${a.id}"${a.id === id ? ' selected' : ''}${(dejaFait(a.id) || bloqueSM && sm(a.id).length) && a.id !== id ? ' disabled' : ''}>${esc(a.nom)} · ${a.zone}${dejaFait(a.id) ? ' · déjà fait' : ''}${sm(a.id).length ? ' · pas de charge max : ' + sm(a.id).join(', ') : ''}</option>`).join('')}</select>`}).join('')}
    <div class="rangee" style="margin-top:12px"><button type="button" class="bt act" data-act="valListe">Enregistrer</button><button type="button" class="bt" data-act="fermerFen">Annuler</button></div>`);
 }
 /* ---------- S6 : comparer, choisir, échelle ---------- */
@@ -1694,7 +1738,7 @@ document.addEventListener('click', async ev => {
     case 'valListe': {const l = [...new Set([...document.querySelectorAll('[data-liste]')].map(s => s.value).filter(Boolean))];if(l.length < 3)return toast('3 exercices différents au minimum.');
       /* 11/12/2026 : S4, S5, S6 : un atelier déjà fait est refusé (avant : simple avertissement) */
       const av = B.listes[SEANCE];B.listes[SEANCE] = l;const bl = reglesListe(SEANCE).err.filter(x => !/charge max/.test(x));if(bl.length){if(av)B.listes[SEANCE] = av;else delete B.listes[SEANCE];return alert(bl.join('\n'))}
-      sauver();fermerFen();rendre();break}
+      if(B.listesAuto)delete B.listesAuto[SEANCE];sauver();fermerFen();rendre();break}
     case 'valModif': {const a = atelier(d.at), s = sea(EL(), SEANCE), p = prevuDe(EL(), SEANCE, d.at) || {};s.exos = s.exos || {};const ex = s.exos[d.at] = s.exos[d.at] || {};
       const se = parseInt($('mSe').value, 10), rp = parseInt($('mRp').value, 10), ch = $('mCh') ? num($('mCh').value) : null;
       if(!se || !rp)return toast('Séries et répétitions.');if(!a.temps && rp < 3)return toast('Jamais moins de 3 répétitions.');
