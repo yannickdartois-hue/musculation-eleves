@@ -48,7 +48,8 @@ html.epsa-lisible body p,html.epsa-lisible body li{line-height:1.6}
 .epsa-corps .attention{background:#fef3c7;border-left:4px solid #d97706;border-radius:8px;padding:8px 12px;margin:8px 0}
 .epsa-corps kbd,.epsa-corps .bouton{display:inline-block;border:1.5px solid #9fb3b0;border-radius:8px;padding:0 6px;font-size:.92em;font-weight:700;background:#fff;white-space:nowrap}
 .epsa-partage{border:0;background:#e8eef5;color:#1c2128;padding:8px 14px;min-height:44px}
-.epsa-qr{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 0}.epsa-qr .qr{background:#fff;padding:12px;border-radius:14px;border:1px solid #dde2e8;width:min(320px,80vw)}.epsa-qr .qr svg,.epsa-qr .qr img{width:100%;height:auto;display:block}.epsa-qr .url{font-size:14px;word-break:break-all;color:#5b6470;margin:8px 0}.epsa-qr ol{text-align:left;max-width:520px}
+.epsa-qr{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 0}.epsa-qr .qr{background:#fff;padding:12px;border-radius:14px;border:1px solid #dde2e8;width:min(320px,80vw);width:min(320px,80vw,max(170px,calc(100vh - 330px)));width:min(320px,80vw,max(170px,calc(100dvh - 330px)));box-sizing:border-box}
+.epsa-fen.epsa-vp .epsa-pied{display:none}   /* 17/12/2026 : vue « Partager » — QR entier sans défiler (taille selon la hauteur de l'écran, pied masqué) */.epsa-qr .qr svg,.epsa-qr .qr img{width:100%;height:auto;display:block}.epsa-qr .url{font-size:14px;word-break:break-all;color:#5b6470;margin:8px 0}.epsa-qr ol{text-align:left;max-width:520px}
 .epsa-pied{font-size:15px;color:#5b6470;padding:10px 16px;border-top:1px solid #dde2e8}
 :root[data-theme="dark"] .epsa-fen{background:#161b22;color:#e6edf3}:root[data-theme="dark"] .epsa-corps details{background:#0d1117;border-color:#2a313b}:root[data-theme="dark"] .epsa-onglets button{background:#161b22;color:#e6edf3}
 `;
@@ -61,7 +62,7 @@ const PARTAGE=A.partage!=null?!!A.partage:(POUR_ELEVES||/-eleves\/|carnet-step-\
 const adresse=()=>A.partageUrl||(PROF_ELEVE?location.origin+PROF_ELEVE:location.origin+location.pathname.replace(/index\.html$/,''));
 const LIB_PARTAGE=POUR_ELEVES?'📲 Partager l’appli élève':'📲 Partager l’appli';
 function chargerQR(){return window.qrcode?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src=base+'qrcode.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
-function vuePartage(v){const c=v.querySelector('.epsa-corps');v.querySelector('.epsa-onglets').hidden=true;const u=adresse();
+function vuePartage(v){const c=v.querySelector('.epsa-corps');v.querySelector('.epsa-onglets').hidden=true;v.querySelector('.epsa-fen').classList.add('epsa-vp');c.scrollTop=0;const u=adresse();
   const E=POUR_ELEVES;
   c.innerHTML=`<div class="epsa-qr"><h3 style="margin:6px 0">${LIB_PARTAGE}</h3><p style="margin:0 0 8px">${E?'Les élèves scannent ce QR avec l’appareil photo de leur téléphone (ou vous leur envoyez le lien).':'Ton camarade scanne ce QR avec l’appareil photo de son téléphone.'}</p>
     <div class="qr" aria-label="QR code de l’adresse de l’appli">…</div><div class="url">${u}</div>
@@ -134,6 +135,7 @@ function avecCommuns(p){
   return reste.slice(0,j).concat(com.slice(0,n),reste.slice(j),com.slice(n));
 }
 function rendre(v){
+  {const f=v.querySelector('.epsa-fen');if(f)f.classList.remove('epsa-vp')}
   const P=A.publics||[];if(!pub||!P.some(p=>p.id===pub))pub=(P[0]||{}).id;const p=P.find(x=>x.id===pub)||{chapitres:[]};
   v.querySelector('.epsa-onglets').innerHTML=P.length>1?P.map(x=>`<button type="button" data-epsa-pub="${x.id}" class="${x.id===pub?'on':''}">${x.titre}</button>`).join(''):'';
   v.querySelector('.epsa-onglets').hidden=P.length<2;
