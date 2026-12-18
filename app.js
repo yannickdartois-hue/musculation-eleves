@@ -201,6 +201,7 @@ async function decoderQR(txt){
 }
 async function recevoirClasse(o){
   if(o.t === 'RM')return recevoirRM(o);
+  if(o.t === 'CA')return recevoirCA(o);
   if(o.t === 'T'){   // v5.0 : QR du tirage au sort (outil prof)
     if(!B)throw new Error('Ouvre d\'abord ton carnet, puis scanne le QR du tirage.');
     const n = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');let k = 0;
@@ -229,6 +230,34 @@ function recevoirRM(o){
     if(!x || (r.hist || []).length > (x.hist || []).length){e.rm[at] = r;k++}});
   if(!DEMO)sauver();
   return k ? `${k} charge${k > 1 ? 's' : ''} max récupérée${k > 1 ? 's' : ''} pour ${prenom(e.nom)}` : `${prenom(e.nom)} avait déjà toutes ces charges`;
+}
+/* 18/12/2026 : QR « Rendre ses données » de l'outil prof (t:'CA') : nouveau téléphone ou carnet recréé.
+   On ne remplace jamais ce qui est déjà dans le carnet : on complète (charges max plus complètes, séances vides, projet absent). */
+function recevoirCA(o){
+  if(!B)throw new Error('Ouvre d\'abord ton carnet, puis scanne le QR du prof.');
+  const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const e = B.e.find(x => n(x.nom) === n(o.e));if(!e)throw new Error('Ce QR est celui de ' + o.e + ', qui n\'est pas dans ce groupe.');
+  let r = 0, s = 0;
+  if(!rmVerrou(e))Object.entries(o.rm || {}).forEach(([at, a]) => {const x = rmDeCourt(a), y = e.rm[at];if(!x || !x.cm || !atelier(at))return;if(!y || (x.hist || []).length > (y.hist || []).length){e.rm[at] = x;r++}});
+  Object.entries(o.se || {}).forEach(([S, d]) => {if(!SEANCES_IDS.includes(S))return;const cur = e.seances[S];if(cur && Object.keys(cur).filter(k => k !== 'seq').length)return;
+    const D = Object.assign({}, cur || {});D.exos = {};
+    Object.entries(d.x || {}).forEach(([at, v]) => {if(!atelier(at))return;const z = {real:{series:v[0], reps:v[1], charge:v[2] == null ? null : v[2], niv:null, diff:false}};
+      if(v[3] || v[4])z.ressenti = {note:v[3] || null, sens:v[4] || ''};if(v[5])z.rir = v[5];if(v[6])z.next = {c:v[6]};D.exos[at] = z});
+    if(d.b)D.bilan = {obj:d.b[0] || '', ameliorer:d.b[1] || ''};
+    e.seances[S] = D;s++});
+  (o.ab || []).forEach(S => {if(SEANCES_IDS.includes(S) && !(e.seances[S] && Object.keys(e.seances[S]).length)){e.abs = e.abs || {};e.abs[S] = e.abs[S] || 'prof'}});
+  if(o.pr && !(e.projet && e.projet.exos && e.projet.exos.length))e.projet = o.pr;
+  if(o.ch && !(e.choix && e.choix.mob))e.choix = o.ch;
+  if(o.af && !(e.afl && (e.afl.rep || e.afl.role)))e.afl = o.af;
+  if(o.ec && !(e.echelle && Object.values(e.echelle).some(Boolean)))e.echelle = o.ec;
+  if(!DEMO)sauver();
+  return `Données de ${prenom(e.nom)} récupérées : ${r} charge${r > 1 ? 's' : ''} max, ${s} séance${s > 1 ? 's' : ''}`;
+}
+function carteNouveauTel(){
+  if(+SEANCE.slice(1) < 4)return '';
+  const L = B.e.filter(e => !absent(e, SEANCE) && !Object.keys(e.rm || {}).length);if(!L.length)return '';
+  return `<section class="carte alerte-c"><p><b>📱 ${L.map(e => esc(prenom(e.nom))).join(' et ')} : aucune charge max sur ce téléphone.</b> Nouveau téléphone ? Le prof a tes données.</p>
+   <button type="button" class="bt act pleine" data-act="scanRM">📷 Scanner le QR du prof</button></section>`;
 }
 let FLUX = null;
 function scanner(traiter, titre){   // traiter(texte) → message ; par défaut : QR de la classe
@@ -392,7 +421,7 @@ function vueSeance(){
   /* v1.6 : en-tête compact (téléphone) — « Séance n/N ✓ », le titre et 📋 Mobiles sur une seule rangée */
   const puces = ailleurs + `<div class="se-bandeau se-compact"><div class="se-tt"><b class="se-num">Séance ${n}<small> / ${SEANCES_IDS.length}</small></b>${fS ? (fTout ? '<span class="se-fait">✓ faite</span>' : '<span class="se-fait" style="color:#5b6470">en cours</span>') : absent(e, SEANCE) ? '<span class="se-fait abs">absent(e)</span>' : ''}<div class="se-l2b"><h2 class="se-h2">${esc(s.titre)}</h2>${n >= 4 ? '<button type="button" class="h2-mob se-mob" data-act="mobiles">📋 Mobiles</button>' : ''}</div></div><button type="button" id="btnSeance" class="se-bt" data-act="seancesListe" aria-label="Séance ${n} sur ${SEANCES_IDS.length} : changer de séance"></button></div>`;
   /* v6.49 : bouton « Mobiles » dans le titre (plus de bouton flottant qui cache la séance) */
-  let h = puces + carteAbsence();
+  let h = puces + carteAbsence() + carteNouveauTel();
   const L = sequences(n), sq = etatSeq(e, SEANCE), ouv = seqOuverte(L, sq);
   const faitesN = L.filter(x => sq.fini[x.k]).length;
   /* charte (03/12/2026) : barre compacte commune aux applis élèves : terminé = vert ✓, en cours = bleu nuit + titre, à faire = blanc ; toucher ouvre la séquence */
@@ -1404,7 +1433,7 @@ function vueCharges(){   /* v2.50 : « À trouver » avec ▶ Tester, « Mes cha
    <section class="carte cm-liste">${reste.length ? `<h4 class="cm-sec">À trouver (${reste.length})</h4>${reste.map(a => ligneATrouver(a.id, e)).join('')}` : ''}
    ${faits.length ? `<h4 class="cm-sec">Mes charges (${faits.length})</h4>${faits.map(a => ligneTrouvee(a.id, e)).join('')}` : ''}
    <details class="seq-info"><summary>ℹ️ C'est quoi la charge max estimée ?</summary><p class="small">Ce n'est pas le poids que tu peux soulever une fois : c'est une estimation (± 10 %) calculée à partir de ta meilleure série de 3 à 10 répétitions. Elle sert à calculer tes charges. <b>Ne la vérifie jamais.</b></p></details></section>
-   <p class="cm-bas"><button type="button" class="lien" data-act="calcLibre">🧮 Calculette</button> · <button type="button" class="lien" data-act="scanRM">📷 Nouveau téléphone ? Récupérer mes charges (QR du prof)</button></p>`;
+   <p class="cm-bas"><button type="button" class="lien" data-act="calcLibre">🧮 Calculette</button> · <button type="button" class="lien" data-act="scanRM">📷 Nouveau téléphone ? Récupérer mes données (QR du prof)</button></p>`;
 }
 function tableauCharges(sup, cm){
   return `<table class="tb"><tr><th>%</th><th>Charge réelle</th><th>Mobile</th></tr>${[30,40,50,55,60,65,70,75,80].map(p => {const r = chargeReelle(sup, cm * p / 100), mobs = MOBILES_ORDRE.filter(k => p >= MOBILES[k].pct[0] && p <= MOBILES[k].pct[1]);
@@ -1707,7 +1736,7 @@ document.addEventListener('click', async ev => {
     case 'scanClasse': scanner();break;
     case 'decSuite': DEC_I++;if(DEC_I >= DEC.length)decFin();else decEcran();break;
     case 'decFin': decFin();break;
-    case 'scanRM': scanner(t => decoderQR(t).then(o => {if(o.t !== 'RM')throw new Error('Ce n\'est pas le QR de tes charges max.');return recevoirRM(o)}), '📷 QR de mes charges max');break;
+    case 'scanRM': scanner(t => decoderQR(t).then(o => {if(o.t === 'CA')return recevoirCA(o);if(o.t !== 'RM')throw new Error('Ce n\'est pas le QR de tes données.');return recevoirRM(o)}), '📷 QR du prof : mes données');break;
     case 'scanPuiss': scanner(validerPuiss, '⚡ QR Niveau confirmé');break;
     case 'fermerScan': fermerFen();break;
     case 'demo': DEMO = true;T = null;TS = {};B = binomeDemo();P = 0;ONGLET = 'seance';SEANCE = 'S5';rendre();window.scrollTo(0, 0);break;
