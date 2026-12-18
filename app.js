@@ -318,7 +318,10 @@ function prevuTexte(a, p){
   if(p.charge)det.push(`<p class="compo">${esc(p.charge.compo)}</p>`);
   if(ap)det.push(`<p class="small muted">Série d'approche : ${esc(ap.compo)}</p>`);
   /* v6.54 : la série d'approche reste visible (sécurité) ; seul le détail du chargement est replié */
-  return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${ap ? `<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b></p>` : ''}${det.length ? `<details class="mat" data-garde="mat:${a.id}"${OUV_G.has('mat:' + a.id) ? ' open' : ''}><summary>▸ Matériel</summary>${det.join('')}</details>` : ''}`;
+  /* 18/12/2026 (demande du prof) : le calcul en toutes lettres — charge max × % = charge à porter */
+  let calc = '';if(a.type === 'charge' && p.charge && B){const cm = cmDe(EL(), a.id);if(cm){const th = cm * p.pct / 100, re = p.charge.charge;
+    calc = `<p class="calc">Ta charge max : <b>${fmtKg(cm)}</b> → tu travailles à <b>${p.pct} %</b> → ${fmtKg(cm)} × ${p.pct} % = ${fmtKg(th)}<br>Tu dois donc porter <b class="calc-k">${fmtKg(re)}</b> <small>${esc(p.charge.unite)}${Math.abs(re - th) >= 0.05 ? ' · arrondi au matériel disponible' : ''}</small></p>`}}
+  return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${calc}${ap ? `<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b></p>` : ''}${det.length ? `<details class="mat" data-garde="mat:${a.id}"${OUV_G.has('mat:' + a.id) ? ' open' : ''}><summary>▸ Matériel</summary>${det.join('')}</details>` : ''}`;
 }
 /* v5.1 : vocabulaire « niveau » pour les ateliers sans charge (saut sur box) */
 function varianteTxt(at, t){return atelier(at).type === 'variante' ? String(t).replace(/Couple suivant \(\+ lourd\)/, 'Niveau suivant').replace(/Couple précédent \(\+ léger\)/, 'Niveau précédent').replace(/la charge/g, 'le niveau').replace(/de charge/g, 'de niveau').replace(/charge/g, 'niveau') : t}
@@ -661,6 +664,11 @@ function reglesListe(S){
   return {err, ok};
 }
 /* v2.33 : S4 à S6 — expliquer d'où viennent les exercices du jour et comment en changer */
+/* 18/12/2026 (demande du prof) : changer un exercice et en ajouter un 4e, en boutons visibles sous les exercices (avant : cachés dans « pourquoi ceux-là ? ») */
+function boutonsListe(ids){const finis = ids.every(at => etatBin(at).tous), plein = ids.length >= 4;
+  return `<div class="liste-bt">${finis && !plein ? '<p class="retour ok">✓ Vos exercices sont faits. Il reste du temps ? Ajoutez-en un 4e.</p>' : ''}
+   <div class="rangee">${plein ? '' : `<button type="button" class="bt ${finis ? 'act' : ''}" data-act="ajouterExo">＋ Ajouter un exercice</button>`}<button type="button" class="bt" data-act="changerListe">🔄 Changer un exercice</button></div>
+   ${plein ? '<p class="small muted">4 exercices : c’est le maximum pour une séance.</p>' : '<p class="small muted">Attention : un exercice fait aujourd’hui ne pourra plus être choisi aux séances suivantes (S4, S5, S6 tous différents).</p>'}</div>`}
 function choixExosHTML(){
   const S = SEANCE, auto = !!(B.listesAuto && B.listesAuto[S]), perso = !!(B.listes && B.listes[S]) && !(B.listesAuto && B.listesAuto[S]), av = S === 'S5' ? 'de la S4' : S === 'S6' ? 'de la S4 et de la S5' : '';
   return `<details class="choix-exos"><summary>📋 ${perso ? 'Exercices choisis par votre binôme' : auto ? 'Exercices adaptés à vos charges max' : 'Exercices proposés par ton professeur'} : <u>pourquoi ceux-là ?</u></summary><ul class="ats small">
@@ -1202,7 +1210,7 @@ function listeExos(ids, projet){
   /* v2.66 : un seul chrono — le bouton « ⏱ Chrono » de chaque exercice (binôme si le partenaire est là, seul sinon) ; plus de « Lancer le chrono binôme » en haut */
   const bin = B.e.length > 1 && pres.length < 2 ? `<p class="small muted">Partenaire absent : le bouton « ⏱ Chrono » de chaque exercice lance ton chrono seul.</p>` : '';
   return bin + `<h3 style="margin-top:16px">Les exercices · <span class="ex-qui" style="--ce:${B.e.length > 1 ? COUL_EL[P] || COUL_EL[0] : 'inherit'}">${esc(prenom(e.nom))}</span></h3>${projet ? '' : choixExosHTML()}` + (() => {const cle = s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0], o = +S.slice(1) >= 4 ? ids.filter(at => !etatBin(at).tous).concat(ids.filter(at => etatBin(at).tous)) : ids;   /* 17/12/2026 : ateliers faits par le binôme en bas */
-    return o.map(at => carteExo(at, at === cle)).join('')})();
+    return o.map(at => carteExo(at, at === cle)).join('')})() + (+S.slice(1) >= 4 && +S.slice(1) <= 6 ? boutonsListe(ids) : '');
 }
 const OUVERT = new Set();   // fiches terminées rouvertes à la main
 /* v2.67 : dans chaque fiche (S4 et après), ce que le partenaire fait sur le MÊME exercice, à sa couleur ; un toucher ouvre sa fiche */
@@ -1735,6 +1743,7 @@ document.addEventListener('click', async ev => {
     case 'carnetCode': ouvrir(d.id);break;
     case 'pouls': if(window.EPSPouls)EPSPouls.ouvrir({titre:'Pouls en fin d\'échauffement', onFC:v => {const s = sea(EL(), SEANCE);s.ech = s.ech || {};s.ech.pouls = v;sauver();rendre()}});else{const v = parseInt(prompt('Pulsations par minute :'), 10);if(v){const s = sea(EL(), SEANCE);s.ech = s.ech || {};s.ech.pouls = v;sauver();rendre()}}break;
     case 'changerListe': changerListe();break;
+    case 'ajouterExo': {changerListe();const q = document.querySelector('[data-liste="3"]');if(q){q.closest('.fen') && q.scrollIntoView({block:'center'});q.focus();q.classList.add('a-remplir')}break}
     case 'valListe': {const l = [...new Set([...document.querySelectorAll('[data-liste]')].map(s => s.value).filter(Boolean))];if(l.length < 3)return toast('3 exercices différents au minimum.');
       /* 11/12/2026 : S4, S5, S6 : un atelier déjà fait est refusé (avant : simple avertissement) */
       const av = B.listes[SEANCE];B.listes[SEANCE] = l;const bl = reglesListe(SEANCE).err.filter(x => !/charge max/.test(x));if(bl.length){if(av)B.listes[SEANCE] = av;else delete B.listes[SEANCE];return alert(bl.join('\n'))}
