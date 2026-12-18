@@ -211,7 +211,7 @@ async function recevoirClasse(o){
   }
   if(o.t !== 'C')throw new Error('Ce n\'est pas le QR de la classe.');
   /* 11/12/2026 : QR du jour « léger » (sans liste ni lien, beaucoup plus facile à lire) → on garde la liste et le lien déjà reçus */
-  const av = CLASSES[o.c] || {};CLASSES[o.c] = {l:Array.isArray(o.l) && o.l.length ? o.l : (av.l || []), u:o.u != null ? (o.u || '') : (av.u || ''), ts:o.ts || av.ts || 0};ecrire('mue-classes', CLASSES);
+  const av = CLASSES[o.c] || {};CLASSES[o.c] = {l:Array.isArray(o.l) && o.l.length ? o.l : (av.l || []), u:o.u != null ? (o.u || '') : (av.u || ''), ts:o.ts || av.ts || 0, g:o.g || av.g || null};ecrire('mue-classes', CLASSES);   /* 18/12/2026 : o.g = envoi en ligne (Grist) */
   if(window.EPSCode){EPSCode.memoriserCle(o.c, o.cc);if(o.cj)await EPSCode.appliquerJour(o.c, o.cj)}
   if(!B)SEL.classe = o.c;
   /* 11/12/2026 : le QR du cours décide de la séance du jour (avant : « Revenir à la S… » restait affiché si l'élève avait déjà ouvert la séance à la main) */
@@ -426,7 +426,7 @@ function vueSeance(){
   const faitesN = L.filter(x => sq.fini[x.k]).length;
   /* charte (03/12/2026) : barre compacte commune aux applis élèves : terminé = vert ✓, en cours = bleu nuit + titre, à faire = blanc ; toucher ouvre la séquence */
   /* 11/12/2026 : « séance finie » seulement quand TOUT le binôme a fini (avant : dès que l'élève affiché avait fini) */
-  if(L.length && faitesN === L.length && !qrMontre(SEANCE) && !DEMO_SANS_RAPPEL() && controleFin(SEANCE).every(c => c.abs || !c.m.length))h += `<div class="fin-rappel" role="status"><span>📤 Séance finie : montre le QR au prof</span><button type="button" class="bt act" data-qrseance="${SEANCE}">▦ QR</button></div>`;
+  if(L.length && faitesN === L.length && !qrMontre(SEANCE) && !DEMO_SANS_RAPPEL() && controleFin(SEANCE).every(c => c.abs || !c.m.length))h += `<div class="fin-rappel" role="status"><span>📤 Séance finie : ${gristDe() ? 'envoie-la au prof' : 'montre le QR au prof'}</span><button type="button" class="bt act" data-qrseance="${SEANCE}">${gristDe() ? '📤 Envoyer' : '▦ QR'}</button></div>`;
   h += `<nav class="sb2" aria-label="Séquences terminées : ${faitesN} sur ${L.length}"><div class="sbar2">${L.map((x, i) => {const fini = !!sq.fini[x.k], c = x.k === ouv;
     return `<button type="button" class="sb2-c${fini ? ' ok' : ''}${c ? ' cur' : ''}" data-seqgo="${x.k}" aria-label="Séquence ${i + 1}${fini ? ' (terminée)' : ''}">${c ? `<span class="sb2-n">${fini ? '✓' : i + 1}</span><span class="sb2-t">${esc(x.t)}</span>` : fini ? '✓' : i + 1}</button>`}).join('')}</div></nav>`;
   /* v1.7 : « À faire maintenant » — une ligne, la prochaine action de l'élève qui saisit */
@@ -450,7 +450,7 @@ function vueSeance(){
 }
 /* ---------- v1.6 : fin de cours — liste de contrôle par élève + QR dans la séance (plus besoin de l'onglet Envoyer) ---------- */
 const DEMO_SANS_RAPPEL = () => false;
-function qrMontre(S){return (B.envois || []).some(x => String(x).startsWith(S + ' QR '))}
+function qrMontre(S){return (B.envois || []).some(x => String(x).startsWith(S + ' QR ') || String(x).startsWith(S + ' EN '))}
 function controleFin(S){
   const n = +S.slice(1), L = sequences(n);
   return B.e.map(e => {if(absent(e, S))return {e, abs:true, m:[]};
@@ -462,10 +462,10 @@ function controleFin(S){
     return {e, m}});
 }
 function carteFinCours(S){
-  const C = controleFin(S), ok = C.every(c => c.abs || !c.m.length), der = (B.envois || []).filter(x => String(x).startsWith(S + ' QR ')).slice(-1)[0];
+  const C = controleFin(S), ok = C.every(c => c.abs || !c.m.length), der = (B.envois || []).filter(x => String(x).startsWith(S + ' QR ') || String(x).startsWith(S + ' EN ')).slice(-1)[0];
   return `<section class="carte fin-cours${ok ? ' ok' : ''}"><h3>📤 Fin de cours · ${S}</h3><ul class="fin-l">${C.map(c => `<li class="${c.abs ? 'abs' : c.m.length ? 'non' : 'ok'}">${c.abs ? '–' : c.m.length ? '⚠️' : '✓'} <b>${esc(prenom(c.e.nom))}</b> : ${c.abs ? 'absent(e)' : c.m.length ? esc(c.m.join(' · ')) : 'tout est rempli'}${!c.abs && c.m.length && c.e !== EL() ? (() => {const i = B.e.indexOf(c.e), sq = (c.e.seances[S] || {}).seq || {}, k = (sequences(+S.slice(1)).find(x => !(sq.fini || {})[x.k]) || {}).k || (c.m.includes('ressenti à noter') ? 'train' : '');return ` <button type="button" class="bt fin-go" data-tour="${i}" data-tseq="${k}">✏️ Compléter pour ${esc(prenom(c.e.nom))} ▶</button>`})() : ''}</li>`).join('')}</ul>
    ${ok ? '' : '<p class="small">Complète ce qui manque (30 secondes), puis montre le QR.</p>'}
-   <button type="button" class="bt act pleine fin-qr" data-qrseance="${S}">▦ Montrer le QR au prof</button>${der ? `<p class="small muted">QR déjà montré (${esc(String(der).replace(S + ' QR ', ''))}). Remontre-le si le prof te le demande.</p>` : ''}</section>`;
+   <button type="button" class="bt act pleine fin-qr" data-qrseance="${S}">${gristDe() ? '📤 Envoyer au prof' : '▦ Montrer le QR au prof'}</button>${der ? `<p class="small muted">${String(der).startsWith(S + ' EN ') ? 'Déjà envoyée' : 'QR déjà montré'} (${esc(String(der).replace(S + ' QR ', '').replace(S + ' EN ', ''))}). Recommence si le prof te le demande.</p>` : ''}</section>`;
 }
 function etatSeq(e, S){const s = sea(e, S);s.seq = s.seq || {fini:{}};s.seq.fini = s.seq.fini || {};return s.seq}
 function seqOuverte(L, sq){if(sq.ouv !== undefined && (sq.ouv === '' || L.some(x => x.k === sq.ouv)))return sq.ouv;const x = L.find(z => !sq.fini[z.k]);return x ? x.k : ''}
@@ -1216,17 +1216,53 @@ async function qrsSeance(S){
   return L;
 }
 let QRS = null;
-async function afficherQRSeance(S){
+/* 18/12/2026 : envoi en ligne au prof (document Grist « boîte aux lettres » : on peut y ajouter des lignes, jamais les lire).
+   Aucun nom ne part : chaque élève est un code (empreinte de son nom, de sa classe et d'un secret du QR du jour). Sans réseau : le QR, comme avant. */
+const GRIST = 'https://grist.numerique.gouv.fr';
+const gristDe = () => {const c = B && CLASSES[B.classe];return c && c.g && c.g.d && c.g.s ? c.g : null};
+const nCode = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+async function codeEleve(sel, classe, nom){const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sel + '|' + nCode(classe) + '|' + nCode(nom))));return 'E' + [...h.slice(0, 6)].map(x => x.toString(16).padStart(2, '0')).join('')}
+async function lignesGrist(S){
+  const g = gristDe(), ts = Math.round(Date.now() / 1000), id = B.id.slice(0, 8) + S + ts.toString(36);
+  const codes = await Promise.all(B.e.map(e => codeEleve(g.s, B.classe, e.nom)));
+  return B.e.map((e, i) => {const r = donneesSeance(e, S);delete r.e;
+    return {fields:{Code:codes[i], Classe:B.classe || '', Seance:S, Envoi:id, Date:jour(), Source:'telephone', Donnees:JSON.stringify({v:1, ts, l:(B.listes || {})[S] || null, bin:codes, r})}}});
+}
+async function posterGrist(g, records){
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
+  try{const r = await fetch(GRIST + '/api/docs/' + encodeURIComponent(g.d) + '/tables/Seances/records', {method:'POST', credentials:'omit', headers:{'Content-Type':'application/json'}, body:JSON.stringify({records}), signal:ctl.signal});
+    if(!r.ok)throw new Error('HTTP ' + r.status);return true}finally{clearTimeout(t)}
+}
+/* envois en attente (réseau tombé pendant l'envoi) : réessayés au retour du réseau */
+async function renvoyerAttente(){
+  if(!B || DEMO || !(B.attente || []).length || !navigator.onLine)return;
+  const g = gristDe();if(!g)return;
+  for(const a of [...B.attente]){try{await posterGrist(g, a.rec);B.attente = B.attente.filter(x => x !== a);B.envois = (B.envois || []).concat(a.S + ' EN ' + new Date().toLocaleString('fr-FR'));sauver();toast('📤 ' + a.S + ' envoyée au prof')}catch(e){return}}
+}
+window.addEventListener('online', () => {renvoyerAttente()});
+setInterval(() => {renvoyerAttente()}, 60000);setTimeout(() => {renvoyerAttente()}, 4000);
+async function envoyerEnLigne(S){
+  const g = gristDe();if(!g || DEMO)return false;
+  fenetre('<h3>📤 Envoi au prof…</h3><p class="small">Un instant.</p>');
+  let rec;try{rec = await lignesGrist(S)}catch(e){return false}
+  try{await posterGrist(g, rec);B.attente = (B.attente || []).filter(a => a.S !== S);B.envois = (B.envois || []).concat(S + ' EN ' + new Date().toLocaleString('fr-FR'));sauver();
+    fenetre(`<h3>✅ Séance ${S} envoyée au prof</h3><p>${B.e.map(e => esc(prenom(e.nom))).join(' & ')} : c'est fait, rien d'autre à faire.</p>
+     <button type="button" class="bt act pleine" data-act="fermerFen">OK</button><p class="small muted" style="margin-top:10px"><button type="button" class="lien" data-qrforce="${S}">Montrer quand même le QR</button></p>`);return true}
+  catch(e){B.attente = (B.attente || []).filter(a => a.S !== S).concat([{S, rec}]);sauver();return false}
+}
+async function afficherQRSeance(S, sansEnLigne){
   const vide = B.e.every(e => !Object.keys(e.seances[S] || {}).length && !absent(e, S));
   if(vide && !confirm(`Rien n'est rempli en ${S}. Montrer quand même le QR ?`))return;
   if(!vide){const m = controleFin(S).filter(c => !c.abs && c.m.length);if(m.length && !confirm('Il manque encore :\n' + m.map(c => '• ' + prenom(c.e.nom) + ' : ' + c.m.join(', ')).join('\n') + '\n\nMontrer quand même le QR ?'))return}
-  QRS = {S, L:await qrsSeance(S), i:0};
+  if(!sansEnLigne && gristDe() && navigator.onLine && await envoyerEnLigne(S))return;
+  if(!sansEnLigne && gristDe() && !navigator.onLine && !DEMO){try{const rec = await lignesGrist(S);B.attente = (B.attente || []).filter(a => a.S !== S).concat([{S, rec}]);sauver()}catch(e){}}   /* partira tout seul au retour du réseau */
+  QRS = {S, L:await qrsSeance(S), i:0, horsLigne:!!gristDe()};
   if(!DEMO){B.envois = (B.envois || []).concat(S + ' QR ' + new Date().toLocaleString('fr-FR'));sauver()}
   dessinerQRSeance();
 }
 function dessinerQRSeance(){
   const q = QRS;if(!q)return;const n = q.L.length;
-  fenetre(`<h3>📲 Séance ${q.S} pour le prof</h3><p class="small">${B.e.map(e => esc(prenom(e.nom))).join(' & ')} · montre ce QR à la tablette du professeur.</p>
+  fenetre(`<h3>📲 Séance ${q.S} pour le prof</h3>${q.horsLigne ? '<p class="retour non small">Pas de réseau : montre ce QR au prof. La séance partira aussi toute seule quand le réseau reviendra.</p>' : ''}<p class="small">${B.e.map(e => esc(prenom(e.nom))).join(' & ')} · montre ce QR à la tablette du professeur.</p>
    ${n > 1 ? `<p class="retour non" style="text-align:center">QR <b>${q.i + 1} sur ${n}</b> : le prof les scanne tous, dans n'importe quel ordre.</p>` : ''}
    <div class="qr">${svgQR(q.L[q.i])}</div>
    ${n > 1 ? `<div class="rangee" style="justify-content:center"><button type="button" class="bt" data-act="qrPrec"${q.i ? '' : ' disabled'}>◀ Précédent</button><button type="button" class="bt act" data-act="qrSuiv"${q.i < n - 1 ? '' : ' disabled'}>Suivant ▶</button></div>` : ''}
@@ -1538,7 +1574,7 @@ function vueEnvoyer(){
   return `<h2>Envoyer le carnet</h2>${manque.length ? `<p class="retour non">Il manque le bilan de ${manque.map(x => esc(prenom(x.nom))).join(' et de ')} en ${SEANCE} (30 secondes) : onglet Séance, dernière séquence.</p>` : ''}
    <section class="carte act"><h3>▦ QR de la séance</h3>
     <div class="puces">${SEANCES_IDS.map(S => `<button type="button" class="${S === SEANCE ? 'ici' : ''}${B.e.some(x => Object.keys(x.seances[S] || {}).length) ? ' fait' : ''}" data-qrseance="${S}">${S}</button>`).join('')}</div>
-    <button type="button" class="bt act pleine" data-qrseance="${SEANCE}">▦ Montrer le QR au prof · ${SEANCE}</button>
+    <button type="button" class="bt act pleine" data-qrseance="${SEANCE}">${gristDe() ? '📤 Envoyer au prof' : '▦ Montrer le QR au prof'} · ${SEANCE}</button>
     <p class="small muted">Une autre séance ? Touche son numéro.</p></section>
    ${!DEMO && !installeeV() ? `<section class="carte"><h3>📲 Installe l'appli</h3>
     <p>Ajoutée à l'écran d'accueil, elle garde ton carnet. Sinon, le téléphone peut l'effacer après quelques jours.</p>
@@ -1730,6 +1766,7 @@ document.addEventListener('click', async ev => {
     x[k] = Math.max(lo, Math.min(hi, x[k] + step * +d.d));sauver();rendre();return}
   if(d.pniv != null){EL().projet.exos[+d.pniv].niv = +d.k;sauver();rendre();return}
   if(d.qrseance){afficherQRSeance(d.qrseance);return}
+  if(d.qrforce){fermerFen();afficherQRSeance(d.qrforce, true);return}
   switch(d.act){
     case 'creer': creer();break;
     case 'forcerMaj': if(window.EPSMaj && EPSMaj.forcer)EPSMaj.forcer();break;
