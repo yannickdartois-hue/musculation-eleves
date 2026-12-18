@@ -57,12 +57,12 @@ function autresPresents(){if(!B)return [];return B.e.map((x, k) => k).filter(k =
 function iSuivant(){if(!B || B.e.length < 2)return -1;for(let k = 1;k < B.e.length;k++){const i = (P + k) % B.e.length;if(!absent(B.e[i]))return i}return -1}
 function barreTour(k, bas){const i = iSuivant();if(i < 0)return '';const ot = B.e[i];
   return `<div class="tour t${'abc'[P] || 'a'}${bas ? ' bas' : ''}"><span>✏️ Saisies de <b>${esc(prenom(EL().nom))}</b></span><button type="button" class="tour-sw" data-tour="${i}" data-tseq="${k}" aria-label="Passer aux saisies de ${esc(prenom(ot.nom))}">Passer à ${esc(prenom(ot.nom))} ▶</button></div>`}
-/* v6.15 : reporter les coches d'échauffement sur le partenaire en une touche (sauf la série d'approche d'un exercice qu'il ne fait pas) */
+/* v6.15 : reporter les coches d'échauffement sur le partenaire en une touche (sauf la série d'échauffement d'un exercice qu'il ne fait pas) */
 function cochesPour(i){const src = (sea(EL(), SEANCE).ech || {}).wc || [], ot = B.e[i], P0 = P, n = +SEANCE.slice(1);
   let jourA = [], jourB = [];try{jourA = exosDuJour(n);P = i;jourB = exosDuJour(n)}finally{P = P0}
   const memes = jourA.length === jourB.length && jourA.every(x => jourB.includes(x));
   return src.filter(k => k.startsWith('sp:') ? jourB.includes(k.slice(3)) : k === 'P5' ? memes : true)}
-/* 11/12/2026 : étapes encore à cocher par le partenaire après le report (ex. ses propres séries d'approche, qu'on ne lui reporte pas) */
+/* 11/12/2026 : étapes encore à cocher par le partenaire après le report (ex. ses propres séries d'échauffement, qu'on ne lui reporte pas) */
 function echManque(i){const old = P;P = i;try{const wc = (sea(B.e[i], SEANCE).ech || {}).wc || [];return partiesEch(+SEANCE.slice(1)).filter(x => !x.ok(k => wc.includes(k))).map(x => x.t)}finally{P = old}}
 /* 11/12/2026 : le choix du mobile doit être justifié (quelques mots au moins) */
 const justifOk = e => ((e.choix && e.choix.pourquoi) || '').replace(/\s+/g, ' ').trim().length >= 10;
@@ -340,7 +340,7 @@ function prevuDe(e, S, at){
 function prevuTexte(a, p){
   if(!p)return '';
   const m = MOBILES[p.mob];
-  /* v6.52 : le prévu en 3 chiffres (séries × rép. · charge · récup) ; matériel et série d'approche repliés */
+  /* v6.52 : le prévu en 3 chiffres (séries × rép. · charge · récup) ; matériel et série d'échauffement repliés */
   const c3 = [a.temps ? [`${p.series} × ${TEMPS[p.mob]}`, 'séries'] : [`${p.series} × ${p.reps}`, 'séries × rép.']];
   if(a.type === 'charge')c3.push(p.charge ? [fmtKg(p.charge.charge), `${p.charge.unite} · ${p.pct} %`] : ['⚠️', 'pas de charge max']);
   else if(a.niveaux)c3.push([`Niv. ${p.niv + 1}`, 'niveau']);
@@ -348,20 +348,29 @@ function prevuTexte(a, p){
   const ap = approche(a, p), det = [];
   if(a.type !== 'charge' && a.niveaux)det.push(`<p class="compo">Niveau ${p.niv + 1} : ${esc(a.niveaux[p.niv])}</p>`);
   if(p.charge)det.push(`<p class="compo">${esc(p.charge.compo)}</p>`);
-  if(ap)det.push(`<p class="small muted">Série d'approche : ${esc(ap.compo)}</p>`);
-  /* v6.54 : la série d'approche reste visible (sécurité) ; seul le détail du chargement est replié */
+  if(ap)det.push(`<p class="small muted">Série d'échauffement : ${esc(ap.compo)}</p>`);
+  /* v6.54 : la série d'échauffement reste visible (sécurité) ; seul le détail du chargement est replié */
   /* 18/12/2026 (demande du prof) : le calcul en toutes lettres — charge max × % = charge à porter */
   let calc = '';if(a.type === 'charge' && p.charge && B){const cm = cmDe(EL(), a.id);if(cm){const th = cm * p.pct / 100, re = p.charge.charge;
     if(p.charge.petite)calc += `<p class="alerte petite-b">🏋️ La ${esc(SUPPORTS[p.charge.petite].nom.toLowerCase())} pèse déjà <b>${fmtKg(SUPPORTS[p.charge.petite].vide)}</b> à vide : trop lourde pour toi aujourd’hui.<br>Prends la <b>petite barre de 2 kg</b> (haltère réglable), charge-la à <b>${fmtKg(re)}</b> et tiens-la <b>à deux mains</b>.</p>`;
     calc += `<p class="calc">Ta charge max : <b>${fmtKg(cm)}</b> → tu travailles à <b>${p.pct} %</b> → ${fmtKg(cm)} × ${p.pct} % = ${fmtKg(th)}<br>Tu dois donc porter <b class="calc-k">${fmtKg(re)}</b> <small>${esc(p.charge.unite)}${Math.abs(re - th) >= 0.05 ? ' · arrondi au matériel disponible' : ''}</small></p>`}}
   if(a.resp)calc += `<p class="resp">🫁 <b>Respiration :</b> ${esc(a.resp)}</p>`;   /* 18/12/2026 : respiration toujours visible */
-  return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${calc}${ap ? `<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b></p>` : ''}${det.length ? `<details class="mat" data-garde="mat:${a.id}"${OUV_G.has('mat:' + a.id) ? ' open' : ''}><summary>▸ Matériel</summary>${det.join('')}</details>` : ''}`;
+  return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${calc}${blocEchauf(ap)}${det.length ? `<details class="mat" data-garde="mat:${a.id}"${OUV_G.has('mat:' + a.id) ? ' open' : ''}><summary>▸ Matériel</summary>${det.join('')}</details>` : ''}`;
 }
 /* v5.1 : vocabulaire « niveau » pour les ateliers sans charge (saut sur box) */
 function varianteTxt(at, t){return atelier(at).type === 'variante' ? String(t).replace(/Couple suivant \(\+ lourd\)/, 'Niveau suivant').replace(/Couple précédent \(\+ léger\)/, 'Niveau précédent').replace(/la charge/g, 'le niveau').replace(/de charge/g, 'de niveau').replace(/charge/g, 'niveau') : t}
-/* v5.1 : série d'approche à environ 50 % de la charge de travail, 8 répétitions */
+/* v5.1 : série d'échauffement à environ 50 % de la charge de travail, 8 répétitions */
 function approche(a, p){if(!p || a.type !== 'charge' || !p.charge)return null;const r = chargeReelle(p.sup || (B ? supDe(EL(), a.id) : a.support), p.charge.charge * 0.5);if(r && r.charge >= p.charge.charge * 0.8)return null;   /* 18/12/2026 : pas de série d’approche presque aussi lourde que la série de travail (barre à vide) */
-  return r ? {txt:fmtKg(r.charge) + ' × 8', compo:r.compo} : null}
+  return r ? {txt:fmtKg(r.charge) + ' × 8', compo:r.compo, ch:r.charge, sup:p.sup || (B ? supDe(EL(), a.id) : a.support)} : null}
+/* 18/12/2026 (demande du prof) : la série d'échauffement montre, comme la charge de travail, le dessin de la barre et les disques de chaque côté */
+function coteTxt(sup, ch){const S = SUPPORTS[sup];if(!S)return '';const d = disquesCote(sup, ch), hal = S.unite === 'par haltère' || !!S.un;
+  return d.length ? `Sur chaque côté${hal && !S.un ? ' de chaque haltère' : ''} : ${d.map(x => String(x).replace('.', ',') + ' kg').join(' + ')}` : (hal ? 'Haltère' : 'Barre') + ' seule, sans disque'}
+function blocEchauf(ap, sombre){if(!ap)return '';const S = SUPPORTS[ap.sup], d = S ? disquesCote(ap.sup, ap.ch) : [];
+  /* 18/12/2026 (lisibilité) : une ligne ; le dessin seulement s'il y a des disques à mettre */
+  const hal = S && (S.unite === 'par haltère' || !!S.un), q = !S ? '' : d.length ? d.map(x => String(x).replace('.', ',')).join(' + ') + ' kg de chaque côté' : (hal ? 'haltère seule' : 'barre seule');
+  let des = '';if(d.length)try{des = dessinBarre(ap.sup, ap.ch)}catch(e){}
+  return `<div class="echauf${sombre ? ' sombre' : ''}"><p class="echauf-t">🔸 ${sombre ? 'D\'abord l\'é' : 'É'}chauffement : <b class="nw">${esc(ap.txt)}</b>${q ? ` <span class="echauf-c">· ${esc(q)}</span>` : ''}</p>${des ? `<div class="echauf-d">${des}</div>` : ''}</div>`}
+window.blocEchauf = blocEchauf;
 
 /* ================== Ressentis ================== */
 function vocab(e){
@@ -612,7 +621,7 @@ function partiesEch(n){
    {k:'P1', t:'1 · Cardio', min:5, r:'5 à 6 min : course ou corde à sauter, puis 2 exercices au choix', intro:'Jusqu\'à la sensation de chaleur et un léger essoufflement.' + (puiss ? ' Séance Puissance : le squat jump en mise en route.' : ''), l:(puiss ? ['sjump'] : []).concat(cardio), star:puiss ? ['sjump'] : [], compte:h => nb(h, cardio.concat('sjump')) + ' / 2 au choix', ok:h => h('P1') || nb(h, cardio.concat('sjump')) >= 2},
    {k:'P2', t:'2 · Articulaire', min:2, r:'Chevilles, genoux, hanches, buste, épaules, poignets', intro:'Dans cet ordre, de bas en haut : 10 cercles dans chaque sens.', l:mob, compte:h => nb(h, mob) + ' / 6', ok:h => h('P2') || nb(h, mob) === mob.length},
    {k:'P3', t:'3 · Activation + gainage obligatoire', min:4, r:'Gainage (planche 20 à 30 s) obligatoire, puis 3 au choix' + (star.length ? ' : les ★ préparent tes exercices du jour' : ', 10 répétitions lentes'), intro:'Obligatoire pour tous : une série de gainage (planche 20 à 30 s) pour activer la sangle abdominale, sans aller jusqu\'à la fatigue : elle doit protéger ton dos pendant les charges. Puis le placement des ateliers, sans charge.', l:['gainage'].concat(act), star:['gainage'].concat(star), compte:h => (h('gainage') ? 'gainage ✓ · ' : 'gainage à faire · ') + nb(h, act) + ' / 3 au choix', ok:h => h('P3') || (h('gainage') && nb(h, act) >= 3)}];
-  /* 18/12/2026 : l'étape « Spécifique » (séries d'approche) sort de l'échauffement : la série d'approche se fait sur chaque atelier, en tête d'exercice */
+  /* 18/12/2026 : l'étape « Spécifique » (séries d'échauffement) sort de l'échauffement : la série d'échauffement se fait sur chaque atelier, en tête d'exercice */
   /* v6.41 : en S1 à S3, plus d'étape « Spécifique » : la série à vide se fait sur l'atelier, en séquence 2 */
   return P;
 }
@@ -766,7 +775,14 @@ function carteTirage(e){
 }
 /* v4.0 : chrono binôme */
 function exosEleve(e){const n = +SEANCE.slice(1);if(n === SEANCE_EVAL)return tirageDe(e);if(n >= SEANCE_PROJET)return jourDe(e, SEANCE);return B.listes[SEANCE] || LISTES_DEFAUT[SEANCE] || []}
-function choixBinome(pref){   /* v2.65 : pref = exercice touché (bouton ⏱ Chrono d'une fiche), pré-choisi pour l'élève en cours */
+const memeExo = () => +SEANCE.slice(1) < SEANCE_PROJET;   /* 18/12/2026 (demande du prof) : jusqu'à la S7, les deux du binôme font le même exercice ensemble */
+function choixBinome(pref){
+  if(memeExo()){const l0 = exosEleve(B.e[0]), l1 = exosEleve(B.e[1]), comm = l0.filter(at => l1.includes(at));
+    if(pref && comm.includes(pref))return lancerBinome([pref, pref]);
+    const s0 = sea(B.e[0], SEANCE).exos || {}, def = comm.find(at => !(s0[at] && s0[at].real)) || comm[0];
+    if(comm.length)return fenetre(`<div class="rangee" style="justify-content:space-between"><h3>⏱ Chrono binôme</h3><button type="button" class="bt mini" data-act="fermerFen">Fermer</button></div>
+     <p class="small">Vous faites le même exercice. ${esc(prenom(B.e[0].nom))} commence.</p><label class="ch">Exercice</label><select id="cbm">${comm.map(at => `<option value="${at}"${at === def ? ' selected' : ''}>${esc(atelier(at).nom)}${s0[at] && s0[at].real ? ' ✓ fait' : ''}</option>`).join('')}</select>
+     <button type="button" class="bt act pleine" data-act="goBinome" style="margin-top:12px">▶ Lancer</button>`)}   /* v2.65 : pref = exercice touché (bouton ⏱ Chrono d'une fiche), pré-choisi pour l'élève en cours */
   const opt = (e, i) => {const l = exosEleve(e), s = sea(e, SEANCE).exos || {}, def = (pref && i === P && l.includes(pref)) ? pref : l.find(at => !(s[at] && s[at].real)) || l[0];
     if(!l.length)return `<p class="retour non">${esc(prenom(e.nom))} n'a pas encore d'exercices pour cette séance${+SEANCE.slice(1) >= SEANCE_PROJET ? ' (projet à construire dans l\'onglet Projet)' : ''}.</p>`;
     return `<label class="ch">${esc(prenom(e.nom))}</label><select id="cb${i}">${l.map(at => `<option value="${at}"${at === def ? ' selected' : ''}>${esc(atelier(at).nom)}${s[at] && s[at].real ? ' ✓ fait' : ''}</option>`).join('')}</select>`};
@@ -774,12 +790,13 @@ function choixBinome(pref){   /* v2.65 : pref = exercice touché (bouton ⏱ Chr
    <p class="small">Choisissez l'exercice de chacun. ${prenom(B.e[0].nom)} commence.</p>${B.e.slice(0, 2).map(opt).join('')}
    ${B.e.slice(0, 2).every(e => exosEleve(e).length) ? `<button type="button" class="bt act pleine" data-act="goBinome" style="margin-top:12px">▶ Lancer</button>` : ''}`);
 }
-function lancerBinome(){
-  if(window.EPSSifflet && EPSSifflet.choix() === null)return EPSSifflet.demander(lancerBinome);
-  const E2 = B.e.slice(0, 2), ats = [$('cb0').value, $('cb1').value];fermerFen();
+function lancerBinome(force){
+  const ats = Array.isArray(force) ? force : $('cbm') ? [$('cbm').value, $('cbm').value] : [$('cb0').value, $('cb1').value];
+  if(window.EPSSifflet && EPSSifflet.choix() === null)return EPSSifflet.demander(() => lancerBinome(ats));
+  const E2 = B.e.slice(0, 2);fermerFen();
   const P = E2.map((e, i) => {const at = ats[i], a = atelier(at), p = prevuDe(e, SEANCE, at) || {}, M = MOBILES[p.mob] || {};
     const ch = p.charge && p.charge.charge ? fmtKg(p.charge.charge) : (a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
-    const ap = approche(a, p);return {prenom:prenom(e.nom), nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, bloque:p.mob === 'volume' || p.mob === 'puiss', approche:ap ? ap.txt : '', rappel:rappelMobile(p.mob), compo:p.charge ? p.charge.compo : '', series:p.series || 3, reps:p.reps || 10, temps:!!a.temps, chargeTxt:ch, recupS:M.recupS || 90, cle:POINT_CLE[at] || '', crit:a.crit || [], resp:a.resp || '', at, sup:p.sup || supDe(e, at), charge:p.charge && p.charge.charge ? p.charge.charge : null}});
+    const ap = approche(a, p);return {echCh:ap ? ap.ch : null, rappelHtml:rappelListe(p.mob), echaufHtml:blocEchauf(ap, true), prenom:prenom(e.nom), nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, bloque:p.mob === 'volume' || p.mob === 'puiss', approche:ap ? ap.txt : '', rappel:rappelMobile(p.mob), compo:p.charge ? p.charge.compo : '', series:p.series || 3, reps:p.reps || 10, temps:!!a.temps, chargeTxt:ch, recupS:M.recupS || 90, cle:POINT_CLE[at] || '', crit:a.crit || [], resp:a.resp || '', at, sup:p.sup || supDe(e, at), charge:p.charge && p.charge.charge ? p.charge.charge : null}});
   /* v2.60 : barre / haltères partagés — même suivi que dans le test 10 RM (B.barres) */
   const barre = i => {const q = P[i], b = q.sup && B.barres && B.barres[q.at];return b && b.sup === q.sup && Date.now() - b.t < 3 * 3600e3 ? b : null};
   const onSerie = i => {const q = P[i];if(q.charge == null || !q.sup)return;B.barres = B.barres || {};B.barres[q.at] = {ch:q.charge, sup:q.sup, el:i, t:Date.now()};sauver()};
@@ -790,6 +807,11 @@ function lancerBinome(){
     sauver();rendre();toast('Enregistré pour vous deux : notez vos ressentis et vos conseils.')}});
 }
 /* v6.0 : rappel court des attendus du mobile, affiché pendant le chrono */
+/* 18/12/2026 (demande du prof) : dans le chrono, le rappel du mobile en liste à points, plus lisible qu'une longue phrase */
+function rappelListe(mob){const M = MOBILES[mob];if(!M)return '';
+  let L = M.exec.split(/\s*;\s*/);if(L.length === 1)L = M.exec.split(/\s*,\s*/);
+  L = L.map(x => x.charAt(0).toUpperCase() + x.slice(1));if(!/récup/i.test(M.exec))L.push('Récup : ' + M.recup);
+  return `<b class="rap-t">📋 ${esc(M.nom)} (${esc(M.theme.toLowerCase())})</b><ul>${L.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`}
 function rappelMobile(mob){const M = MOBILES[mob];return M ? `${M.nom} (${M.theme.toLowerCase()}) : ${M.exec.charAt(0).toLowerCase() + M.exec.slice(1)} · récup ${M.recup}` : ''}
 /* v2.12 : chrono des séries (minuteur.js) : temps de travail, récupération du mobile, dessin, point clé pour le coach */
 function lancerChrono(at){
@@ -799,8 +821,8 @@ function lancerChrono(at){
   const M = MOBILES[p.mob] || {}, aut = autre();
   const ch = p.charge && p.charge.charge ? fmtKg(p.charge.charge) : (a.type === 'variante' && a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
   if(window.EPSSifflet && EPSSifflet.choix() === null)return EPSSifflet.demander(() => lancerChrono(at));
-  MinuteurM.ouvrir({at, nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, rappel:rappelMobile(p.mob), series:p.series, reps:p.reps, temps:!!a.temps, chargeTxt:ch,
-    recupS:M.recupS || 90, approche:(approche(a, p) || {}).txt || '', cle:POINT_CLE[at] || '', crit:a.crit || [], resp:a.resp || '', eleve:prenom(EL().nom), partenaire:aut ? prenom(aut.nom) : '',
+  MinuteurM.ouvrir({at, nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, rappel:rappelMobile(p.mob), rappelHtml:rappelListe(p.mob), series:p.series, reps:p.reps, temps:!!a.temps, chargeTxt:ch,
+    recupS:M.recupS || 90, echaufHtml:blocEchauf(approche(a, p), true), approche:(approche(a, p) || {}).txt || '', cle:POINT_CLE[at] || '', crit:a.crit || [], resp:a.resp || '', eleve:prenom(EL().nom), partenaire:aut ? prenom(aut.nom) : '',
     onFait:() => {const b = document.createElement('button');b.type = 'button';b.dataset.fait = at;b.hidden = true;document.body.appendChild(b);b.click();b.remove()}});
 }
 
@@ -1025,20 +1047,22 @@ const COUL_DISQUES = {15:{f:'#facc15',t:'#1c2128'}, 10:{f:'#16a34a',t:'#fff'}, 5
 function coulDisque(k){return COUL_DISQUES[k] || {f:'#6b7280', t:'#fff'}}
 function pastille(k){const c = coulDisque(k);return `<b class="dq" style="background:${c.f};color:${c.t}">${String(k).replace('.', ',')} kg</b>`}
 function dessinBarre(sup, charge, avant){
+  /* 18/12/2026 (lisibilité) : un seul chiffre par côté, en gros (« 2 + 2 »), au lieu d'un minuscule chiffre sur chaque disque */
   const s = SUPPORTS[sup], d = compoDisques(sup, charge, avant), hal = s.unite === 'par haltère' || !!s.un;
-  const H = {15:74, 10:68, 5:60, 2:48, 1:40, 0.5:32}, L = {15:16, 10:15, 5:13, 2:11, 1:10, 0.5:8}, W = 340, cy = 52, demi = hal ? 34 : 64;
+  const H = {15:74, 10:68, 5:60, 2:48, 1:40, 0.5:32}, L = {15:16, 10:15, 5:13, 2:11, 1:10, 0.5:8}, W = 340, cy = 64, demi = hal ? 34 : 64;
   let x1 = W / 2 - demi, x2 = W / 2 + demi, g = '';
-  const disque = (x, w, h, k) => `<rect x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" rx="3" fill="${coulDisque(k).f}" stroke="#1f2937"/><text x="${x + w / 2}" y="${cy - h / 2 - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#1c2128">${String(k).replace('.', ',')}</text>`;
+  const disque = (x, w, h, k) => `<rect x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" rx="3" fill="${coulDisque(k).f}" stroke="#1f2937"/>`;
   const col = x => `<rect x="${x}" y="${cy - 9}" width="5" height="18" rx="1" fill="#111827"/>`;
   let a = x1 - 6, b = x2 + 6;               // contre les butées de la barre, le plus lourd d'abord
   for(const k of d){const w = L[k] || 9, h = H[k] || 30;g += disque(a - w, w, h, k) + disque(b, w, h, k);a -= w + 2;b += w + 2}
-  if(d.length)g += col(a - 5) + col(b);
+  if(d.length){g += col(a - 5) + col(b);const lib = d.map(x => String(x).replace('.', ',')).join(' + ');
+    g += `<text x="${(a + x1 - 6) / 2}" y="18" text-anchor="middle" font-size="17" font-weight="800" fill="#1c2128">${lib}</text><text x="${(b + x2 + 6) / 2}" y="18" text-anchor="middle" font-size="17" font-weight="800" fill="#1c2128">${lib}</text>`}
   const bout = 26;
-  return `<svg class="barre-svg" viewBox="0 0 ${W} 100" role="img" aria-label="Barre chargée : ${d.length ? d.map(x => String(x).replace('.', ',') + ' kg').join(' + ') + ' de chaque côté' : 'sans disque'}">
+  return `<svg class="barre-svg" viewBox="0 0 ${W} 122" role="img" aria-label="Barre chargée : ${d.length ? d.map(x => String(x).replace('.', ',') + ' kg').join(' + ') + ' de chaque côté' : 'sans disque'}">
     <rect x="${Math.max(4, a - bout)}" y="${cy - 3}" width="${Math.min(W - 8, b - a + 2 * bout)}" height="6" rx="3" fill="#9ca3af"/>
     <rect x="${x1}" y="${cy - 4}" width="${x2 - x1}" height="8" rx="3" fill="#4b5563"/>
     <rect x="${x1 - 6}" y="${cy - 8}" width="6" height="16" rx="1" fill="#374151"/><rect x="${x2}" y="${cy - 8}" width="6" height="16" rx="1" fill="#374151"/>
-    ${g}<text x="${W / 2}" y="${cy + 24}" text-anchor="middle" font-size="11" fill="#4b5563">${hal ? 'haltère' : 'barre'} ${fmtKg(s.vide)}</text></svg>`;
+    ${g}<text x="${W / 2}" y="${cy + 54}" text-anchor="middle" font-size="16" font-weight="700" fill="#374151">${hal ? 'haltère' : 'barre'} ${fmtKg(s.vide)}</text></svg>`;
 }
 function diffDisques(sup, avant, apres){
   const A = disquesCote(sup, avant), B = compoDisques(sup, apres, avant), enl = [...A], aj = [];

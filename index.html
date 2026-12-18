@@ -579,6 +579,30 @@ button.cm-l{cursor:pointer}.cm-l.cm-ok{background:#f0fdf4;border-color:#86efac}
 #ecranTest.ph-serie .bt.geant{min-height:66px}#ecranTest.ph-serie .dix-faites{margin-top:6px}
 #ecranTest.ph-recup .rec-etape .barre-svg{height:48px}
 .chb-u{font-size:.4em;font-weight:700}
+
+/* 18/12/2026 (demande du prof) : cadre de l'élève dans le chrono binôme, consignes plus grandes et lisibles, série d'échauffement dessinée */
+.chb-m.cA{box-shadow:inset 0 0 0 7px #1d4ed8}.chb-m.cB{box-shadow:inset 0 0 0 7px #c2410c}
+.chb-m{padding:12px 18px}
+.chb-rap,.chm-mob{font-size:19px!important;line-height:1.35}
+.chb-m.coach .chb-rap{background:#12222b;color:#fff}
+.chb-sous{font-size:17px}.chb-m.coach .chb-sous{color:#1c2128;font-weight:600}
+.echauf{background:#fff7ed;border:2px solid #c2410c;border-radius:12px;padding:8px 12px;margin:8px 0;color:#1c2128}
+.echauf.sombre{background:#fff;border-color:#f59e0b}
+.echauf-t{margin:0;font-size:18px;font-weight:700}.echauf-d{margin:4px 0 0;text-align:center}.echauf-d svg{max-width:100%;height:auto;max-height:84px}
+.echauf-c{font-weight:600}.nw{white-space:nowrap}
+.echauf{padding:6px 12px}
+.calc small,.obs-s,.wpart-min{font-size:15px!important}
+.rap-l{font-weight:500!important}.rap-l .rap-t{display:block;font-size:17px;font-weight:800;opacity:.9;margin-bottom:2px}
+.rap-l ul{margin:0;padding-left:1.2em}.rap-l li{margin:3px 0;font-weight:700}.rap-l li::marker{color:#fde047}
+.chb-m.coach .rap-l li::marker{color:#f59e0b}
+.chb-et{margin:4px 0 0}
+.chb-m .chb-bt{position:sticky;bottom:0;z-index:2;box-shadow:0 -6px 14px rgba(0,0,0,.25)}   /* le bouton d'action reste toujours visible, même sur petit téléphone */
+@media (max-height:720px){
+ .chb-m{padding:8px 14px;gap:4px}.chb-m.coach,.chb-m.rep{max-height:36%}
+ .chb-ligne img{max-height:16vh;width:30%}.chb-kg{font-size:32px}.chb-t{font-size:56px}
+ .chb-rap,.chm-mob{font-size:17px!important}.echauf-d svg{max-height:70px}
+ .chb-bt{padding:11px}
+}
 </style>
 <link rel="stylesheet" href="eps-charte-v1.css">
 </head>
