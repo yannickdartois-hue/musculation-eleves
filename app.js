@@ -302,7 +302,11 @@ function prevuDe(e, S, at){
   if(mob === 'puiss' && a.puissPct)p.pct = Math.min(a.puissPct[1], Math.max(a.puissPct[0], p.pct));   // v2.0 : fourchette propre à l'atelier
   const s = sea(e, S);if(s.forme && s.forme <= 2 && +S.slice(1) >= 4)p.series = Math.max(2, p.series - 1);
   let charge = null;
-  if(a.type === 'charge'){const cm = cmDe(e, at);if(cm)charge = chargeReelle(supDe(e, at), cm * p.pct / 100)}
+  /* 18/12/2026 (règle du prof) : si la charge visée est plus légère que la barre à vide (barre triceps 8 kg, barres droites…),
+     l'élève prend la petite barre de 2 kg (haltère réglable) chargée et tenue à deux mains. */
+  if(a.type === 'charge'){const cm = cmDe(e, at);if(cm){const sup = supDe(e, at), cib = cm * p.pct / 100, S0 = SUPPORTS[sup];
+    if(S0 && S0.disques && S0.vide > 2 && cib < S0.vide - 0.25){charge = chargeReelle('h1', cib);if(charge){charge.petite = sup;p.sup = 'h1'}}
+    else charge = chargeReelle(sup, cib)}}
   return Object.assign(p, {mob, charge});
 }
 function prevuTexte(a, p){
@@ -320,13 +324,15 @@ function prevuTexte(a, p){
   /* v6.54 : la série d'approche reste visible (sécurité) ; seul le détail du chargement est replié */
   /* 18/12/2026 (demande du prof) : le calcul en toutes lettres — charge max × % = charge à porter */
   let calc = '';if(a.type === 'charge' && p.charge && B){const cm = cmDe(EL(), a.id);if(cm){const th = cm * p.pct / 100, re = p.charge.charge;
-    calc = `<p class="calc">Ta charge max : <b>${fmtKg(cm)}</b> → tu travailles à <b>${p.pct} %</b> → ${fmtKg(cm)} × ${p.pct} % = ${fmtKg(th)}<br>Tu dois donc porter <b class="calc-k">${fmtKg(re)}</b> <small>${esc(p.charge.unite)}${Math.abs(re - th) >= 0.05 ? ' · arrondi au matériel disponible' : ''}</small></p>`}}
+    if(p.charge.petite)calc += `<p class="alerte petite-b">🏋️ La ${esc(SUPPORTS[p.charge.petite].nom.toLowerCase())} pèse déjà <b>${fmtKg(SUPPORTS[p.charge.petite].vide)}</b> à vide : trop lourde pour toi aujourd’hui.<br>Prends la <b>petite barre de 2 kg</b> (haltère réglable), charge-la à <b>${fmtKg(re)}</b> et tiens-la <b>à deux mains</b>.</p>`;
+    calc += `<p class="calc">Ta charge max : <b>${fmtKg(cm)}</b> → tu travailles à <b>${p.pct} %</b> → ${fmtKg(cm)} × ${p.pct} % = ${fmtKg(th)}<br>Tu dois donc porter <b class="calc-k">${fmtKg(re)}</b> <small>${esc(p.charge.unite)}${Math.abs(re - th) >= 0.05 ? ' · arrondi au matériel disponible' : ''}</small></p>`}}
   return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${calc}${ap ? `<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b></p>` : ''}${det.length ? `<details class="mat" data-garde="mat:${a.id}"${OUV_G.has('mat:' + a.id) ? ' open' : ''}><summary>▸ Matériel</summary>${det.join('')}</details>` : ''}`;
 }
 /* v5.1 : vocabulaire « niveau » pour les ateliers sans charge (saut sur box) */
 function varianteTxt(at, t){return atelier(at).type === 'variante' ? String(t).replace(/Couple suivant \(\+ lourd\)/, 'Niveau suivant').replace(/Couple précédent \(\+ léger\)/, 'Niveau précédent').replace(/la charge/g, 'le niveau').replace(/de charge/g, 'de niveau').replace(/charge/g, 'niveau') : t}
 /* v5.1 : série d'approche à environ 50 % de la charge de travail, 8 répétitions */
-function approche(a, p){if(!p || a.type !== 'charge' || !p.charge)return null;const r = chargeReelle(B ? supDe(EL(), a.id) : a.support, p.charge.charge * 0.5);return r ? {txt:fmtKg(r.charge) + ' × 8', compo:r.compo} : null}
+function approche(a, p){if(!p || a.type !== 'charge' || !p.charge)return null;const r = chargeReelle(p.sup || (B ? supDe(EL(), a.id) : a.support), p.charge.charge * 0.5);if(r && r.charge >= p.charge.charge * 0.8)return null;   /* 18/12/2026 : pas de série d’approche presque aussi lourde que la série de travail (barre à vide) */
+  return r ? {txt:fmtKg(r.charge) + ' × 8', compo:r.compo} : null}
 
 /* ================== Ressentis ================== */
 function vocab(e){
