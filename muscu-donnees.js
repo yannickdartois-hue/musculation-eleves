@@ -204,9 +204,7 @@ const ECH_PARTS = {P1:[['corde','jjack','genoux','talons','chasses','squatjack',
 function echBilan(wc, n, jour){
   wc = wc || [];const h = k => wc.includes(k);let f = 0, t = 0;
   Object.entries(ECH_PARTS).forEach(([k, [l, m]]) => {t++;if(h(k) || ((k !== 'P3' || h('gainage')) && l.filter(h).length >= m))f++});
-  t++;   // v6.0 : 4e étape (spécifique) à toutes les séances
-  if(n >= 4 && jour && jour.length){if(h('P5') || jour.every(at => h('sp:' + at)))f++}
-  else if(h('P5'))f++;
+  /* 18/12/2026 : plus d'étape « Spécifique » (séries d'approche faites sur chaque atelier) : 3 étapes */
   return [f, t];
 }
 /* v1.5 (décembre 2026) : exercices faits d'un côté puis de l'autre (uni:"bras"|"jambe") — on teste le côté faible, on commence chaque série par lui */

@@ -406,6 +406,15 @@ p.onglet-aide{background:none!important;border:0!important;padding:0!important;m
 .chb-ligne p{margin:4px 0 0}
 #cadre-el{position:fixed;inset:0;border:14px solid var(--ce);box-shadow:inset 0 0 0 3px #fff;pointer-events:none;z-index:30;transition:border-color .25s}   /* v2.67 : cadre à la couleur de l'élève affiché */
 @media print{#cadre-el{display:none}}
+/* 18/12/2026 (simplification) : observation du coach au prénom, bandeau du mobile, grande photo, respiration visible */
+.obs{background:#fff7ed;border:2px solid #c2410c;border-radius:14px;padding:10px 12px;margin:10px 0;color:#1c2128;text-align:left}.obs.fort{border-width:3px;box-shadow:0 0 0 3px #fed7aa}
+.obs-t{margin:0 0 6px;font:800 18px var(--d)}.obs ul{margin:0;padding-left:4px;list-style:none}.obs li{font-size:17px;margin:4px 0}.obs-s{margin:6px 0 0;font-size:13px;color:#5b6470;text-align:right}
+.chm-mob,.chb-rap{background:#12222b;color:#fff;border-radius:12px;padding:10px 12px;font-weight:700;font-size:16px;margin:8px 0}
+.chm-img.grand{display:block;width:100%;max-width:420px;max-height:38vh;object-fit:contain;margin:8px auto;border-radius:12px;background:#fff}
+.chb-ligne img{width:46%;max-width:240px;height:auto;border-radius:12px;background:#fff}
+.resp{margin:6px 0;padding:6px 10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;font-size:16px}
+.wcard.info{cursor:default}
+.seg.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg.trois button{min-height:56px;font-size:17px}
 /* 18/12/2026 : calcul de la charge en clair ; boutons changer / ajouter un exercice ; case du 4e exercice mise en avant */
 .calc{margin:8px 0;padding:8px 10px;border-radius:10px;background:#f3f8ea;border:1px solid #c9dfa9;font-size:16px;line-height:1.5}.calc-k{font:800 22px var(--d);color:#304d09}
 .liste-bt{margin:14px 0}.liste-bt .bt{min-height:52px}select.a-remplir{outline:3px solid #4d7c0f;outline-offset:2px}

@@ -10,6 +10,12 @@
 (function(root){
 'use strict';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* 18/12/2026 (demande du prof) : ce que le coach observe, AU PRÉNOM, avec la respiration à chaque série
+   et un critère technique qui change : série 1 placement de départ, série 2 trajet, série 3 et suivantes le dernier critère. */
+function critSerie(crit, serie){crit = crit || [];if(!crit.length)return '';const k = serie <= 1 ? 0 : serie === 2 ? Math.min(Math.floor(crit.length / 2), crit.length - 1) : crit.length - 1;return crit[k]}
+function obsHTML(coach, eleve, resp, crit, serie, fort){const c = critSerie(crit, serie);
+  return `<div class="obs${fort ? ' fort' : ''}"><p class="obs-t">👀 ${coach ? esc(coach) + ', o' : 'O'}bserve que ${esc(eleve || 'ton partenaire')} :</p><ul><li>🫁 <b>Respiration :</b> ${esc(resp || 'souffle pendant l’effort, inspire au retour')}</li>${c ? `<li>🎯 ${esc(c)}</li>` : ''}</ul><p class="obs-s">Série ${serie}</p></div>`}
 const MODES = [['sound','🔊 Son'],['vibrate','📳 Vibreur'],['silent','🔇 Muet']];
 function mode(){try{return localStorage.getItem('eps_sound_mode') || 'sound'}catch(e){return 'sound'}}
 function modeSuivant(){const i = MODES.findIndex(x => x[0] === mode()), n = MODES[(i + 1) % MODES.length][0];try{localStorage.setItem('eps_sound_mode', n)}catch(e){}return n}
@@ -69,10 +75,7 @@ function ouvrir(o){
   function finSerie(dejaSiffle, debut){if(serie >= N){if(!dejaSiffle && !SIF('fin'))fin();changer('fini', debut)}else changer('repos', debut)}
   function fermer(){clearInterval(tick);eveil(false);document.removeEventListener('visibilitychange', vis);div.remove();document.documentElement.classList.remove('chrono-ouvert')}
   function vis(){if(document.visibilityState === 'visible'){eveil(true);boucle()}}
-  function coach(){return `<details class="chm-coach"${voirCoach ? ' open' : ''}><summary>👀 Coach${o.partenaire ? ' (' + esc(o.partenaire) + ')' : ''} : ce que tu vérifies</summary>
-    ${o.cle ? `<p class="chm-cle">🎯 <b>Point clé :</b> ${esc(o.cle)}</p>` : ''}
-    ${o.crit && o.crit.length ? `<ul>${o.crit.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
-    ${o.signes && o.signes.length ? `<p class="small"><b>Signes de fatigue à repérer :</b> ${o.signes.map(esc).join(' · ')}</p>` : ''}</details>`}
+  function coach(){return obsHTML(o.partenaire, o.eleve || 'toi', o.resp, o.crit, serie)}
   function rendu(){
     const tete = `<div class="chm-tete"><div><b>${esc(o.nom)}</b><br><span>${esc(o.mobNom || '')}${o.chargeTxt ? ' · ' + esc(o.chargeTxt) : ''}</span></div>
       <div class="chm-bts">${root.EPSSifflet ? root.EPSSifflet.bouton() : ''}<button type="button" class="chm-mini" data-c="son">${libMode()}</button><button type="button" class="chm-mini" data-c="quitter">✕</button></div></div>`;
@@ -81,8 +84,8 @@ function ouvrir(o){
     if(phase === 'prep')corps = `<p class="chm-etat">Prêt ? Série ${serie}</p><div class="chm-temps chm-gros">${affTemps()}</div>${o.approche && serie === 1 ? `<p class="chm-consigne">🔸 Série d'approche avant : ${esc(o.approche)}</p>` : ''}`;
     else if(phase === 'serie')corps = `<p class="chm-etat serie">Série ${serie} / ${N} · ${o.temps ? esc(txt(o.reps)) + ' s' : esc(txt(o.reps)) + ' répétitions'}</p>
       <div class="chm-temps">${affTemps()}</div>${o.temps ? '<div class="chm-barre"><i></i></div>' : ''}
-      <img class="chm-img" src="${esc(o.img || '')}" alt="" onerror="this.remove()">
-      <p class="chm-consigne">${o.rappel ? '📋 ' + esc(o.rappel) : esc(CONSIGNE[o.mob] || '')}</p>${coach()}
+      <p class="chm-mob">📋 ${o.rappel ? esc(o.rappel) : esc(CONSIGNE[o.mob] || '')}</p>
+      <img class="chm-img grand" src="${esc(o.img || '')}" alt="" onerror="this.remove()">${coach()}
       <button type="button" class="chm-bt ok" data-c="finserie">✓ Série terminée</button>`;
     else if(phase === 'repos')corps = `<p class="chm-etat repos">Récupération${o.partenaire ? ` · au tour de ${esc(o.partenaire)}` : ''}</p>
       <div class="chm-temps">${affTemps()}</div><div class="chm-barre"><i></i></div>
@@ -91,7 +94,7 @@ function ouvrir(o){
       <img class="chm-img petit" src="${esc(o.img || '')}" alt="" onerror="this.remove()">
       <button type="button" class="chm-bt" data-c="pret">Je suis prêt : série suivante</button>`;
     else corps = `<p class="chm-etat ok">🎉 Exercice terminé : ${N} série${N > 1 ? 's' : ''}</p>
-      <p class="chm-consigne">Note maintenant ton ressenti, et ton coach son avis.</p>
+      <p class="chm-consigne">Note maintenant ton ressenti, ta réserve et la suite. Ton coach dit si la respiration et les points observés étaient tenus.</p>
       ${o.onFait ? `<button type="button" class="chm-bt ok" data-c="fait">✓ Fait comme prévu</button>` : ''}<button type="button" class="chm-bt" data-c="quitter">Fermer</button>`;
     div.className = 'chm ph-' + phase;
     const ruban = {prep:'⏳ PRÊT ?', serie:'💪 TRAVAIL', repos:'⏸ REPOS', fini:'✓ TERMINÉ'}[phase];
@@ -128,6 +131,12 @@ root.MinuteurM = {ouvrir};
 (function(root){
 'use strict';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* 18/12/2026 (demande du prof) : ce que le coach observe, AU PRÉNOM, avec la respiration à chaque série
+   et un critère technique qui change : série 1 placement de départ, série 2 trajet, série 3 et suivantes le dernier critère. */
+function critSerie(crit, serie){crit = crit || [];if(!crit.length)return '';const k = serie <= 1 ? 0 : serie === 2 ? Math.min(Math.floor(crit.length / 2), crit.length - 1) : crit.length - 1;return crit[k]}
+function obsHTML(coach, eleve, resp, crit, serie, fort){const c = critSerie(crit, serie);
+  return `<div class="obs${fort ? ' fort' : ''}"><p class="obs-t">👀 ${coach ? esc(coach) + ', o' : 'O'}bserve que ${esc(eleve || 'ton partenaire')} :</p><ul><li>🫁 <b>Respiration :</b> ${esc(resp || 'souffle pendant l’effort, inspire au retour')}</li>${c ? `<li>🎯 ${esc(c)}</li>` : ''}</ul><p class="obs-s">Série ${serie}</p></div>`}
 const mmss = s => {s = Math.max(0, Math.round(s));return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')};
 const nb = v => Array.isArray(v) ? v[1] : (+v || 0);
 let ac = null, lock = null;
@@ -169,10 +178,9 @@ function binome(P, opts){
       <p class="chb-cote">${d.length ? `Sur chaque côté${hal && !S.un ? ' de chaque haltère' : ''} : ${d.map(x => String(x).replace('.', ',') + ' kg').join(' + ')}` : (hal ? 'Haltère' : 'Barre') + ' seule, sans disque'}</p>`;
   }
   function avisSur(o){   // avis sur la série que l'on vient de regarder (o = celui qui a soulevé)
-    const a = P[o];if(!a.cle || !st[o].faites)return '';const c = st[o].cle;
+    const a = P[o];if(!a.cle || !fini(o))return '';const c = st[o].cle;   /* 18/12/2026 : avis du coach une seule fois, à la fin de toutes les séries */
     return `<div class="chb-avis"><p>${esc(a.prenom)} a tenu : 🎯 ${esc(a.cle)}</p><div class="chb-cb"><button type="button" class="${c === '1' ? 'on' : ''}" data-b="cle" data-o="${o}" data-v="1" aria-pressed="${c === '1'}">✓ Tenu</button><button type="button" class="${c === '0' ? 'on' : ''}" data-b="cle" data-o="${o}" data-v="0" aria-pressed="${c === '0'}">✗ À revoir</button></div></div>`}
-  function regarde(i, fort){const o = 1 - i, a = P[o];if(!a.cle)return '';
-    return `<div class="chb-cle${fort ? ' fort' : ''}"><b>${st[o].depart != null && Date.now() >= st[o].depart ? 'REGARDE' : 'PENDANT SA SÉRIE, REGARDE'}</b>🎯 ${esc(a.cle)}</div>`}
+  function regarde(i, fort){const o = 1 - i, a = P[o];return obsHTML(P[i].prenom, a.prenom, a.resp, a.crit, Math.min(st[o].faites + 1, N[o]), fort) + rappel(a)}
   function moitie(i){
     const p = P[i], s = st[i], o = 1 - i, autre = P[o], now = Date.now();
     if(fini(i))return `<section class="chb-m fin"><div class="chb-l">${nomP(i)} ✓ Terminé</div><p>${esc(p.nom)} : ${N[i]} séries faites.${!fini(o) ? ` Tu restes coach de ${esc(autre.prenom)} jusqu'à la fin.` : ''}</p>${!fini(o) ? regarde(i) + avisSur(o) : ''}</section>`;

@@ -300,7 +300,6 @@ function prevuDe(e, S, at){
   if(!mob || !p)return null;
   if(a.type === 'variante' && p.niv == null)p.niv = e.niv[at] != null ? e.niv[at] : Math.min(1, (a.niveaux || []).length - 1);
   if(mob === 'puiss' && a.puissPct)p.pct = Math.min(a.puissPct[1], Math.max(a.puissPct[0], p.pct));   // v2.0 : fourchette propre à l'atelier
-  const s = sea(e, S);if(s.forme && s.forme <= 2 && +S.slice(1) >= 4)p.series = Math.max(2, p.series - 1);
   let charge = null;
   /* 18/12/2026 (règle du prof) : si la charge visée est plus légère que la barre à vide (barre triceps 8 kg, barres droites…),
      l'élève prend la petite barre de 2 kg (haltère réglable) chargée et tenue à deux mains. */
@@ -326,6 +325,7 @@ function prevuTexte(a, p){
   let calc = '';if(a.type === 'charge' && p.charge && B){const cm = cmDe(EL(), a.id);if(cm){const th = cm * p.pct / 100, re = p.charge.charge;
     if(p.charge.petite)calc += `<p class="alerte petite-b">🏋️ La ${esc(SUPPORTS[p.charge.petite].nom.toLowerCase())} pèse déjà <b>${fmtKg(SUPPORTS[p.charge.petite].vide)}</b> à vide : trop lourde pour toi aujourd’hui.<br>Prends la <b>petite barre de 2 kg</b> (haltère réglable), charge-la à <b>${fmtKg(re)}</b> et tiens-la <b>à deux mains</b>.</p>`;
     calc += `<p class="calc">Ta charge max : <b>${fmtKg(cm)}</b> → tu travailles à <b>${p.pct} %</b> → ${fmtKg(cm)} × ${p.pct} % = ${fmtKg(th)}<br>Tu dois donc porter <b class="calc-k">${fmtKg(re)}</b> <small>${esc(p.charge.unite)}${Math.abs(re - th) >= 0.05 ? ' · arrondi au matériel disponible' : ''}</small></p>`}}
+  if(a.resp)calc += `<p class="resp">🫁 <b>Respiration :</b> ${esc(a.resp)}</p>`;   /* 18/12/2026 : respiration toujours visible */
   return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${calc}${ap ? `<p class="approche">🔸 Série d'approche : <b>${ap.txt}</b></p>` : ''}${det.length ? `<details class="mat" data-garde="mat:${a.id}"${OUV_G.has('mat:' + a.id) ? ' open' : ''}><summary>▸ Matériel</summary>${det.join('')}</details>` : ''}`;
 }
 /* v5.1 : vocabulaire « niveau » pour les ateliers sans charge (saut sur box) */
@@ -402,7 +402,7 @@ function vueSeance(){
     return `<button type="button" class="sb2-c${fini ? ' ok' : ''}${c ? ' cur' : ''}" data-seqgo="${x.k}" aria-label="Séquence ${i + 1}${fini ? ' (terminée)' : ''}">${c ? `<span class="sb2-n">${fini ? '✓' : i + 1}</span><span class="sb2-t">${esc(x.t)}</span>` : fini ? '✓' : i + 1}</button>`}).join('')}</div></nav>`;
   /* v1.7 : « À faire maintenant » — une ligne, la prochaine action de l'élève qui saisit */
   if(ouv && !absent(e, SEANCE)){const x = L.find(z => z.k === ouv), i = L.indexOf(x), b = x.bouton ? x.bouton() : {txt:'Séquence terminée', ok:true};
-    const sansForme = !(e.seances[SEANCE] || {}).forme && n >= 4;   /* v2.33 : en S1-S3 il n'y a pas de carte « état de forme » : ne plus la demander */   /* 11/12/2026 : le partenaire qui arrive en séquence 2 donne aussi son état de forme */
+    const sansForme = false;   /* 18/12/2026 : état de forme du jour supprimé (simplification) */   /* v2.33 : en S1-S3 il n'y a pas de carte « état de forme » : ne plus la demander */   /* 11/12/2026 : le partenaire qui arrive en séquence 2 donne aussi son état de forme */
     const quoi = sansForme ? 'touche ton état de forme du jour' : b.faire ? b.faire : b.ok ? `c'est fait : touche « ${b.txt.replace(/^✓\s*/, '')} » en bas` : b.bloque && b.aide ? x.t + ' · ' + b.aide.replace(/<[^>]+>/g, '').replace(/^\w/, c => c.toLowerCase()) : `${x.t}${b.aide && !b.aide.startsWith('⚠️') ? ' · ' + b.aide.replace(/<[^>]+>/g, '') : ''}`;
     h += `<p class="a-faire" role="status"><b>▶ À faire · ${esc(prenom(e.nom))}</b> ${esc(quoi)}</p>`;if(sansForme && i > 0)h += carteForme()}
   L.forEach((x, i) => {
@@ -427,7 +427,6 @@ function controleFin(S){
   return B.e.map(e => {if(absent(e, S))return {e, abs:true, m:[]};
     const s = e.seances[S] || {}, fini = (s.seq && s.seq.fini) || {}, m = [];
     if(!Object.keys(s).length)return {e, m:['rien de rempli']};
-    if(!s.forme && n >= 4)m.push('état de forme');   /* v2.50 : pas d'état de forme en S1-S3 */
     const nf = L.filter(x => !fini[x.k]).map(x => L.indexOf(x) + 1);if(nf.length)m.push('séquence' + (nf.length > 1 ? 's ' : ' ') + nf.join(', ') + ' à terminer');
     if(n >= SEANCE_MOBILE[0] && Object.values(s.exos || {}).some(x => x && x.real && !(x.ressenti && x.ressenti.note)))m.push('ressenti à noter');
     if(n >= SEANCE_MOBILE[0] && !bilanComplet(e, S))m.push('bilan');
@@ -462,7 +461,7 @@ function sequences(n){
   L.push({k:'ech', t:'Je prépare mon corps à l\'effort', obj:'Élever la température du corps, mobiliser les articulations et activer les muscles du jour pour travailler en sécurité.',
     faire:`Fais les ${partiesEch(n).length} étapes dans l'ordre et coche chacune quand elle est faite. Chacun coche sur son profil ; si vous avez fait le même échauffement, une touche reporte tes coches à ton partenaire.`,
     valid:`les ${partiesEch(n).length} étapes cochées, dont le gainage obligatoire. Le bouton s'active alors.`, commence:() => ((sea(e, S).ech || {}).wc || []).length > 0,
-    corps:() => (n >= 4 ? carteForme() : '') + carteEchauffement(n === 1),
+    corps:() => carteEchauffement(n === 1),
     bouton:() => {const P_ = partiesEch(n), wc = (sea(e, S).ech || {}).wc || [], has = k => wc.includes(k), f = P_.filter(x => x.ok(has)).length;
       return f === P_.length ? {txt:'✓ TERMINER L\'ÉCHAUFFEMENT', ok:true} : {txt:`TERMINER L'ÉCHAUFFEMENT (${f} / ${P_.length})`, bloque:true, aide:`Coche d'abord les ${P_.length} étapes.`}}});
   if(n === 1){
@@ -517,14 +516,16 @@ function sequences(n){
 /* ---------- v6.0 : bilan individuel (dès la S4) ---------- */
 const BILAN = [
  ['OBSERVER', 'obj', 'Mon objectif de séance est-il atteint ?', [['oui','Oui'],['partiel','En partie'],['non','Non']]],
+/* 18/12/2026 (simplification voulue par le prof) : le bilan se réduit à « Objectif atteint ? » + une phrase « Ce que je change la prochaine fois ».
+    Les autres questions restent ici pour lire les anciens bilans. */
  ['OBSERVER', 'cons', 'Ai-je respecté les consignes de mon mobile (répétitions, rythme, récupération) ?', [['oui','Oui'],['partiel','En partie'],['non','Non']]],
  ['ANALYSER', 'vecu', 'Mon effort était…', [['facile','Trop facile'],['adapte','Adapté'],['dur','Difficile'],['trop','Trop difficile']]],
  ['RÉGULER', 'reg', 'La prochaine fois, je…', [['garder','Garde tout pareil'],['plus','Augmente un peu'],['moins','Diminue'],['tech','Travaille d\'abord la technique']]],
  ['RÉGULER', 'sur', '… sur quoi ?', [['charge','La charge'],['reps','Les répétitions'],['series','Les séries'],['recup','La récupération']]],
  ['COACHING', 'role', 'Mon rôle pour mon partenaire aujourd\'hui', [['pareur','Pareur'],['obs','Observateur'],['coach','Coach']]]];
 const bilanLib = (k, v) => {const q = BILAN.find(x => x[1] === k);return q ? ((q[3].find(c => c[0] === v) || [])[1] || '') : ''};
-const bilanQs = (e, b) => BILAN.filter(q => (q[1] !== 'sur' || ['plus', 'moins'].includes(b.reg)) && (q[1] !== 'role' || B.e.length > 1));
-function bilanComplet(e, S){const b = (e.seances[S] || {}).bilan;return !!b && bilanQs(e, b).every(q => b[q[1]])}
+const bilanQs = (e, b) => BILAN.filter(q => q[1] === 'obj');
+function bilanComplet(e, S){const b = (e.seances[S] || {}).bilan;return !!b && !!b.obj && (b.ameliorer || '').trim().length >= 3}
 function carteBilan(){
   const e = EL(), s = sea(e, SEANCE), b = s.bilan || {}, so = seanceById(SEANCE);
   let blocPrec = '', h = '';
@@ -532,11 +533,8 @@ function carteBilan(){
     if(bloc !== blocPrec){h += `<p class="bil-bloc">${bloc}</p>`;blocPrec = bloc}
     h += `<p class="bti">${esc(q)}</p><div class="seg${ch.length === 3 ? ' trois' : ''}">${ch.map(([v, t]) => `<button type="button" class="${b[k] === v ? 'ici' : ''}" data-bil="${k}" data-v="${v}" aria-pressed="${b[k] === v}">${esc(t)}</button>`).join('')}</div>`;
   });
-  const inco = b.vecu === 'facile' && b.reg === 'moins' ? 'Trop facile, et tu diminues ? Vérifie ton choix.' : b.vecu === 'trop' && b.reg === 'plus' ? 'Trop difficile, et tu augmentes ? Pense d\'abord à la sécurité.' : '';
   return `<section class="carte bilan"><h3>📝 Mon bilan · ${esc(prenom(e.nom))}</h3>${h}
-   ${inco ? `<p class="retour non">⚠️ ${esc(inco)}</p>` : ''}
-   <label class="ch" for="bilR">Ce que j'ai réussi (facultatif)</label><input type="text" id="bilR" data-biltxt="reussi" maxlength="90" value="${esc(b.reussi || '')}" placeholder="ex. dos droit sur toutes les séries">
-   <label class="ch" for="bilA">À améliorer la prochaine fois (facultatif)</label><input type="text" id="bilA" data-biltxt="ameliorer" maxlength="90" value="${esc(b.ameliorer || '')}" placeholder="ex. respecter la récupération">
+   <label class="ch bti" for="bilA">Ce que je change la prochaine fois</label><input type="text" id="bilA" data-biltxt="ameliorer" maxlength="90" value="${esc(b.ameliorer || '')}" placeholder="ex. je ralentis la descente">
    ${bilanComplet(e, SEANCE) ? '<p class="retour ok">✓ Bilan complet.</p>' : ''}</section>`;
 }
 function carteForme(){
@@ -548,7 +546,7 @@ function carteEchauffement(s1){   // v3.0 : échauffement guidé en 5 parties, c
   const S = SEANCE, n = +S.slice(1), s = sea(EL(), S), ech = s.ech || {}, wc = ech.wc || [], has = k => wc.includes(k);
   const P = partiesEch(n), faites = P.filter(x => x.ok(has)).length;
   const carte = (id, etoile) => {const it = ECH_ITEM[id];if(!it)return '';
-    return `<button type="button" class="wcard${has(id) ? ' on' : ''}" data-wc="${id}"><img src="${imgEchauf(id)}" alt="" loading="lazy"><b>${etoile ? '★ ' : ''}${esc(it[1])}</b><span>${esc(it[2])}</span></button>`};
+    return `<div class="wcard info"><img src="${imgEchauf(id)}" alt="" loading="lazy"><b>${etoile ? '★ ' : ''}${esc(it[1])}</b><span>${esc(it[2])}</span></div>`};   /* 18/12/2026 : une seule coche par étape ; les exercices servent de guide */
   const parts = P.map(x => {const ok = x.ok(has);
     return `<div class="wpart${ok ? ' on' : ''}"><button type="button" class="wpart-bt" data-wc="${x.k}" aria-pressed="${has(x.k)}"><span class="wpart-c">${ok ? '✓' : ''}</span><span><b>${esc(x.t)}</b>${n === 1 ? `<br><span class="small">${esc(x.r)}</span>` : ''}</span></button>
      <button type="button" class="wpart-min" data-wtim="${x.min * 60}" aria-label="Minuteur ${x.min} min">⏱ ${x.min}′</button>
@@ -585,9 +583,7 @@ function partiesEch(n){
    {k:'P1', t:'1 · Cardio', min:5, r:'5 à 6 min : course ou corde à sauter, puis 2 exercices au choix', intro:'Jusqu\'à la sensation de chaleur et un léger essoufflement.' + (puiss ? ' Séance Puissance : le squat jump en mise en route.' : ''), l:(puiss ? ['sjump'] : []).concat(cardio), star:puiss ? ['sjump'] : [], compte:h => nb(h, cardio.concat('sjump')) + ' / 2 au choix', ok:h => h('P1') || nb(h, cardio.concat('sjump')) >= 2},
    {k:'P2', t:'2 · Articulaire', min:2, r:'Chevilles, genoux, hanches, buste, épaules, poignets', intro:'Dans cet ordre, de bas en haut : 10 cercles dans chaque sens.', l:mob, compte:h => nb(h, mob) + ' / 6', ok:h => h('P2') || nb(h, mob) === mob.length},
    {k:'P3', t:'3 · Activation + gainage obligatoire', min:4, r:'Gainage (planche 20 à 30 s) obligatoire, puis 3 au choix' + (star.length ? ' : les ★ préparent tes exercices du jour' : ', 10 répétitions lentes'), intro:'Obligatoire pour tous : une série de gainage (planche 20 à 30 s) pour activer la sangle abdominale, sans aller jusqu\'à la fatigue : elle doit protéger ton dos pendant les charges. Puis le placement des ateliers, sans charge.', l:['gainage'].concat(act), star:['gainage'].concat(star), compte:h => (h('gainage') ? 'gainage ✓ · ' : 'gainage à faire · ') + nb(h, act) + ' / 3 au choix', ok:h => h('P3') || (h('gainage') && nb(h, act) >= 3)}];
-  if(n >= 4 && jour.length){const sp = jour.map(at => 'sp:' + at);
-    P.push({k:'P5', t:'4 · Spécifique', min:3, r:'La série d\'approche de chaque exercice du jour', intro:'Environ 50 % de ta charge de travail, 8 répétitions, en soignant le placement.', compte:h => nb(h, sp) + ' / ' + sp.length, ok:h => h('P5') || nb(h, sp) === sp.length,
-      l:jour.map(at => {const a = atelier(at);return {html:`<button type="button" class="wcard${(sea(EL(), SEANCE).ech || {}).wc && sea(EL(), SEANCE).ech.wc.includes('sp:' + at) ? ' on' : ''}" data-wc="sp:${at}"><img src="${imgAtelier(at) || ''}" alt="" loading="lazy"><b>${esc(a.nom)}</b><span>${(() => {const ap = approche(a, prevuDe(EL(), SEANCE, at));return ap ? '🔸 ' + esc(ap.txt) : esc(POINT_CLE[at] || '')})()}</span></button>`}})});}
+  /* 18/12/2026 : l'étape « Spécifique » (séries d'approche) sort de l'échauffement : la série d'approche se fait sur chaque atelier, en tête d'exercice */
   /* v6.41 : en S1 à S3, plus d'étape « Spécifique » : la série à vide se fait sur l'atelier, en séquence 2 */
   return P;
 }
@@ -754,7 +750,7 @@ function lancerBinome(){
   const E2 = B.e.slice(0, 2), ats = [$('cb0').value, $('cb1').value];fermerFen();
   const P = E2.map((e, i) => {const at = ats[i], a = atelier(at), p = prevuDe(e, SEANCE, at) || {}, M = MOBILES[p.mob] || {};
     const ch = p.charge && p.charge.charge ? fmtKg(p.charge.charge) : (a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
-    const ap = approche(a, p);return {prenom:prenom(e.nom), nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, bloque:p.mob === 'volume' || p.mob === 'puiss', approche:ap ? ap.txt : '', rappel:rappelMobile(p.mob), compo:p.charge ? p.charge.compo : '', series:p.series || 3, reps:p.reps || 10, temps:!!a.temps, chargeTxt:ch, recupS:M.recupS || 90, cle:POINT_CLE[at] || '', at, sup:supDe(e, at), charge:p.charge && p.charge.charge ? p.charge.charge : null}});
+    const ap = approche(a, p);return {prenom:prenom(e.nom), nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, bloque:p.mob === 'volume' || p.mob === 'puiss', approche:ap ? ap.txt : '', rappel:rappelMobile(p.mob), compo:p.charge ? p.charge.compo : '', series:p.series || 3, reps:p.reps || 10, temps:!!a.temps, chargeTxt:ch, recupS:M.recupS || 90, cle:POINT_CLE[at] || '', crit:a.crit || [], resp:a.resp || '', at, sup:p.sup || supDe(e, at), charge:p.charge && p.charge.charge ? p.charge.charge : null}});
   /* v2.60 : barre / haltères partagés — même suivi que dans le test 10 RM (B.barres) */
   const barre = i => {const q = P[i], b = q.sup && B.barres && B.barres[q.at];return b && b.sup === q.sup && Date.now() - b.t < 3 * 3600e3 ? b : null};
   const onSerie = i => {const q = P[i];if(q.charge == null || !q.sup)return;B.barres = B.barres || {};B.barres[q.at] = {ch:q.charge, sup:q.sup, el:i, t:Date.now()};sauver()};
@@ -775,7 +771,7 @@ function lancerChrono(at){
   const ch = p.charge && p.charge.charge ? fmtKg(p.charge.charge) : (a.type === 'variante' && a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
   if(window.EPSSifflet && EPSSifflet.choix() === null)return EPSSifflet.demander(() => lancerChrono(at));
   MinuteurM.ouvrir({at, nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, rappel:rappelMobile(p.mob), series:p.series, reps:p.reps, temps:!!a.temps, chargeTxt:ch,
-    recupS:M.recupS || 90, approche:(approche(a, p) || {}).txt || '', cle:POINT_CLE[at] || '', crit:a.crit || [], signes:SIGNES, partenaire:aut ? prenom(aut.nom) : '',
+    recupS:M.recupS || 90, approche:(approche(a, p) || {}).txt || '', cle:POINT_CLE[at] || '', crit:a.crit || [], resp:a.resp || '', eleve:prenom(EL().nom), partenaire:aut ? prenom(aut.nom) : '',
     onFait:() => {const b = document.createElement('button');b.type = 'button';b.dataset.fait = at;b.hidden = true;document.body.appendChild(b);b.click();b.remove()}});
 }
 
@@ -1258,7 +1254,7 @@ function carteExo(at, estCle){
   if(a.type === 'charge' && !(p && p.charge))h += `<p class="small">Pas encore de charge max sur cet atelier : <button type="button" class="lien" data-direct="${at}">saisie directe</button> (une série réussie entre 3 et 10 répétitions).</p>`;
   if(a.type === 'variante' && a.niveaux)h += `<div class="chips">${a.niveaux.map((t, i) => `<button type="button" class="${p && p.niv === i ? 'ici' : ''}" data-niv="${i}" data-at="${at}" title="${esc(t)}">Niv. ${i + 1}</button>`).join('')}</div>`;
   if(n >= 4 && aut){const av = ex.avis || {};
-    if(ex.real && coachFini(ex, estCle) && !OUVERT.has('c-' + at))h += `<button type="button" class="resume coachR" data-ouvrir="c-${at}"><span>⏱</span><span><b>${esc(prenom(aut.nom))}</b> : point clé ${av.cle === '1' ? 'tenu ✓' : 'à revoir'}${av.propres != null ? ` · ${av.propres} propres` : ''}<br><small>« ${esc(av.conseil)} »</small></span><span class="small">✎</span></button>`;
+    if(ex.real && coachFini(ex, estCle) && !OUVERT.has('c-' + at))h += `<button type="button" class="resume coachR" data-ouvrir="c-${at}"><span>⏱</span><span><b>${esc(prenom(aut.nom))}</b> : ${av.cle === '1' ? 'tenu ✓' : 'à revoir'}${av.conseil ? `<br><small>« ${esc(av.conseil)} »</small>` : ''}</span><span class="small">✎</span></button>`;
     else h += carteCoachM(at, ex, p, a, aut, estCle) + (ex.real && coachFini(ex, estCle) ? `<button type="button" class="lien" data-replier="c-${at}">Replier le coaching</button>` : '');}
   /* v2.69 (13/12/2026) : le chrono seul en gros bouton ; « Fait comme prévu » devient un lien discret, à côté de « Fait autrement » (le chrono enregistre déjà l'exercice) */
   if(!ex.real)h += n >= 4 && p && window.MinuteurM
@@ -1274,12 +1270,11 @@ function carteExo(at, estCle){
   return h + '</div>';
 }
 function niveauCoach(){return NIV_COACH_M[SEANCE] || 1}
-function coachFini(ex, estCle){const av = ex.avis || {}, niv = niveauCoach();
-  if(!estCle)return !!av.cle;   // v5.1 : hors exercice clé, le point clé suffit
-  return !!(av.cle && av.conseil && (!estCle || niv < 2 || av.propres != null) && (!estCle || niv < 3 || (av.obj && av.obj.k && av.obj.v !== '' && av.obj.v != null)))}
+/* 18/12/2026 : le coach donne son avis UNE fois, en fin d'exercice : tenu, ou à revoir + un conseil */
+function coachFini(ex, estCle){const av = ex.avis || {};return av.cle === '1' || (av.cle === '0' && !!(av.conseil || '').trim())}
 function ficheFinie(ex, p, aut, estCle){
   const nx = ex.next || {}, av = ex.avis || {}, niv = niveauCoach();
-  const moi = ex.ressenti && ex.ressenti.note && ex.rir && (!estCle || (nx.c && (nx.ok !== false || (nx.pq || '').trim())));
+  const moi = ex.ressenti && ex.ressenti.note && ex.rir && nx.c;   /* 18/12/2026 : ressenti, réserve et suite pour chaque exercice */
   const coach = !aut || coachFini(ex, estCle);
   return !!(moi && coach);
 }
@@ -1295,32 +1290,27 @@ function rappelPrec(at, ex){
   return `<div class="rappel">${av.conseil ? `<p class="small"><b>${esc(qui)}</b> t'avait conseillé (${pr.S}) : « ${esc(av.conseil)} »</p>` : ''}${o ? `<p class="small">🎯 Objectif : <b>${esc(lib)} ${esc(String(o.v))}</b>${tenu == null ? '' : tenu ? ' · <b class="okc">tenu ✓</b>' : ' · pas tenu'}</p>` : ''}
    ${av.conseil && ex.real ? `<div class="rangee"><span class="small">Ce conseil t'a aidé ?</span><span class="chips">${[['1','oui'],['0','non']].map(([v, t]) => `<button type="button" class="${ex.aide === v ? 'ici' : ''}" data-aide="${at}" data-v="${v}">${t}</button>`).join('')}</span></div>` : ''}</div>`;
 }
+/* 18/12/2026 (simplification voulue par le prof) : en fin d'exercice, la même chose pour TOUS les exercices (plus d'« exercice clé ») :
+   ressenti 1-10, sensation, réserve, puis la suite en une touche parmi trois. Plus de mots, plus de message « dis pourquoi ». */
+const SUITE3 = [['chargeM', '⬇️ Plus léger'], ['garde', '= Pareil'], ['chargeP', '⬆️ Plus lourd']];
 function carteMoi(at, ex, p, estCle){
-  const e = EL(), r = ex.ressenti || {}, nx = ex.next || {}, coh = ex.coh, sens = p ? sensSuite(p.mob, ex) : null;
-  const prop = p && sens != null ? ajuster(p.mob, p, sens) : null, ok = nx.c ? choixCoherent(sens, nx.c) : null;
-  return `<div class="bcm moi"><h4><span>✎</span> Fin de l'exercice · ${esc(prenom(e.nom))} écrit</h4>
-   ${ressentiHTML('exos.' + at + '.ressenti', r, true, true)}${coh && coh.stop ? `<p class="retour stop">⛔ ${esc(coh.msg)}</p>` : ''}
-   <p class="bti">Combien aurais-tu pu en faire encore, propres ?</p><div class="seg">${RIR_Q.map(([k, t]) => `<button type="button" class="${ex.rir === k ? 'ici' : ''}" data-rir="${at}" data-v="${k}">${t}</button>`).join('')}</div>
-   ${(() => {const sg = suggestionRM(e, at, ex, p);return sg ? `<div class="rappel"><p class="small">📈 <b>Ta charge max semble avoir monté</b> : ${sg.reps} rép. à ${fmtKg(sg.charge)} avec de la réserve, soit environ <b>${fmtKg(sg.cm)} → ${fmtKg(sg.est)}</b>. Les charges prévues monteront.</p><div class="rangee"><button type="button" class="bt mini ok" data-majrm="${at}">Mettre à jour</button><button type="button" class="bt mini" data-nonrm="${at}">Non, pas sûr</button></div></div>` : ex.rmMaj ? `<p class="small okc">📈 Charge max mise à jour : ${fmtKg(ex.rmMaj)}.</p>` : ''})()}
-   ${estCle ? '' : `<p class="small muted">Exercice simple : ressenti et réserve suffisent. L'analyse complète se fait sur ⭐ l'exercice clé.</p>`}
-   ${!estCle ? '' : `<p class="bti">La prochaine fois, je…</p><div class="choix2">${NEXT_Q.map(([k, t]) => `<button type="button" class="${nx.c === k ? 'ici' : ''}" data-next="${at}" data-v="${k}">${esc(varianteTxt(at, t))}</button>`).join('')}</div>`}
-   ${estCle && nx.c && prop ? `<p class="retour ${ok === false ? 'non' : 'ok'}">${ex.rir && p ? esc(msgReserve(p.mob, ex.rir)) + ' ' : ''}L'appli proposait : <b>${esc(varianteTxt(at, prop.txt.replace(/\.$/, '')))}</b>. ${ok === false ? 'Ton choix est différent : dis pourquoi.' : 'Ton choix va dans le même sens ✓'}</p>
-     <input type="text" class="pq" maxlength="160" data-pq="${at}" value="${esc(nx.pq || '')}" placeholder="${ok === false ? 'Pourquoi ? ex. le dos s\'arrondissait à la fin' : 'Pourquoi (facultatif)'}">` : ''}</div>`;
+  const e = EL(), r = ex.ressenti || {}, nx = ex.next || {}, coh = ex.coh;
+  return `<div class="bcm moi"><h4><span>✎</span> Fin de l'exercice · ${esc(prenom(e.nom))}</h4>
+   <p class="bti">1. Mon ressenti</p>${ressentiHTML('exos.' + at + '.ressenti', r, true, false)}${coh && coh.stop ? `<p class="retour stop">⛔ ${esc(coh.msg)}</p>` : ''}
+   <p class="bti">2. Combien aurais-tu pu en faire encore, propres ?</p><div class="seg">${RIR_Q.map(([k, t]) => `<button type="button" class="${ex.rir === k ? 'ici' : ''}" data-rir="${at}" data-v="${k}">${t}</button>`).join('')}</div>
+   ${(() => {const sg = suggestionRM(e, at, ex, p);return sg ? `<div class="rappel"><p class="small">📈 <b>Ta charge max semble avoir monté</b> : ${sg.reps} rép. à ${fmtKg(sg.charge)} avec de la réserve, soit environ <b>${fmtKg(sg.cm)} → ${fmtKg(sg.est)}</b>. Les charges prévues monteront.</p><div class="rangee"><button type="button" class="bt mini ok" data-majrm="${at}">Mettre à jour</button><button type="button" class="bt mini" data-nonrm="${at}">Non, pas sûr</button></div></div>` : ''})()}
+   <p class="bti">3. La prochaine fois, ${atelier(at).type === 'variante' ? 'le niveau' : 'la charge'} :</p><div class="seg trois">${SUITE3.map(([k, t]) => `<button type="button" class="${nx.c === k ? 'ici' : ''}" data-next="${at}" data-v="${k}">${esc(atelier(at).type === 'variante' ? t.replace('léger', 'facile').replace('lourd', 'difficile') : t)}</button>`).join('')}</div></div>`;
 }
+/* 18/12/2026 (simplification) : une touche « Tenu / À revoir » sur la respiration et les points observés pendant les séries ;
+   un conseil seulement si « À revoir ». Plus de signes, de répétitions propres, d'objectif ni de « conseil utile ». */
 function carteCoachM(at, ex, p, a, aut, estCle){
-  const e = EL(), av = ex.avis || {}, niv = niveauCoach(), P_ = esc(prenom(e.nom)), nS = (av.signes || []).length;
-  const pc = POINT_CLE[at] || (a.crit || [])[0] || '', objL = OBJ_M.filter(([k]) => k !== 'charge' || a.type === 'charge'), pr = p ? p.reps : 10;
-  const monte = ex.next && ['serie', 'reps', 'chargeP'].includes(ex.next.c), defaut = av.cle === '0' || nS;
-  /* v6.52 : bloc coach replié ; il s'ouvre seul si un défaut a été vu */
-  const etat = av.cle === '1' ? ' · ✓ tenu' : av.cle === '0' ? ' · à revoir' : '', manque = !!ex.real && !coachFini(ex, estCle);
-  return `<details class="bcm coach${manque ? ' a-remplir' : ''}" data-garde="co:${at}"${defaut || OUV_G.has('co:' + at) ? ' open' : ''}><summary><span>👀</span> <b>${esc(prenom(aut.nom))} coache ${P_}</b><small>${etat}</small>${manque ? '<em class="arem">⚠️ à remplir</em>' : ''}<i aria-hidden="true">›</i></summary>${manque ? `<p class="rappel-coach">⚠️ ${esc(prenom(aut.nom))}, n'oublie pas de remplir le coaching de ${P_} : ${estCle ? 'point clé, conseil' : 'point clé'}.</p>` : ''}${niv > 1 ? `<p class="small muted">${estCle ? '⭐ exercice clé' : `<button type="button" class="lien" data-excle="${at}">⭐ en faire l'exercice clé</button>`}</p>` : ''}
-   <p class="bti">Point clé : ${esc(pc)}</p><div class="seg deux">${[['1','✓ Tenu'],['0','À revoir']].map(([v, t]) => `<button type="button" class="${av.cle === v ? 'ici' + (v === '0' ? ' rouge' : '') : ''}" data-clevu="${at}" data-v="${v}">${t}</button>`).join('')}</div>
-   ${!estCle ? '' : `<details class="sig"${nS ? ' open' : ''}><summary>▸ Signes de fatigue${nS ? ` <b>(${nS})</b>` : ''}</summary><div class="chips">${SIGNES.map(sg => `<button type="button" class="${(av.signes || []).includes(sg) ? 'ici' : ''}" data-signe="${esc(sg)}" data-at="${at}">${esc(sg)}</button>`).join('')}</div></details>
-   ${niv >= 2 && estCle ? `<p class="bti">Répétitions propres, dernière série</p><div class="pas"><button type="button" data-propres="${at}" data-d="-1" aria-label="moins">−</button><b>${av.propres != null ? av.propres : '–'}</b><span>/ ${pr}</span><button type="button" data-propres="${at}" data-d="1" aria-label="plus">+</button></div>` : ''}
-   <p class="bti">Ton conseil</p><div class="chips">${conseilsPour(ex).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}</div>`}
-   ${niv >= 3 && estCle ? `<p class="bti">Objectif pour ${P_} la prochaine fois</p><div class="seg">${objL.map(([k, t]) => `<button type="button" class="${av.obj && av.obj.k === k ? 'ici' : ''}" data-objk="${at}" data-v="${k}">${t.replace(' (kg)', '')}</button>`).join('')}</div>
-     ${av.obj && av.obj.k ? `<input type="number" inputmode="decimal" data-objv="${at}" value="${esc(av.obj.v != null ? String(av.obj.v) : '')}" placeholder="${(OBJ_M.find(z => z[0] === av.obj.k) || [])[1]}" style="max-width:160px;margin-top:6px">` : ''}` : ''}
-   ${defaut && monte ? `<p class="retour non">⚠️ ${esc(prenom(aut.nom))} a vu un défaut, et ${P_} veut augmenter : corrige d'abord la posture.</p>` : ''}</details>`;
+  const e = EL(), av = ex.avis || {}, P_ = esc(prenom(e.nom)), C_ = esc(prenom(aut.nom)), pc = POINT_CLE[at] || (a.crit || [])[0] || '';
+  const etat = av.cle === '1' ? ' · ✓ tenu' : av.cle === '0' ? ' · à revoir' : '', manque = !!ex.real && !coachFini(ex);
+  return `<details class="bcm coach${manque ? ' a-remplir' : ''}" data-garde="co:${at}"${manque || av.cle === '0' || OUV_G.has('co:' + at) ? ' open' : ''}><summary><span>👀</span> <b>${C_} coache ${P_}</b><small>${etat}</small>${manque ? '<em class="arem">⚠️ à remplir</em>' : ''}<i aria-hidden="true">›</i></summary>
+   <p class="bti">${C_}, pendant les séries, ${P_} a-t-il tenu la respiration et les points observés ?</p>
+   <p class="small muted">🫁 ${esc(a.resp || 'Souffler pendant l\'effort')} · 🎯 ${esc(pc)}</p>
+   <div class="seg deux">${[['1','✓ Tenu'],['0','À revoir']].map(([v, t]) => `<button type="button" class="${av.cle === v ? 'ici' + (v === '0' ? ' rouge' : '') : ''}" data-clevu="${at}" data-v="${v}">${t}</button>`).join('')}</div>
+   ${av.cle === '0' ? `<p class="bti">Ton conseil à ${P_}</p><div class="chips">${conseilsPour(ex).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}</div>` : ''}</details>`;
 }
 function modifierExo(at){
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at) || {}, ex = (sea(e, SEANCE).exos || {})[at] || {}, re = ex.real || {};
