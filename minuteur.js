@@ -33,7 +33,7 @@ const mmss = s => {s = Math.max(0, Math.round(s));return Math.floor(s / 60) + ':
 const nb = v => Array.isArray(v) ? v[1] : (+v || 0);
 const txt = v => Array.isArray(v) ? v[0] + ' à ' + v[1] : String(v);
 const CONSIGNE = {
-  tonif:'Rythme régulier, respiration continue : pas de vitesse.',
+  tonif:'Vitesse régulière, respiration continue, récupération courte.',
   volume:'Descente lente (2-3 s), sans à-coup : cherche la brûlure en fin de série.',
   puiss:'Le plus vite possible à la montée. La vitesse baisse : la série s\'arrête.'};
 

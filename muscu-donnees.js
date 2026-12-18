@@ -224,7 +224,7 @@ const OBJ_TESTS = [8, 10];
 const MOBILES = {
  tonif:{nom:"Tonification", theme:"Santé", court:"Tonif.", coul:"#15803d", deg:"linear-gradient(120deg,#3cc176 0%,#1f6e46 45%,#033327 100%)",
    pct:[50,60], series:[2,4], reps:[15,20], couples:[[50,20],[55,17],[60,15]], recup:"30 s à 1 min", recupS:45, tempsSerie:45,
-   exec:"Régulière, respiration continue, pas de vitesse", ressenti:[5,7], sensation:"locale",
+   exec:"Vitesse régulière, respiration continue, récupération courte", ressenti:[5,7], sensation:"locale",
    attendu:"Fatigue d'une zone du corps (la région travaillée), sans brûlure forte.",
    ordre:["reps","series","charge"], ordreTxt:"Répétitions, puis séries, puis charge", nbEx:[6,6],
    forme:"En circuit possible : on enchaîne les ateliers, 1 à 2 min entre les tours."},
@@ -378,7 +378,7 @@ const SEANCES = [
   fiches:[
    fiche("Échauffement","Échauffement",12,ECH_BASE,"Chacun coche ses 4 étapes (copie possible pour le partenaire).",["Échauffement guidé dans l'appli (4 étapes, gainage obligatoire).","Spécifique : les exercices du jour, à vide."],"Pouls pris.","Prêt.",null,null,null),
    fiche("Le mobile Tonification","Consignes",4,"Regroupement. Le professeur montre le tableau du mobile.","Le partenaire vérifie le rythme et la respiration.",
-    ["Un couple au choix : 50 % × 20, 55 % × 17 ou 60 % × 15 ; 30 s à 1 min de récupération.","Rythme régulier, respiration continue : pas de vitesse.","Sensation attendue : fatigue d'une zone du corps, sans brûlure forte.","Après chaque exercice : ressenti, réserve, suite ; le partenaire coache."],
+    ["Un couple au choix : 50 % × 20, 55 % × 17 ou 60 % × 15 ; 30 s à 1 min de récupération.","Vitesse régulière, respiration continue, récupération courte.","Sensation attendue : fatigue d'une zone du corps, sans brûlure forte.","Après chaque exercice : ressenti, réserve, suite ; le partenaire coache."],
     null,"Chacun connaît sa charge sur chaque exercice.",null,null,"mobile:tonif"),
    fiche("Mes 3 ou 4 exercices","Tonification",38,"Le binôme enchaîne ses exercices avec le chrono binôme : l'un travaille, l'autre récupère et le regarde.","Le partenaire coche le point clé et donne un conseil.",
     ["Charge prévue par l'appli : on ne note que si on change.","2 à 4 séries par exercice.","Ressenti noté après chaque exercice."],
