@@ -468,7 +468,7 @@ const SOURCES = [
  ["Laurent Lecomte, lycée A.-Daudet (Nîmes)","Démarche « pratique auto-référencée et auto-régulée », échelle de ressentis, test 10 RM, rôles athlète-coach-juge, règles de sécurité. Repris avec son accord."],
  ["Aline Paintendre, UFR STAPS Reims","Démarche d'enseignement autour des ressentis : contraster, séquencer, trouver des correspondances, construire une grille."],
  ["Brzycki (1993)","Estimation de la charge maximale : charge × 36 / (37 − répétitions), fiable jusqu'à 10 répétitions."],
- ["Référentiel national CCF, BO n° 9 du 26 février 2026","AFL1 sur 12 points, AFL2 + AFL3 sur 8 points (répartition 6/2, 4/4, 2/6 au choix de l'élève), un rôle AFL3 parmi deux."],
+ ["Référentiel national CCF, BO n° 9 du 26 février 2026","AFL1 sur 12 points, AFL2 + AFL3 sur 8 points (répartition 6/2, 4/4, 2/6 au choix de l'élève), rôle AFL3 : coach-sécurité pour tous."],
  ["Espace-musculation.com","Dessins des ateliers, repris de la fiche « Musculation : suivi du travail des élèves » de l'équipe EPS."],
  ["Équipe EPS, lycée G. Pompidou","Circuit de la séance 1 (fiche « Musculation : suivi du travail des élèves »), protocole CA5 réécrit pour 2026."]
 ];
