@@ -1492,8 +1492,8 @@ function carteAnalyse(){
 }
 function carteAfl(){
   const e = EL(), verrou = e.seances.S9 && Object.keys(e.seances.S9).length, rep = EVAL.repartitions.find(r => r[0] === e.afl.rep);
-  if(rep && !OUVERT.has('afl'))return `<section class="carte"><button type="button" class="resume" data-ouvrir="afl"><span>🎯</span><span><b>Mon évaluation :</b> ${esc(rep[1])}<br><span class="afl-s">Ce que j'analyse (AFL2) · Mon rôle de coach (AFL3), de la S4 à la S7</span></span><span class="small">✎</span></button></section>`;
-  return `<section class="carte act"><h3>Mon évaluation AFL2 et AFL3</h3><p class="small">Elle commence en S4 : tes analyses de fin d'exercice comptent en AFL2, ton coaching du partenaire en AFL3. Choisis ta répartition des 8 points ; ${verrou ? '<b>verrouillée depuis la S8</b>' : 'elle se verrouille quand tu commences la S8'}.</p>
+  if(rep && !OUVERT.has('afl'))return `<section class="carte"><button type="button" class="resume" data-ouvrir="afl"><span>🎯</span><span><b>Mon évaluation :</b> ${esc(rep[1])}<br><span class="afl-s">AFL2 S'entraîner : mon carnet · AFL3 Coopérer : mon coaching${verrou ? '' : ' · modifiable jusqu\'à la S9'}</span></span><span class="small">✎</span></button></section>`;
+  return `<section class="carte act"><h3>Ton évaluation AFL2 et AFL3 (8 points)</h3><p class="small"><b>AFL2 – S'entraîner :</b> ce que tu notes dans ton carnet (ressenti, réserve, choix de la suite).<br><b>AFL3 – Coopérer :</b> ton coaching du partenaire.<br>Choisis ta répartition. ${verrou ? '<b>Verrouillée depuis le début de la S9.</b>' : 'Tu peux la changer jusqu\'au début de la S9.'}</p>
    <div class="choix2">${EVAL.repartitions.map(([k, t]) => `<button type="button" class="${e.afl.rep === k ? 'ici' : ''}" data-afl="${k}"${verrou ? ' disabled' : ''}>${esc(t)}</button>`).join('')}</div>
    <p class="small muted">Rôle AFL3 : ${esc(EVAL.roles[0][1])} pour tous. ${esc(EVAL.roles[0][2])}</p>${rep ? `<button type="button" class="lien" data-replier="afl">Replier</button>` : ''}</section>`;
 }
