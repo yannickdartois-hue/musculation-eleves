@@ -127,7 +127,7 @@ async function lancer({appli, url, ecrans, avant}){
       const r = {tel:tel.nom, err:[], av:[], ecrans:0};let saute = false;
       try{
         await e.aller(page);await page.waitForTimeout(e.attente || 350);
-        await page.evaluate(() => {document.documentElement.style.scrollBehavior = 'auto';const t = document.querySelector('[id^="ecran"].ecran,.chb,.fen,.modal.on');if(t && t.scrollTop)t.scrollTop = 0;window.scrollTo({top:0, behavior:'instant'})});
+        if(!e.garderDefilement)await page.evaluate(() => {document.documentElement.style.scrollBehavior = 'auto';const t = document.querySelector('[id^="ecran"].ecran,.chb,.fen,.modal.on');if(t && t.scrollTop)t.scrollTop = 0;window.scrollTo({top:0, behavior:'instant'})});
         await page.waitForTimeout(400);
         const c = await page.evaluate(controler, {max:e.max, principal:e.principal, couche:e.couche});
         Object.assign(r, c);

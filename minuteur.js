@@ -40,7 +40,7 @@ const CONSIGNE = {
 /* o : {at, nom, img, mob, mobNom, series, reps, temps, charge, chargeTxt, recupS, cle, signes[], crit[], partenaire, onFait()} */
 function ouvrir(o){
   const N = Math.max(1, nb(o.series)), PREP = 3;
-  let serie = 1, phase = 'prep', t0 = Date.now(), recup = o.recupS || 90, tick = null, dernier = -1, voirCoach = true;
+  let serie = 1, phase = o.approche && o.echaufHtml ? 'echauf' : 'prep', t0 = Date.now(), recup = o.recupS || 90, tick = null, dernier = -1, voirCoach = true;
   const div = document.createElement('div');div.className = 'chm';div.setAttribute('role', 'dialog');div.setAttribute('aria-modal', 'true');
   document.body.appendChild(div);document.documentElement.classList.add('chrono-ouvert');eveil(true);
   const ecoule = () => (Date.now() - t0) / 1000;
@@ -81,7 +81,9 @@ function ouvrir(o){
       <div class="chm-bts">${root.EPSSifflet ? root.EPSSifflet.bouton() : ''}<button type="button" class="chm-mini" data-c="son">${libMode()}</button><button type="button" class="chm-mini" data-c="quitter">✕</button></div></div>`;
     const pastilles = `<div class="chm-series">${Array.from({length:N}, (_, i) => `<span class="${i + 1 < serie || phase === 'fini' || (phase === 'repos' && i + 1 === serie) ? 'ok' : i + 1 === serie || (phase === 'repos' && i === serie) ? 'ici' : ''}">${i + 1}</span>`).join('')}</div>`;
     let corps = '';
-    if(phase === 'prep')corps = `<p class="chm-etat">Prêt ? Série ${serie}</p><div class="chm-temps chm-gros">${affTemps()}</div>${o.approche && serie === 1 ? (o.echaufHtml || `<p class="chm-consigne">🔸 Série d'échauffement avant : ${esc(o.approche)}</p>`) : ''}`;
+    if(phase === 'echauf')corps = `<p class="chm-etat">Échauffement · avant la série 1</p>${o.echaufHtml}<p class="chm-consigne">Fais-la tranquillement, sans forcer. Puis charge ta série.</p>
+      <button type="button" class="chm-bt ok" data-c="echok">✓ Fait, je charge ma série</button>`;
+    else if(phase === 'prep')corps = `<p class="chm-etat">Prêt ? Série ${serie}</p><div class="chm-temps chm-gros">${affTemps()}</div>${o.approche && serie === 1 && !o.echaufHtml ? `<p class="chm-consigne">🔸 Série d'échauffement avant : ${esc(o.approche)}</p>` : ''}`;
     else if(phase === 'serie')corps = `<p class="chm-etat serie">Série ${serie} / ${N} · ${o.temps ? esc(txt(o.reps)) + ' s' : esc(txt(o.reps)) + ' répétitions'}</p>
       <div class="chm-temps">${affTemps()}</div>${o.temps ? '<div class="chm-barre"><i></i></div>' : ''}
       ${o.rappelHtml ? `<div class="chm-mob rap-l">${o.rappelHtml}</div>` : `<p class="chm-mob">📋 ${o.rappel ? esc(o.rappel) : esc(CONSIGNE[o.mob] || '')}</p>`}
@@ -97,15 +99,16 @@ function ouvrir(o){
       <p class="chm-consigne">Note maintenant ton ressenti, ta réserve et la suite. Ton coach dit si la respiration et les points observés étaient tenus.</p>
       ${o.onFait ? `<button type="button" class="chm-bt ok" data-c="fait">✓ Fait comme prévu</button>` : ''}<button type="button" class="chm-bt" data-c="quitter">Fermer</button>`;
     div.className = 'chm ph-' + phase;
-    const ruban = {prep:'⏳ PRÊT ?', serie:'💪 TRAVAIL', repos:'⏸ REPOS', fini:'✓ TERMINÉ'}[phase];
+    const ruban = {echauf:'🔸 ÉCHAUFFEMENT', prep:'⏳ PRÊT ?', serie:'💪 TRAVAIL', repos:'⏸ REPOS', fini:'✓ TERMINÉ'}[phase];
     div.innerHTML = `<div class="chm-ruban">${ruban}${phase === 'serie' ? `<small>série ${serie} / ${N}</small>` : phase === 'repos' ? `<small>prochaine série : ${serie + 1} / ${N}</small>` : ''}</div><div class="chm-in">${tete}${pastilles}${corps}</div>`;
     maj();
   }
   div.addEventListener('toggle', ev => {if(ev.target.matches && ev.target.matches('.chm-coach'))voirCoach = ev.target.open}, true);
   div.addEventListener('click', ev => {const b = ev.target.closest('[data-c]');if(!b)return;const c = b.dataset.c;
     if(c === 'son'){modeSuivant();b.textContent = libMode();if(mode() !== 'silent')bip();return}
-    if(c === 'quitter'){if(phase !== 'fini' && phase !== 'prep' && !confirm('Quitter le chrono ?'))return;fermer();return}
+    if(c === 'quitter'){if(phase !== 'fini' && phase !== 'prep' && phase !== 'echauf' && !confirm('Quitter le chrono ?'))return;fermer();return}
     if(c === 'finserie'){finSerie();return}
+    if(c === 'echok'){changer('prep');return}
     if(c === 'pret'){serie++;changer('serie');if(!SIF('depart'))go();return}
     if(c === 'moins'){recup = Math.max(15, recup - 15);boucle();return}
     if(c === 'plus'){recup += 15;boucle();return}
@@ -171,13 +174,11 @@ function binome(P, opts){
   function chargeBloc(i){const p = P[i];
     if(p.charge == null || !p.sup || !SUPS() || !SUPS()[p.sup])return `<p class="chb-charge"><b>${esc(p.chargeTxt || p.nom)}</b>${p.chargeTxt ? ' · ' + esc(p.nom) : ''}</p>`;
     const S = SUPS()[p.sup], d = G.disquesCote ? G.disquesCote(p.sup, p.charge) : [], hal = S.unite === 'par haltère' || !!S.un;
-    let bar = '';try{const b = opts.barre && opts.barre(i), e1 = st[i].faites === 0 && p.echCh != null && p.approche;
-      /* 18/12/2026 : à la 1re série, on part de la barre du partenaire vers l'ÉCHAUFFEMENT, puis de l'échauffement vers la charge de travail */
-      if(e1 && G.diffDisques){const de = b && b.el !== i ? b.ch : null;
-        bar = `<div class="chb-barre">${de != null ? `🔄 ${hal ? 'Les haltères sont' : 'La barre est'} à <b>${kg(de)}</b> (${esc(P[b.el] ? P[b.el].prenom : '')}).` : ''}
-          <p class="chb-et"><b>1. Échauffement à ${kg(p.echCh)}</b>${de != null && Math.abs(de - p.echCh) > 1e-9 ? G.diffDisques(p.sup, de, p.echCh) : ''}</p>
-          <p class="chb-et"><b>2. Puis ta série à ${kg(p.charge)}</b>${Math.abs(p.echCh - p.charge) > 1e-9 ? G.diffDisques(p.sup, p.echCh, p.charge) : ''}</p></div>`}
-      else if(b && b.el !== i && Math.abs(b.ch - p.charge) > 1e-9 && G.diffDisques)bar = `<div class="chb-barre">🔄 ${hal ? 'Les haltères sont' : 'La barre est'} à <b>${kg(b.ch)}</b> (${esc(P[b.el] ? P[b.el].prenom : '')})${G.diffDisques(p.sup, b.ch, p.charge)}</div>`;
+    let bar = '';try{const b = opts.barre && opts.barre(i);
+      /* 19/12/2026 : après l'étape d'échauffement, la barre est à la charge d'échauffement : on part de là */
+      let de = b && b.el !== i ? {ch:b.ch, qui:P[b.el] ? P[b.el].prenom : ''} : null;
+      if(st[i].faites === 0 && st[i].echOk && p.echCh != null)de = {ch:p.echCh, qui:'ton échauffement'};
+      if(de && Math.abs(de.ch - p.charge) > 1e-9 && G.diffDisques)bar = `<div class="chb-barre">🔄 ${hal ? 'Les haltères sont' : 'La barre est'} à <b>${kg(de.ch)}</b> (${esc(de.qui)})${G.diffDisques(p.sup, de.ch, p.charge)}</div>`;
       else if(b && b.el !== i)bar = `<div class="chb-barre ok">✓ Déjà à ${kg(p.charge)} : rien à changer.</div>`}catch(e){}
     return `<div class="chb-kg">${kg(p.charge)} <small>${esc(G.libTotal ? G.libTotal(p.sup) : '')}</small><span class="chb-ex">${esc(p.nom)}</span></div>${bar}
       ${G.dessinBarre ? `<div class="chb-dessin">${G.dessinBarre(p.sup, p.charge)}</div>` : ''}
@@ -192,11 +193,16 @@ function binome(P, opts){
     if(fini(i))return `<section class="chb-m fin c${'AB'[i]}"><div class="chb-l">${nomP(i)} ✓ Terminé</div><p>${esc(p.nom)} : ${N[i]} séries faites.${!fini(o) ? ` Tu restes coach de ${esc(autre.prenom)} jusqu'à la fin.` : ''}</p>${!fini(o) ? regarde(i) + avisSur(o) : ''}</section>`;
     if(qui === i){
       /* 1. préparation (bleu nuit) : avis sur le partenaire, charge à mettre, puis « JE SUIS PRÊT » */
+      if(s.depart == null && s.faites === 0 && p.approche && p.echaufHtml && !s.echOk){
+        const b = opts.barre && opts.barre(i), de = b && b.el !== i ? b.ch : null;
+        let ch = '';try{if(de != null && p.echCh != null && Math.abs(de - p.echCh) > 1e-9 && G.diffDisques)ch = `<div class="chb-barre">🔄 ${'La barre est'} à <b>${kg(de)}</b> (${esc(P[b.el] ? P[b.el].prenom : '')})${G.diffDisques(p.sup, de, p.echCh)}</div>`}catch(e){}
+        return `<section class="chb-m prep c${'AB'[i]}"><div class="chb-l">${nomP(i)} Échauffement</div><p class="chb-sous">Avant ta série 1 · sans forcer</p>
+          ${avisSur(o)}${p.echaufHtml}${ch}<button type="button" class="chb-bt" data-b="echok">✓ Fait, je charge ma série</button></section>`}
       if(s.depart == null){
         const r = reposRestant(i), tr = s.trans == null ? 0 : TR - (now - s.trans) / 1000;
         const bloque = r > 0 && (p.bloque || fini(o)) && s.repos != null, attentionRec = r > 0 && s.repos != null && !bloque;
         return `<section class="chb-m prep c${'AB'[i]}"><div class="chb-l">${nomP(i)} Prépare ta charge</div><p class="chb-sous">${serieTxt(i)}${tr > 0 && (s.faites || st[o].faites) ? ` · ${dyn(mmss(tr))} pour changer` : ''}</p>
-          ${avisSur(o)}${s.faites === 0 && p.approche ? (p.echaufHtml || `<p class="chb-rap">🔸 D'abord la série d'échauffement : ${esc(p.approche)}</p>`) : ''}
+          ${avisSur(o)}${s.faites === 0 && p.approche && !p.echaufHtml ? `<p class="chb-rap">🔸 D'abord la série d'échauffement : ${esc(p.approche)}</p>` : ''}
           <div class="chb-vigb">${p.img ? `<img class="chb-vig" src="${esc(p.img)}" alt="" onerror="this.remove()">` : ''}${chargeBloc(i)}</div>
           ${bloque ? `<p class="chb-att">⏸ Récupération obligatoire${p.bloque ? ' en ' + esc(p.mobNom || '') : ''} : encore ${dyn(mmss(r))}</p>` : attentionRec ? `<p class="chb-att">⚠️ Récupération conseillée : encore ${dyn(mmss(r))}</p>` : ''}
           <button type="button" class="chb-bt" data-b="pret"${bloque ? ' disabled' : ''}>${bloque ? 'Attends la fin de ta récupération' : '✋ JE SUIS PRÊT'}</button></section>`;
@@ -230,6 +236,7 @@ function binome(P, opts){
     const o = 1 - i;if(!fini(o))qui = o;st[qui].trans = Date.now();st[qui].finTr = false;st[qui].depart = null;if(fini(0) && fini(1) && !SIF('fin'))son(880, .6);rendu()}
   div.addEventListener('click', ev => {const b = ev.target.closest('[data-b]');if(!b || b.disabled)return;const a = b.dataset.b;
     if(a === 'fin'){bascule();return}
+    if(a === 'echok'){st[qui].echOk = true;rendu();return}
     if(a === 'pret'){st[qui].depart = Date.now() + 3000;son(880, .12);rendu();return}
     if(a === 'regl'){regl = !regl;rendu();return}
     if(a === 'tr'){TR = Math.max(0, Math.min(TR_MAX, TR + +b.dataset.v));ecrireTr(TR);rendu();return}

@@ -337,25 +337,26 @@ function prevuDe(e, S, at){
     else charge = chargeReelle(sup, cib)}}
   return Object.assign(p, {mob, charge});
 }
-function prevuTexte(a, p){
+function prevuTexte(a, p, bouton){
   if(!p)return '';
   const m = MOBILES[p.mob];
   /* v6.52 : le prévu en 3 chiffres (séries × rép. · charge · récup) ; matériel et série d'échauffement repliés */
   const c3 = [a.temps ? [`${p.series} × ${TEMPS[p.mob]}`, 'séries'] : [`${p.series} × ${p.reps}`, 'séries × rép.']];
-  if(a.type === 'charge')c3.push(p.charge ? [fmtKg(p.charge.charge), `${p.charge.unite} · ${p.pct} %`] : ['⚠️', 'pas de charge max']);
+  if(a.type === 'charge')c3.push(p.charge ? [fmtKg(p.charge.charge), `${p.charge.unite.replace('barre chargée', 'barre').replace('au total', 'total')} · ${p.pct} %`] : ['⚠️', 'pas de charge max']);
   else if(a.niveaux)c3.push([`Niv. ${p.niv + 1}`, 'niveau']);
-  c3.push([m.recup.replace(/ min /g, "'").replace(/ min$/, "'").replace(' à ', '–'), 'récup']);
+  c3.push([m.recup, 'récup']);   /* 19/12/2026 : « 1 min 30 à 2 min » en toutes lettres (1'30–2' se lisait mal) */
   const ap = approche(a, p), det = [];
   if(a.type !== 'charge' && a.niveaux)det.push(`<p class="compo">Niveau ${p.niv + 1} : ${esc(a.niveaux[p.niv])}</p>`);
   if(p.charge)det.push(`<p class="compo">${esc(p.charge.compo)}</p>`);
   if(ap)det.push(`<p class="small muted">Série d'échauffement : ${esc(ap.compo)}</p>`);
   /* v6.54 : la série d'échauffement reste visible (sécurité) ; seul le détail du chargement est replié */
   /* 18/12/2026 (demande du prof) : le calcul en toutes lettres — charge max × % = charge à porter */
-  let calc = '';if(a.type === 'charge' && p.charge && B){const cm = cmDe(EL(), a.id);if(cm){const th = cm * p.pct / 100, re = p.charge.charge;
+  let calc = '', pq = '';if(a.type === 'charge' && p.charge && B){const cm = cmDe(EL(), a.id);if(cm){const th = cm * p.pct / 100, re = p.charge.charge;
     if(p.charge.petite)calc += `<p class="alerte petite-b">🏋️ La ${esc(SUPPORTS[p.charge.petite].nom.toLowerCase())} pèse déjà <b>${fmtKg(SUPPORTS[p.charge.petite].vide)}</b> à vide : trop lourde pour toi aujourd’hui.<br>Prends la <b>petite barre de 2 kg</b> (haltère réglable), charge-la à <b>${fmtKg(re)}</b> et tiens-la <b>à deux mains</b>.</p>`;
-    calc += `<p class="calc">Ta charge max : <b>${fmtKg(cm)}</b> → tu travailles à <b>${p.pct} %</b> → ${fmtKg(cm)} × ${p.pct} % = ${fmtKg(th)}<br>Tu dois donc porter <b class="calc-k">${fmtKg(re)}</b> <small>${esc(p.charge.unite)}${Math.abs(re - th) >= 0.05 ? ' · arrondi au matériel disponible' : ''}</small></p>`}}
-  if(a.resp)calc += `<p class="resp">🫁 <b>Respiration :</b> ${esc(a.resp)}</p>`;   /* 18/12/2026 : respiration toujours visible */
-  return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${calc}${blocEchauf(ap)}${det.length ? `<details class="mat" data-garde="mat:${a.id}"${OUV_G.has('mat:' + a.id) ? ' open' : ''}><summary>▸ Matériel</summary>${det.join('')}</details>` : ''}`;
+    /* 19/12/2026 (lisibilité) : l'action d'abord ; le calcul détaillé est replié sous « Pourquoi 16 kg ? », son résumé reste visible */
+    pq = `<details class="pq" data-garde="pq:${a.id}"${OUV_G.has('pq:' + a.id) ? ' open' : ''}><summary>▸ Pourquoi ${fmtKg(re)} ? <span class="pq-r">${p.pct} % de ta charge max (${fmtKg(cm)})</span></summary><p class="calc">Ta charge max : <b>${fmtKg(cm)}</b> → tu travailles à <b>${p.pct} %</b> → ${fmtKg(cm)} × ${p.pct} % = ${fmtKg(th)}<br>Tu dois donc porter <b class="calc-k">${fmtKg(re)}</b> <small>${esc(p.charge.unite)}${Math.abs(re - th) >= 0.05 ? ' · arrondi au matériel disponible' : ''}</small></p></details>`}}
+  const resp = a.resp ? `<p class="resp">🫁 <b>Respiration :</b> ${esc(a.resp)}</p>` : '';   /* 18/12/2026 : respiration toujours visible */
+  return `<div class="prv3">${c3.map(([v, l]) => `<span><b>${v}</b><small>${esc(l)}</small></span>`).join('')}</div>${calc}${bouton || ''}${blocEchauf(ap)}${resp}${pq}${det.length ? `<details class="mat" data-garde="mat:${a.id}"${OUV_G.has('mat:' + a.id) ? ' open' : ''}><summary>▸ Matériel</summary>${det.join('')}</details>` : ''}`;
 }
 /* v5.1 : vocabulaire « niveau » pour les ateliers sans charge (saut sur box) */
 function varianteTxt(at, t){return atelier(at).type === 'variante' ? String(t).replace(/Couple suivant \(\+ lourd\)/, 'Niveau suivant').replace(/Couple précédent \(\+ léger\)/, 'Niveau précédent').replace(/la charge/g, 'le niveau').replace(/de charge/g, 'de niveau').replace(/charge/g, 'niveau') : t}
@@ -369,7 +370,7 @@ function blocEchauf(ap, sombre){if(!ap)return '';const S = SUPPORTS[ap.sup], d =
   /* 18/12/2026 (lisibilité) : une ligne ; le dessin seulement s'il y a des disques à mettre */
   const hal = S && (S.unite === 'par haltère' || !!S.un), q = !S ? '' : d.length ? d.map(x => String(x).replace('.', ',')).join(' + ') + ' kg de chaque côté' : (hal ? 'haltère seule' : 'barre seule');
   let des = '';if(d.length)try{des = dessinBarre(ap.sup, ap.ch)}catch(e){}
-  return `<div class="echauf${sombre ? ' sombre' : ''}"><p class="echauf-t">🔸 ${sombre ? 'D\'abord l\'é' : 'É'}chauffement : <b class="nw">${esc(ap.txt)}</b>${q ? ` <span class="echauf-c">· ${esc(q)}</span>` : ''}</p>${des ? `<div class="echauf-d">${des}</div>` : ''}</div>`}
+  return `<div class="echauf${sombre ? ' sombre' : ''}"><p class="echauf-t">🔸 Échauffement : <b class="nw">${esc(ap.txt)}</b>${q ? ` <span class="echauf-c">· ${esc(q)}</span>` : ''}</p>${des ? `<div class="echauf-d">${des}</div>` : ''}</div>`}
 window.blocEchauf = blocEchauf;
 
 /* ================== Ressentis ================== */
@@ -775,6 +776,8 @@ function carteTirage(e){
 }
 /* v4.0 : chrono binôme */
 function exosEleve(e){const n = +SEANCE.slice(1);if(n === SEANCE_EVAL)return tirageDe(e);if(n >= SEANCE_PROJET)return jourDe(e, SEANCE);return B.listes[SEANCE] || LISTES_DEFAUT[SEANCE] || []}
+let LEG_ATS = null;
+const DEMO_TEST = () => navigator.webdriver === true;   /* pas de légende pendant les tests automatiques */
 const memeExo = () => +SEANCE.slice(1) < SEANCE_PROJET;   /* 18/12/2026 (demande du prof) : jusqu'à la S7, les deux du binôme font le même exercice ensemble */
 function choixBinome(pref){
   if(memeExo()){const l0 = exosEleve(B.e[0]), l1 = exosEleve(B.e[1]), comm = l0.filter(at => l1.includes(at));
@@ -793,6 +796,11 @@ function choixBinome(pref){
 function lancerBinome(force){
   const ats = Array.isArray(force) ? force : $('cbm') ? [$('cbm').value, $('cbm').value] : [$('cb0').value, $('cb1').value];
   if(window.EPSSifflet && EPSSifflet.choix() === null)return EPSSifflet.demander(() => lancerBinome(ats));
+  /* 19/12/2026 (lisibilité) : au tout premier chrono sur ce téléphone, le code des couleurs expliqué une fois */
+  if(!lire('mue-legende', false) && !DEMO_TEST()){LEG_ATS = ats;return fenetre(`<h3>⏱ Les couleurs du chrono</h3>
+    <ul class="leg"><li><span class="lg" style="background:#1d4ed8"></span><b>${esc(prenom(B.e[0].nom))}</b> : cadre bleu</li><li><span class="lg" style="background:#c2410c"></span><b>${esc(prenom((B.e[1] || {}).nom || ''))}</b> : cadre orange</li>
+     <li><span class="lg" style="background:#12222b"></span>Foncé : tu prépares ta charge</li><li><span class="lg" style="background:#15803d"></span>Vert : tu fais ta série</li><li><span class="lg" style="background:#b91c1c"></span>Rouge : tu récupères</li></ul>
+    <button type="button" class="bt act pleine" data-act="legendeOk">J'ai compris</button>`)}
   const E2 = B.e.slice(0, 2);fermerFen();
   const P = E2.map((e, i) => {const at = ats[i], a = atelier(at), p = prevuDe(e, SEANCE, at) || {}, M = MOBILES[p.mob] || {};
     const ch = p.charge && p.charge.charge ? fmtKg(p.charge.charge) : (a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
@@ -954,10 +962,10 @@ function ligneValide(id){
 function progCharges(e){const ats = ATELIERS.filter(a => a.menu), nb = ats.filter(a => e.rm[a.id]).length, t = ATELIERS_TEST.length ? ats.length : ats.length;
   return `<div class="cm-prog"><b>${nb} trouvée${nb > 1 ? 's' : ''} sur ${t}</b> · objectif ${OBJ_TESTS[0]} à ${OBJ_TESTS[1]} avant la fin de la S3<div class="cm-pb"><i style="width:${Math.round(100 * nb / t)}%"></i></div></div>`}
 function ligneATrouver(id, e){const a = atelier(id), st = statutTest(e, id), v = rmVerrou(e);
-  return `<div class="cm-l"><span class="cm-v">${vignette(id)}</span><span class="cm-n">${titreFiche(id)}<small>${esc(SUPPORTS[supDe(e, id)] ? SUPPORTS[supDe(e, id)].nom : '')}${st.k === 'ratt' ? ' · <b class="alerte-txt">à rattraper</b>' : st.k === 'cours' ? ' · <b>test en cours</b>' : ''}</small><button type="button" class="lien small cm-dir" data-direct="${id}"${v ? ' disabled' : ''}>je la connais déjà</button></span><button type="button" class="bt act cm-t" data-test="${id}"${v ? ' disabled' : ''}>▶ Tester</button></div>`}
+  return `<div class="cm-l cm-a"><span class="cm-v">${vignette(id)}</span><span class="cm-n">${titreFiche(id)}<small>${esc(SUPPORTS[supDe(e, id)] ? SUPPORTS[supDe(e, id)].nom : '')}</small><span class="cm-tag${st.k === 'cours' ? ' cours' : ''}">${st.k === 'cours' ? 'test en cours' : st.k === 'ratt' ? 'à rattraper' : 'à tester'}</span><button type="button" class="lien small cm-dir" data-direct="${id}"${v ? ' disabled' : ''}>je la connais déjà</button></span><button type="button" class="bt act cm-t" data-test="${id}"${v ? ' disabled' : ''}>▶ Tester</button></div>`}
 function ligneTrouvee(id, e){const a = atelier(id), r = e.rm[id], h = r.hist && r.hist.length ? r.hist : null, prog = h && r.cm > h[0].cm ? Math.round(100 * (r.cm / h[0].cm - 1)) : 0;
   const im = imgAtelier(id);
-  return `<button type="button" class="cm-l cm-ok" data-chfiche="${id}"><span class="cm-v">${im ? `<img class="vign" src="${im}" alt="" loading="lazy">` : ''}</span><span class="cm-n"><b>${numF(id)}${esc(a.nom)}</b><small>${r.dix ? `10 RM ${fmtKg(r.dix)} · ` : ''}max estimée ${fmtKg(r.cm)}${prog ? ` · <b class="okc">↗ +${prog} % depuis le 1er test</b>` : ''}</small></span><span class="cm-kg">${fmtKg(r.dix || r.cm)}</span><span class="cm-chev" aria-hidden="true">›</span></button>`}
+  return `<button type="button" class="cm-l cm-ok" data-chfiche="${id}"><span class="cm-v">${im ? `<img class="vign" src="${im}" alt="" loading="lazy">` : ''}</span><span class="cm-n"><b>${numF(id)}${esc(a.nom)}</b><small>${r.S ? 'trouvée en ' + esc(r.S) : r.date ? 'trouvée le ' + esc(String(r.date).slice(0, 10).split('-').reverse().slice(0, 2).join('/')) : ''}${r.dix ? ` · 10 rép. à ${fmtKg(r.dix)}` : ''}${prog ? ` · <b class="okc">↗ +${prog} %</b>` : ''}</small></span><span class="cm-kg">${fmtKg(r.cm)}</span><span class="cm-chev" aria-hidden="true">›</span></button>`}
 function ficheCharge(id){const e = EL(), a = atelier(id), r = e.rm[id];if(!r)return;const v = rmVerrou(e);
   fenetre(`<h3>${numF(id)}${esc(a.nom)}</h3><p class="retour ok">${r.dix ? `10 RM : <b>${fmtKg(r.dix)}</b><br>` : ''}Charge max estimée : <b>${fmtKg(r.cm)}</b></p>
    <div class="cm-fiche"><button type="button" class="bt act pleine" data-calc="${id}">📊 Mes charges en %</button><button type="button" class="bt pleine" data-test="${id}"${v ? ' disabled' : ''}>▶ Refaire le test</button><button type="button" class="bt pleine" data-direct="${id}"${v ? ' disabled' : ''}>✎ Corriger la charge</button><button type="button" class="bt pleine" data-act="fermerFen">Fermer</button></div>`)}
@@ -1339,7 +1347,8 @@ function carteExo(at, estCle){
   const pa = pastilles(at);   /* v2.67 : pastilles des élèves en haut à droite, le titre dessous (pleine largeur à côté du dessin) */
   let h = `<div class="ex${etat}" id="ex-${at}"><header>${vignette(at)}${pa ? `<div class="ex-tt">${pa}${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span></div>` : `${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span>`}</header>${bandeauBin(at)}`;
   if(fini && !OUVERT.has(at))return h + resumeFiche(at, ex, p) + '</div>';
-  h += rappelPrec(at, ex) + prevuTexte(a, p) + partLigne(at) + uniSerie(a);
+  const btHaut = !ex.real && n >= 4 && p && window.MinuteurM ? `<div class="ex-bts haut"><button type="button" class="bt act chrono-bt" data-chrono="${at}">⏱ Chrono</button></div>` : '';
+  h += rappelPrec(at, ex) + prevuTexte(a, p, btHaut) + partLigne(at) + uniSerie(a);
   if(a.type === 'charge' && !(p && p.charge))h += `<p class="small">Pas encore de charge max sur cet atelier : <button type="button" class="lien" data-direct="${at}">saisie directe</button> (une série réussie entre 3 et 10 répétitions).</p>`;
   if(a.type === 'variante' && a.niveaux)h += `<div class="chips">${a.niveaux.map((t, i) => `<button type="button" class="${p && p.niv === i ? 'ici' : ''}" data-niv="${i}" data-at="${at}" title="${esc(t)}">Niv. ${i + 1}</button>`).join('')}</div>`;
   if(n >= 4 && aut){const av = ex.avis || {};
@@ -1347,7 +1356,7 @@ function carteExo(at, estCle){
     else h += carteCoachM(at, ex, p, a, aut, estCle) + (ex.real && coachFini(ex, estCle) ? `<button type="button" class="lien" data-replier="c-${at}">Replier le coaching</button>` : '');}
   /* v2.69 (13/12/2026) : le chrono seul en gros bouton ; « Fait comme prévu » devient un lien discret, à côté de « Fait autrement » (le chrono enregistre déjà l'exercice) */
   if(!ex.real)h += n >= 4 && p && window.MinuteurM
-    ? `<div class="ex-bts"><button type="button" class="bt act chrono-bt" data-chrono="${at}">⏱ Chrono</button></div><p class="small" style="margin:2px 0 0"><button type="button" class="lien small" data-fait="${at}">✓ Fait comme prévu</button> · <button type="button" class="lien small" data-modif="${at}">Fait autrement</button></p>`
+    ? `<p class="small" style="margin:6px 0 0"><button type="button" class="lien small" data-fait="${at}">✓ Fait comme prévu</button> · <button type="button" class="lien small" data-modif="${at}">Fait autrement</button></p>`
     : `<div class="ex-bts"><button type="button" class="bt ok" data-fait="${at}">✓ Fait comme prévu</button></div><p class="small" style="margin:2px 0 0"><button type="button" class="lien small" data-modif="${at}">Fait autrement</button></p>`;
   else{
     h += `<p class="small">✓ Réalisé : ${ex.real.series} séries × ${ex.real.reps}${a.temps ? ' s' : ' rép.'}${ex.real.charge ? ' à ' + fmtKg(ex.real.charge) : ''}${ex.real.diff ? ' <b>(différent du prévu)</b>' : ''} <button type="button" class="lien" data-modif="${at}">modifier</button></p>`;
@@ -1384,11 +1393,15 @@ function rappelPrec(at, ex){
 const SUITE3 = [['chargeM', '⬇️ Plus léger'], ['garde', '= Pareil'], ['chargeP', '⬆️ Plus lourd']];
 function carteMoi(at, ex, p, estCle){
   const e = EL(), r = ex.ressenti || {}, nx = ex.next || {}, coh = ex.coh;
+  /* 19/12/2026 (lisibilité) : une question à la fois ; une question répondue devient une ligne résumée qu'on touche pour la changer */
+  const res = (k, txt) => `<button type="button" class="qres" data-ouvrir="${k}"><span>✓</span><span>${txt}</span><span class="small">✎</span></button>`;
+  const sl = r.sens ? ((SENSATIONS.find(z => z[0] === r.sens) || [])[1] || '') : '', rq = (RIR_Q.find(q => q[0] === ex.rir) || [])[1] || '';
+  const q1 = !r.note || (!r.sens && !ex.rir) || OUVERT.has('q1-' + at), q2 = !!r.note && (!ex.rir || OUVERT.has('q2-' + at)), voir3 = !!r.note && !!ex.rir;
   return `<div class="bcm moi"><h4><span>✎</span> Fin de l'exercice · ${esc(prenom(e.nom))}</h4>
-   <p class="bti">1. Mon ressenti</p>${ressentiHTML('exos.' + at + '.ressenti', r, true, false)}${coh && coh.stop ? `<p class="retour stop">⛔ ${esc(coh.msg)}</p>` : ''}
-   <p class="bti">2. Combien aurais-tu pu en faire encore, propres ?</p><div class="seg">${RIR_Q.map(([k, t]) => `<button type="button" class="${ex.rir === k ? 'ici' : ''}" data-rir="${at}" data-v="${k}">${t}</button>`).join('')}</div>
-   ${(() => {const sg = suggestionRM(e, at, ex, p);return sg ? `<div class="rappel"><p class="small">📈 <b>Ta charge max semble avoir monté</b> : ${sg.reps} rép. à ${fmtKg(sg.charge)} avec de la réserve, soit environ <b>${fmtKg(sg.cm)} → ${fmtKg(sg.est)}</b>. Les charges prévues monteront.</p><div class="rangee"><button type="button" class="bt mini ok" data-majrm="${at}">Mettre à jour</button><button type="button" class="bt mini" data-nonrm="${at}">Non, pas sûr</button></div></div>` : ''})()}
-   <p class="bti">3. La prochaine fois, ${atelier(at).type === 'variante' ? 'le niveau' : 'la charge'} :</p><div class="seg trois">${SUITE3.map(([k, t]) => `<button type="button" class="${nx.c === k ? 'ici' : ''}" data-next="${at}" data-v="${k}">${esc(atelier(at).type === 'variante' ? t.replace('léger', 'facile').replace('lourd', 'difficile') : t)}</button>`).join('')}</div></div>`;
+   ${q1 ? `<p class="bti">1. Mon ressenti</p>${ressentiHTML('exos.' + at + '.ressenti', r, true, false)}` : res('q1-' + at, `1. Ressenti : <b>${r.note}/10</b>${sl ? ' · ' + esc(sl) : ''}`)}${coh && coh.stop ? `<p class="retour stop">⛔ ${esc(coh.msg)}</p>` : ''}
+   ${!r.note ? '' : q2 ? `<p class="bti">2. Combien aurais-tu pu en faire encore, propres ?</p><div class="seg">${RIR_Q.map(([k, t]) => `<button type="button" class="${ex.rir === k ? 'ici' : ''}" data-rir="${at}" data-v="${k}">${t}</button>`).join('')}</div>` : res('q2-' + at, `2. Réserve : <b>${esc(rq)}</b>`)}
+   ${(() => {const sg = ex.rir ? suggestionRM(e, at, ex, p) : null;return sg ? `<div class="rappel"><p class="small">📈 <b>Ta charge max semble avoir monté</b> : ${sg.reps} rép. à ${fmtKg(sg.charge)} avec de la réserve, soit environ <b>${fmtKg(sg.cm)} → ${fmtKg(sg.est)}</b>. Les charges prévues monteront.</p><div class="rangee"><button type="button" class="bt mini ok" data-majrm="${at}">Mettre à jour</button><button type="button" class="bt mini" data-nonrm="${at}">Non, pas sûr</button></div></div>` : ''})()}
+   ${voir3 ? `<p class="bti">3. La prochaine fois, ${atelier(at).type === 'variante' ? 'le niveau' : 'la charge'} :</p><div class="seg trois">${SUITE3.map(([k, t]) => `<button type="button" class="${nx.c === k ? 'ici' : ''}" data-next="${at}" data-v="${k}">${esc(atelier(at).type === 'variante' ? t.replace('léger', 'facile').replace('lourd', 'difficile') : t)}</button>`).join('')}</div>` : ''}</div>`;
 }
 /* 18/12/2026 (simplification) : une touche « Tenu / À revoir » sur la respiration et les points observés pendant les séries ;
    un conseil seulement si « À revoir ». Plus de signes, de répétitions propres, d'objectif ni de « conseil utile ». */
@@ -1479,7 +1492,7 @@ function carteAnalyse(){
 }
 function carteAfl(){
   const e = EL(), verrou = e.seances.S9 && Object.keys(e.seances.S9).length, rep = EVAL.repartitions.find(r => r[0] === e.afl.rep);
-  if(rep && !OUVERT.has('afl'))return `<section class="carte"><button type="button" class="resume" data-ouvrir="afl"><span>🎯</span><span><b>Mon évaluation :</b> ${esc(rep[1])}<br><small>AFL2 : mes analyses · AFL3 : mon coaching (S4 à S7)</small></span><span class="small">✎</span></button></section>`;
+  if(rep && !OUVERT.has('afl'))return `<section class="carte"><button type="button" class="resume" data-ouvrir="afl"><span>🎯</span><span><b>Mon évaluation :</b> ${esc(rep[1])}<br><span class="afl-s">Ce que j'analyse (AFL2) · Mon rôle de coach (AFL3), de la S4 à la S7</span></span><span class="small">✎</span></button></section>`;
   return `<section class="carte act"><h3>Mon évaluation AFL2 et AFL3</h3><p class="small">Elle commence en S4 : tes analyses de fin d'exercice comptent en AFL2, ton coaching du partenaire en AFL3. Choisis ta répartition des 8 points ; ${verrou ? '<b>verrouillée depuis la S8</b>' : 'elle se verrouille quand tu commences la S8'}.</p>
    <div class="choix2">${EVAL.repartitions.map(([k, t]) => `<button type="button" class="${e.afl.rep === k ? 'ici' : ''}" data-afl="${k}"${verrou ? ' disabled' : ''}>${esc(t)}</button>`).join('')}</div>
    <p class="small muted">Rôle AFL3 : ${esc(EVAL.roles[0][1])} pour tous. ${esc(EVAL.roles[0][2])}</p>${rep ? `<button type="button" class="lien" data-replier="afl">Replier</button>` : ''}</section>`;
@@ -1815,6 +1828,7 @@ document.addEventListener('click', async ev => {
         x.ech = x.ech || {};const av = (x.ech.wc || []).length;x.ech.wc = [...new Set((x.ech.wc || []).concat(src))];const n = x.ech.wc.length - av;msg.push(`${n} à ${prenom(ot.nom)}`)});
       if(!msg.length)break;sauver();toast(`✓ Coches reportées : ${msg.join(', ')}`);rendre();break}
     case 'goBinome': lancerBinome();break;
+    case 'legendeOk': ecrire('mue-legende', true);fermerFen();lancerBinome(LEG_ATS);break;
     case 'calcUtiliser': CALC.cm = +d.cm;CALC.mode = 'pct';rendreCalc();break;
     case 'fichesLibres': FICHES_LIBRES = true;rendre();window.scrollTo(0, 0);break;
     case 'fichesRetour': FICHES_LIBRES = false;rendre();window.scrollTo(0, 0);break;

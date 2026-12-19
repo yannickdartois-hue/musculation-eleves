@@ -18,6 +18,14 @@ for(let n = 1; n <= 9; n++)for(let k = 0; k < 4; k++)ecrans.push({nom:`S${n} · 
   await demo(p);
   const ok = await js(p, ({n, k}) => {SEANCE = 'S' + n;ONGLET = 'seance';B.e.forEach(e => {if(n <= 3)delete (e.seances || {})['S' + n]});rendre();const b = document.querySelectorAll('[data-seqgo]');if(!b[k])return false;b[k].click();return true}, {n, k});
   if(!ok)throw new Error('SAUTER');}});
+/* 19/12/2026 : règle « une carte = un écran » : le haut de chaque carte d'exercice en haut de l'écran, son bouton Chrono doit être visible */
+for(const n of [4, 5, 6])for(let c = 0; c < 4; c++)ecrans.push({nom:`S${n} · carte d'exercice ${c + 1} : bouton Chrono visible`, principal:'.ex.cible .chrono-bt', garderDefilement:true, aller:async p => {
+  await demo(p);
+  await js(p, n => {SEANCE = 'S' + n;ONGLET = 'seance';rendre();const b = document.querySelectorAll('[data-seqgo]');if(b[1])b[1].click()}, n);
+  await p.waitForTimeout(900);   /* l'appli fait défiler l'écran vers la séquence : on attend qu'elle ait fini */
+  const ok = await js(p, ({n, c}) => {const ex = [...document.querySelectorAll('.ex')].filter(x => x.querySelector('.chrono-bt'))[c];if(!ex)return false;ex.classList.add('cible');let x = ex.previousElementSibling;while(x){x.style.visibility = 'hidden';x = x.previousElementSibling}   /* on ne juge que cette carte */
+    document.documentElement.style.scrollBehavior = 'auto';const y = ex.getBoundingClientRect().top + scrollY - 150;scrollTo({top:y, behavior:'instant'});return true}, {n, c});   /* 150 px : barre « Qui pratique ? » et progression collées en haut */
+  if(!ok)throw new Error('SAUTER');}});
 /* les onglets */
 for(const o of ['charges', 'projet', 'carnet', 'fiches', 'envoyer'])ecrans.push({nom:`Onglet ${o}`, aller:async p => {await demo(p);await js(p, o => {SEANCE = 'S5';ONGLET = o;rendre()}, o)}});
 ecrans.push({nom:'Onglet charges · détail d\'une charge', aller:async p => {await demo(p);await js(p, () => {ONGLET = 'charges';rendre()});await clic(p, '[data-chfiche]')}});
@@ -35,9 +43,12 @@ ecrans.push(
 /* chrono binôme (S4) */
 const chrono = async p => {await demo(p);await js(p, () => {SEANCE = 'S4';ONGLET = 'seance';rendre();choixBinome();if(window.EPSSifflet)EPSSifflet.choix = () => false;lancerBinome()})};
 ecrans.push(
-  {nom:'Chrono binôme · Léa prépare', principal:'[data-b="pret"]', aller:chrono},
+  /* 19/12/2026 : l'échauffement est devenu une étape à part du chrono (test adapté à ce changement voulu) */
+  {nom:'Chrono binôme · Léa s\'échauffe', principal:'[data-b="echok"]', aller:chrono},
+  {nom:'Chrono binôme · Léa prépare', principal:'[data-b="pret"]', aller:async p => {await js(p, () => document.querySelector('[data-b="echok"]').click())}},
   {nom:'Chrono binôme · Léa soulève', principal:'[data-b="fin"]', attente:3600, aller:async p => {await js(p, () => document.querySelector('[data-b="pret"]').click())}},
-  {nom:'Chrono binôme · Hugo juge et prépare', principal:'.chb-m.prep [data-b="pret"]', aller:async p => {await js(p, () => document.querySelector('[data-b="fin"]').click())}},
+  {nom:'Chrono binôme · Hugo juge et s\'échauffe', principal:'.chb-m.prep [data-b="echok"]', aller:async p => {await js(p, () => document.querySelector('[data-b="fin"]').click())}},
+  {nom:'Chrono binôme · Hugo prépare', principal:'.chb-m.prep [data-b="pret"]', aller:async p => {await js(p, () => document.querySelector('.chb-m.prep [data-b="echok"]').click())}},
   {nom:'Chrono binôme · réglages', couche:'.chb-regl', aller:async p => {await js(p, () => document.querySelector('[data-b="regl"]').click())}},
 );
 V.lancer({appli:'musculation-eleves', ecrans});
