@@ -810,7 +810,7 @@ function lancerBinome(force){
   const onSerie = i => {const q = P[i];if(q.charge == null || !q.sup)return;B.barres = B.barres || {};B.barres[q.at] = {ch:q.charge, sup:q.sup, el:i, t:Date.now()};sauver()};
   MinuteurM.binome(P, {barre, onSerie, onFin:r => {
     E2.forEach((e, i) => {const at = ats[i], s = sea(e, SEANCE);s.exos = s.exos || {};const x = s.exos[at] = s.exos[at] || {}, p = prevuDe(e, SEANCE, at);
-      if(r.faites[i] > 0)x.real = {series:r.faites[i], reps:p ? p.reps : 10, charge:p && p.charge ? p.charge.charge : null, niv:p ? p.niv : null, diff:!!(p && r.faites[i] !== p.series)};
+      if(r.faites[i] > 0)x.real = {series:r.faites[i], reps:p ? p.reps : 10, charge:p && p.charge ? p.charge.charge : null, niv:p ? p.niv : null, diff:!!(p && r.faites[i] !== p.series), ...repsFaites(r.reps && r.reps[i])};
       if(r.cle[i]){x.avis = x.avis || {signes:[], conseil:''};x.avis.par = E2[1 - i].nom;x.avis.cle = r.cle[i]}});
     sauver();rendre();toast('Enregistré pour vous deux : notez vos ressentis et vos conseils.')}});
 }
@@ -822,6 +822,9 @@ function rappelListe(mob){const M = MOBILES[mob];if(!M)return '';
   return `<b class="rap-t">📋 ${esc(M.nom)} (${esc(M.theme.toLowerCase())})</b><ul>${L.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`}
 function rappelMobile(mob){const M = MOBILES[mob];return M ? `${M.nom} (${M.theme.toLowerCase()}) : ${M.exec.charAt(0).toLowerCase() + M.exec.slice(1)} · récup ${M.recup}` : ''}
 /* v2.12 : chrono des séries (minuteur.js) : temps de travail, récupération du mobile, dessin, point clé pour le coach */
+/* 22/12/2026 : répétitions réellement faites → l = détail par série, reps = moyenne arrondie (ce que lisent les autres écrans) ; rien si tout a été fait */
+function repsFaites(l){return l && l.length ? {l:l.slice(), reps:Math.round(l.reduce((a, b) => a + b, 0) / l.length), diff:true} : {}}
+const reelDetail = r => r.l ? `${r.series} séries : ${r.l.join(' · ')}` : `${r.series} séries × ${r.reps}`;
 function lancerChrono(at){
   /* v2.65 : partenaire présent → le chrono binôme (les deux élèves à l'écran), exercice déjà choisi ; seul → chrono des séries */
   if(B.e.length > 1 && P < 2 && B.e.slice(0, 2).every(x => !absent(x)) && window.MinuteurM && MinuteurM.binome)return choixBinome(at);
@@ -831,7 +834,8 @@ function lancerChrono(at){
   if(window.EPSSifflet && EPSSifflet.choix() === null)return EPSSifflet.demander(() => lancerChrono(at));
   MinuteurM.ouvrir({at, nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, rappel:rappelMobile(p.mob), rappelHtml:rappelListe(p.mob), series:p.series, reps:p.reps, temps:!!a.temps, chargeTxt:ch,
     recupS:M.recupS || 90, echaufHtml:blocEchauf(approche(a, p), true), approche:(approche(a, p) || {}).txt || '', cle:POINT_CLE[at] || '', crit:a.crit || [], resp:a.resp || '', eleve:prenom(EL().nom), partenaire:aut ? prenom(aut.nom) : '',
-    onFait:() => {const b = document.createElement('button');b.type = 'button';b.dataset.fait = at;b.hidden = true;document.body.appendChild(b);b.click();b.remove()}});
+    onFait:l => {const b = document.createElement('button');b.type = 'button';b.dataset.fait = at;b.hidden = true;document.body.appendChild(b);b.click();b.remove();
+      if(l){Object.assign(exoCourant(at).real, repsFaites(l));sauver();rendre()}}});
 }
 
 /* v6.18 : vidéos des exercices (media/), gardées sur le téléphone comme en gym : bouton « Télécharger les vidéos » dans Fiches */
@@ -1389,7 +1393,7 @@ function carteExo(at, estCle){
     ? `<p class="small" style="margin:6px 0 0"><button type="button" class="lien small" data-fait="${at}">✓ Fait comme prévu</button> · <button type="button" class="lien small" data-modif="${at}">Fait autrement</button></p>`
     : `<div class="ex-bts"><button type="button" class="bt ok" data-fait="${at}">✓ Fait comme prévu</button></div><p class="small" style="margin:2px 0 0"><button type="button" class="lien small" data-modif="${at}">Fait autrement</button></p>`;
   else{
-    h += `<p class="small">✓ Réalisé : ${ex.real.series} séries × ${ex.real.reps}${a.temps ? ' s' : ' rép.'}${ex.real.charge ? ' à ' + fmtKg(ex.real.charge) : ''}${ex.real.diff ? ' <b>(différent du prévu)</b>' : ''} <button type="button" class="lien" data-modif="${at}">modifier</button></p>`;
+    h += `<p class="small">✓ Réalisé : ${reelDetail(ex.real)}${a.temps ? ' s' : ' rép.'}${ex.real.charge ? ' à ' + fmtKg(ex.real.charge) : ''}${ex.real.diff ? ' <b>(différent du prévu)</b>' : ''} <button type="button" class="lien" data-modif="${at}">modifier</button></p>`;
     if(p && p.mob === 'puiss')h += `<div class="rangee"><button type="button" class="bt mini${ex.vit ? ' danger' : ''}" data-vit="${at}">⚡ ${ex.vit ? 'La vitesse a baissé (noté)' : 'La vitesse a baissé avant la fin'}</button></div>`;
     if(n >= 4)h += carteMoi(at, ex, p, estCle);
     else h += `<h4>Mon ressenti</h4>${ressentiHTML('exos.' + at + '.ressenti', r, true)}${coh ? `<p class="retour ${coh.stop ? 'stop' : coh.ok ? 'ok' : 'non'}">${esc(coh.msg)}</p>` : ''}`;
@@ -1628,7 +1632,7 @@ function vueCarnet(){
    ${e.choix && e.choix.mob ? `<div class="mob-bandeau"><img src="${MOB_IMG[e.choix.mob]}" alt=""><span>Mon mobile : ${esc(MOBILES[e.choix.mob].nom)}</span></div><p>Mobile choisi : <b>${MOBILES[e.choix.mob].nom}</b>${e.choix.pourquoi ? ' · « ' + esc(e.choix.pourquoi) + ' »' : ''}</p>` : ''}
    ${SEANCES_IDS.map(S => {const s = e.seances[S];if(!s || !Object.keys(s).length)return '';const ex = Object.entries(s.exos || {});
      return `<section class="carte"><h3>${S} · ${esc(seanceById(S).titre)}</h3>${absent(e, S) ? '<p class="retour non">Absent(e) à cette séance.</p>' : ''}${s.forme ? `<p class="small">Forme : ${FORME[s.forme - 1][1]} ${FORME[s.forme - 1][2]}</p>` : ''}${s.ech && s.ech.pouls ? `<p class="small">Pouls d'échauffement : ${s.ech.pouls}</p>` : ''}
-      ${ex.length ? `<table class="tb"><tr><th>Exercice</th><th>Réalisé</th><th>Ressenti</th></tr>${ex.map(([at, x]) => `<tr><td>${esc(atelier(at).nom)}</td><td>${x.real ? `${x.real.series}×${x.real.reps}${x.real.charge ? ' · ' + fmtKg(x.real.charge) : ''}` : '—'}</td><td>${x.ressenti && x.ressenti.note ? `${x.ressenti.note}${x.ressenti.mot ? ' · ' + esc(x.ressenti.mot) : ''} ${x.coh ? (x.coh.ok ? '✅' : '⚠️') : ''}` : '—'}</td></tr>`).join('')}</table>` : ''}
+      ${ex.length ? `<table class="tb"><tr><th>Exercice</th><th>Réalisé</th><th>Ressenti</th></tr>${ex.map(([at, x]) => `<tr><td>${esc(atelier(at).nom)}</td><td>${x.real ? `${x.real.l ? x.real.l.join('-') : `${x.real.series}×${x.real.reps}`}${x.real.charge ? ' · ' + fmtKg(x.real.charge) : ''}` : '—'}</td><td>${x.ressenti && x.ressenti.note ? `${x.ressenti.note}${x.ressenti.mot ? ' · ' + esc(x.ressenti.mot) : ''} ${x.coh ? (x.coh.ok ? '✅' : '⚠️') : ''}` : '—'}</td></tr>`).join('')}</table>` : ''}
       ${s.analyse ? `<p class="small"><b>Analyse :</b> ${esc(s.analyse)}</p>` : ''}${s.bilan ? `<p class="small"><b>Bilan :</b> ${resumeBilan(s.bilan)}</p>` : ''}</section>`}).join('')}
    ${carteHistoBilans(e)}
    <section class="carte"><h3>Charges de référence</h3>${Object.keys(e.rm).length ? Object.entries(e.rm).map(([at, r]) => `<p class="small">${esc(atelier(at).nom)} : ${r.dix ? `${lib10(r)} <b>${fmtKg(r.dix)}</b> · ` : ''}charge max estimée <b>${fmtKg(r.cm)}</b> (${MODE_RM[r.mode] || r.mode}, ${esc(r.date)})</p>`).join('') : '<p class="small muted">Pas encore de test.</p>'}

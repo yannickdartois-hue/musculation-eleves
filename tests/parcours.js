@@ -50,5 +50,9 @@ ecrans.push(
   {nom:'Chrono binôme · Hugo juge et s\'échauffe', principal:'.chb-m.prep [data-b="echok"]', aller:async p => {await js(p, () => document.querySelector('[data-b="fin"]').click())}},
   {nom:'Chrono binôme · Hugo prépare', principal:'.chb-m.prep [data-b="pret"]', aller:async p => {await js(p, () => document.querySelector('.chb-m.prep [data-b="echok"]').click())}},
   {nom:'Chrono binôme · réglages', couche:'.chb-regl', aller:async p => {await js(p, () => document.querySelector('[data-b="regl"]').click())}},
+  /* 22/12/2026 : fin du chrono binôme, « tout fait ? » (oui pour Léa, série ratée pour Hugo) : le bouton Enregistrer doit rester visible */
+  {nom:'Chrono binôme · fin, répétitions faites', principal:'.chb [data-b="ok"]', aller:async p => {await js(p, async () => {const q = s => document.querySelector('.chb ' + s), w = t => new Promise(r => setTimeout(r, t)), vrai = Date.now;let dec = 0;Date.now = () => vrai() + dec;
+    for(let g = 0; g < 80 && !q('.chb-fin'); g++){const x = q('[data-b="fin"]') || q('[data-b="echok"]') || q('[data-b="pret"]:not([disabled])');if(x)x.click();dec += x ? 4000 : 64000;await w(270)}Date.now = vrai;
+    q('[data-o="0"][data-v="oui"]').click();q('[data-o="1"][data-v="non"]').click();q('[data-o="1"][data-k="2"][data-v="-1"]').click()})}},
 );
 V.lancer({appli:'musculation-eleves', ecrans});

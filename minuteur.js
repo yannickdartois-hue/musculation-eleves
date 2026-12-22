@@ -44,7 +44,7 @@ function ouvrir(o){
   const div = document.createElement('div');div.className = 'chm';div.setAttribute('role', 'dialog');div.setAttribute('aria-modal', 'true');
   document.body.appendChild(div);document.documentElement.classList.add('chrono-ouvert');eveil(true);
   const ecoule = () => (Date.now() - t0) / 1000;
-  let miFait = false;
+  let miFait = false, rep = null;
   /* v6.5 : une phase qui s'enchaîne toute seule démarre à la fin PRÉVUE de la précédente (debut), pas « maintenant » :
      plus de retard qui s'ajoute à chaque transition. Après une mise en veille, toutes les phases dépassées
      sont rattrapées d'un coup et EN SILENCE (plus de rafale de bips au réveil). Un appui de l'élève part de maintenant. */
@@ -97,7 +97,8 @@ function ouvrir(o){
       <button type="button" class="chm-bt" data-c="pret">Je suis prêt : série suivante</button>`;
     else corps = `<p class="chm-etat ok">🎉 Exercice terminé : ${N} série${N > 1 ? 's' : ''}</p>
       <p class="chm-consigne">Note maintenant ton ressenti, ta réserve et la suite. Ton coach dit si la respiration et les points observés étaient tenus.</p>
-      ${o.onFait ? `<button type="button" class="chm-bt ok" data-c="fait">✓ Fait comme prévu</button>` : ''}<button type="button" class="chm-bt" data-c="quitter">Fermer</button>`;
+      ${o.onFait && !o.temps ? root.RepsM.bloc('c', 0, `Toutes les répétitions faites ? <small>(${N} × ${nb(o.reps)})</small>`, rep, N, nb(o.reps)) : ''}
+      ${o.onFait ? `<button type="button" class="chm-bt ok" data-c="fait"${o.temps || root.RepsM.ok(rep, nb(o.reps)) ? '' : ' disabled'}>✓ Enregistrer</button>` : ''}<button type="button" class="chm-bt" data-c="quitter">Fermer</button>`;
     div.className = 'chm ph-' + phase;
     const ruban = {echauf:'🔸 ÉCHAUFFEMENT', prep:'⏳ PRÊT ?', serie:'💪 TRAVAIL', repos:'⏸ REPOS', fini:'✓ TERMINÉ'}[phase];
     div.innerHTML = `<div class="chm-ruban">${ruban}${phase === 'serie' ? `<small>série ${serie} / ${N}</small>` : phase === 'repos' ? `<small>prochaine série : ${serie + 1} / ${N}</small>` : ''}</div><div class="chm-in">${tete}${pastilles}${corps}</div>`;
@@ -112,12 +113,31 @@ function ouvrir(o){
     if(c === 'pret'){serie++;changer('serie');if(!SIF('depart'))go();return}
     if(c === 'moins'){recup = Math.max(15, recup - 15);boucle();return}
     if(c === 'plus'){recup += 15;boucle();return}
-    if(c === 'fait'){fermer();o.onFait && o.onFait();return}
+    if(c === 'rep'){rep = root.RepsM.clic(rep, b.dataset, N, nb(o.reps));rendu();return}
+    if(c === 'fait'){fermer();o.onFait && o.onFait(root.RepsM.liste(rep));return}
   });
   document.addEventListener('visibilitychange', vis);
   tick = setInterval(boucle, 250);rendu();
 }
 root.MinuteurM = {ouvrir};
+})(window);
+
+/* 22/12/2026 : répétitions réellement faites. En fin d'exercice : « Toutes les répétitions faites ? » ; si « Non », − sur la ou les séries ratées.
+   rep : null (pas répondu), 'oui', ou la liste des répétitions par série. attr = data-b (chrono binôme) ou data-c (chrono seul). */
+(function(root){
+'use strict';
+const lis = v => 'aria-label="' + v + '"';
+root.RepsM = {
+  ok:(rep, prevu) => rep === 'oui' || (Array.isArray(rep) && rep.some(v => v < prevu)),
+  liste:rep => Array.isArray(rep) ? rep : null,
+  clic(rep, d, n, prevu){
+    if(d.v === 'oui')return 'oui';
+    if(d.v === 'non')return Array.isArray(rep) ? rep : Array(n).fill(prevu);
+    const l = rep.slice(), k = +d.k;l[k] = Math.max(1, Math.min(prevu, l[k] + +d.v));return l},
+  bloc(attr, o, titre, rep, n, prevu){const b = (v, t, on, cl) => `<button type="button" class="${on ? 'on ' : ''}${cl || ''}" data-${attr}="rep" data-o="${o}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
+    return `<div class="rpq"><p>${titre}</p><div class="rpq-b">${b('oui', '✓ Oui', rep === 'oui')}${b('non', 'Non', Array.isArray(rep))}</div>
+      ${Array.isArray(rep) ? `<p class="rpq-a">Baisse la ou les séries ratées :</p>${rep.map((v, k) => `<div class="rpq-l${v < prevu ? ' bas' : ''}"><span>Série ${k + 1}</span><button type="button" data-${attr}="rep" data-o="${o}" data-k="${k}" data-v="-1" ${lis('une répétition de moins, série ' + (k + 1))}>−</button><b>${v}</b><button type="button" data-${attr}="rep" data-o="${o}" data-k="${k}" data-v="1" ${lis('une répétition de plus, série ' + (k + 1))}${v >= prevu ? ' disabled' : ''}>+</button></div>`).join('')}` : ''}</div>`}
+};
 })(window);
 
 /* =====================================================================
@@ -157,12 +177,13 @@ const dyn = t => `<span class="dyn">${esc(t)}</span>`;
 
 function binome(P, opts){
   const N = P.map(p => Math.max(1, nb(p.series)));
-  const st = P.map(() => ({faites:0, repos:null, bip:false, depart:null, trans:null, cle:null, finTr:false}));
+  const st = P.map(() => ({faites:0, repos:null, bip:false, depart:null, trans:null, cle:null, finTr:false, rep:null}));
   let qui = 0, tick = null, TR = lireTr(), cleStruct = '', regl = false;
   st[0].trans = Date.now();
   const div = document.createElement('div');div.className = 'chb';div.setAttribute('role', 'dialog');div.setAttribute('aria-modal', 'true');document.body.appendChild(div);
   document.documentElement.classList.add('chrono-ouvert');eveil(true);
   const fini = i => st[i].faites >= N[i];
+  const repOk = i => P[i].temps || root.RepsM.ok(st[i].rep, nb(P[i].reps));
   const reposRestant = i => st[i].repos == null ? 0 : P[i].recupS - (Date.now() - st[i].repos) / 1000;
   const pills = i => `<div class="chb-pills" aria-label="séries">${Array.from({length:N[i]}, (_, k) => `<span class="${k < st[i].faites ? 'ok' : k === st[i].faites && qui === i ? 'ici' : ''}">${k + 1}</span>`).join('')}</div>`;
   const rappel = p => p.rappelHtml ? `<div class="chb-rap rap-l">${p.rappelHtml}</div>` : p.rappel ? `<p class="chb-rap">📋 ${esc(p.rappel)}</p>` : '';
@@ -224,11 +245,11 @@ function binome(P, opts){
   /* rendu : structure réécrite seulement si elle change, sinon mise à jour des chiffres */
   function rendu(force){
     let h;
-    if(fini(0) && fini(1))h = `<div class="chb-fin"><h2>🎉 Binôme terminé</h2>${P.map((p, i) => `<p><b>${esc(p.prenom)}</b> : ${esc(p.nom)}, ${st[i].faites} séries${st[i].cle ? ` · point clé ${st[i].cle === '1' ? 'tenu ✓' : 'à revoir'} (vu par ${esc(P[1 - i].prenom)})` : ''}</p>`).join('')}
-        ${P.map((p, i) => !st[i].cle && p.cle && st[i].faites ? avisSur(i) : '').join('')}<p>Enregistre, puis chacun note son ressenti et son coach écrit son conseil.</p><button type="button" class="chb-bt" data-b="ok">✓ Enregistrer les deux</button><button type="button" class="chb-bt sec" data-b="quit">Fermer sans enregistrer</button></div>`;
+    if(fini(0) && fini(1))h = `<div class="chb-fin"><h2>🎉 Binôme terminé</h2>${P.map((p, i) => p.temps ? '' : root.RepsM.bloc('b', i, `<b>${esc(p.prenom)}</b> : ${N[i]} × ${nb(p.reps)}, tout fait ?`, st[i].rep, N[i], nb(p.reps))).join('')}
+        ${P.map((p, i) => p.cle && st[i].faites ? avisSur(i) : '').join('')}<div class="chb-pied"><button type="button" class="chb-bt" data-b="ok"${repOk(0) && repOk(1) ? '' : ' disabled'}>${repOk(0) && repOk(1) ? '✓ Enregistrer les deux' : 'Réponds pour ' + P.map((p, i) => repOk(i) ? '' : esc(p.prenom)).filter(Boolean).join(' et ')}</button><button type="button" class="chb-bt sec" data-b="quit">Fermer sans enregistrer</button></div></div>`;
     else h = `<div class="chb-outils"><button type="button" class="chb-x2" data-b="regl" aria-label="Réglages : transition et sifflet" aria-expanded="${regl}">⚙</button><button type="button" class="chb-x2" data-b="quit" aria-label="Quitter">✕</button></div>${regl ? `<div class="chb-regl"><div class="chb-tr"><span>Temps pour changer les disques</span><button type="button" data-b="tr" data-v="-10" aria-label="moins 10 secondes">−10 s</button><b>${TR} s</b><button type="button" data-b="tr" data-v="10" aria-label="plus 10 secondes">+10 s</button></div>${root.EPSSifflet ? root.EPSSifflet.bouton() : ''}<button type="button" class="chb-bt sec" data-b="regl">Fermer les réglages</button></div>` : ''}${moitie(0)}${moitie(1)}`;
     const k = h.replace(/<span class="dyn">[^<]*<\/span>/g, '#');
-    if(force || k !== cleStruct){cleStruct = k;div.innerHTML = h;return}
+    if(force || k !== cleStruct){cleStruct = k;const f = div.querySelector('.chb-fin'), y = f ? f.scrollTop : 0;div.innerHTML = h;const g = div.querySelector('.chb-fin');if(g)g.scrollTop = y;return}
     const v = [...h.matchAll(/<span class="dyn">([^<]*)<\/span>/g)].map(m => m[1]), els = div.querySelectorAll('.dyn');
     els.forEach((el, n) => {const t = (v[n] || '').replace(/&amp;/g, '&');if(el.textContent !== t)el.textContent = t});
   }
@@ -241,7 +262,8 @@ function binome(P, opts){
     if(a === 'regl'){regl = !regl;rendu();return}
     if(a === 'tr'){TR = Math.max(0, Math.min(TR_MAX, TR + +b.dataset.v));ecrireTr(TR);rendu();return}
     if(a === 'cle'){const o = +b.dataset.o;st[o].cle = st[o].cle === b.dataset.v ? null : b.dataset.v;rendu();return}
-    if(a === 'ok'){fermer();opts.onFin && opts.onFin({cle:st.map(s => s.cle), faites:st.map(s => s.faites)});return}
+    if(a === 'rep'){const o = +b.dataset.o;st[o].rep = root.RepsM.clic(st[o].rep, b.dataset, N[o], nb(P[o].reps));rendu();return}
+    if(a === 'ok'){fermer();opts.onFin && opts.onFin({cle:st.map(s => s.cle), faites:st.map(s => s.faites), reps:st.map(s => root.RepsM.liste(s.rep))});return}
     if(a === 'quit'){if(!(fini(0) && fini(1)) && !confirm('Quitter le chrono binôme ? Rien ne sera enregistré.'))return;fermer();return}
   });
   let dernier = -1;
