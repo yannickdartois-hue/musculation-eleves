@@ -390,10 +390,10 @@ function ressentiHTML(cle, r, avecSens, ferme, sansMots){
   const sensChoisi = (avecSens && r.sens) ? `<span class="chip-sel">· ${esc(SENSATIONS.find(([k])=>k===r.sens)?.[1]||r.sens)}</span>` : '';
   const ouvert = !r.mot && !ferme; // ouvert par défaut si pas encore de mot (fermé sur la fiche d'analyse v2.1)
   const v = r.note || 0;
-  const vz = viseR(cle);
-  return `<div class="rS2 ${v ? '' : 'vide'}" role="group" aria-label="Note de ressenti de 1 à 10"><div class="rB">${ECHELLE.map(([n, t]) => {const on = n === v, vi = vz && n >= vz[0] && n <= vz[1], c = couleurNote(n);
-     return `<button type="button" class="rBt${on ? ' on' : ''}" data-rnote="${n}" data-cle="${cle}" aria-pressed="${on}" aria-label="${n} : ${esc(t)}${vi ? ' (visé)' : ''}" style="${on ? `background:${c};color:#fff;border-color:${c}` : `color:${c};border-color:${c}`}">${visageR(n)}<b>${n}</b>${vi ? '<i>visé</i>' : ''}</button>`}).join('')}</div>
-   <div class="rS-l" style="${v ? `background:${couleurNote(v)};color:#fff` : ''}">${v ? `<b>${v}</b><span>${esc(ECHELLE[v - 1][1])}<small>${esc(ECHELLE[v - 1][2])}</small></span>` : `<span>Touche le visage qui correspond à ton ressenti${vz ? ` (visé : ${vz[0]} à ${vz[1]})` : ''}</span>`}</div></div>
+  const vz = viseR(cle);   /* 22/12/2026 : la zone visée ne s'affiche qu'APRÈS la réponse (avant, elle soufflait la note) */
+  return `<div class="rS2 ${v ? '' : 'vide'}" role="group" aria-label="Note de ressenti de 1 à 10"><div class="rB">${ECHELLE.map(([n, t]) => {const on = n === v, c = couleurNote(n);
+     return `<button type="button" class="rBt${on ? ' on' : ''}" data-rnote="${n}" data-cle="${cle}" aria-pressed="${on}" aria-label="${n} : ${esc(t)}" style="${on ? `background:${c};color:#fff;border-color:${c}` : `color:${c};border-color:${c}`}">${visageR(n)}<b>${n}</b></button>`}).join('')}</div>
+   <div class="rS-l" style="${v ? `background:${couleurNote(v)};color:#fff` : ''}">${v ? `<b>${v}</b><span>${esc(ECHELLE[v - 1][1])}<small>${esc(ECHELLE[v - 1][2])}${vz ? ` · Zone visée : ${vz[0]} à ${vz[1]}` : ''}</small></span>` : `<span>Touche le visage qui correspond à ton ressenti</span>`}</div></div>
    ${!avecSens ? '' : `<details class="volet-mots"${r.sens || ferme ? '' : ' open'}>
      <summary>Ce que je sens ${sensChoisi}</summary>
      ${avecSens ? `<div class="chips">${SENSATIONS.map(([k, t]) => `<button type="button" class="${r.sens === k ? 'ici' : ''}${k === 'douleur' ? ' stop' : ''}" data-sens="${k}" data-cle="${cle}">${esc(t)}</button>`).join('')}</div>` : ''}
@@ -1376,14 +1376,14 @@ function carteExo(at, estCle){
   const eb = n >= 4 ? etatBin(at) : null, etat = (fini ? ' fait' : ex.real && coh && !coh.ok && n < 4 ? ' alerte' : '') + (eb && eb.tous ? ' bin-ok' : eb && eb.fait.length ? ' bin-mi' : '');
   const pa = pastilles(at);   /* v2.67 : pastilles des élèves en haut à droite, le titre dessous (pleine largeur à côté du dessin) */
   let h = `<div class="ex${etat}" id="ex-${at}"><header>${vignette(at)}${pa ? `<div class="ex-tt">${pa}${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span></div>` : `${titreFiche(at)}<span class="small muted">${esc(a.groupe)}</span>`}</header>${bandeauBin(at)}`;
-  if(fini && !OUVERT.has(at))return h + resumeFiche(at, ex, p) + '</div>';
+  if(fini && !OUVERT.has(at) && !OUVERT.has('c-' + at))return h + resumeFiche(at, ex, p) + '</div>';
   const btHaut = !ex.real && n >= 4 && p && window.MinuteurM ? `<div class="ex-bts haut"><button type="button" class="bt act chrono-bt" data-chrono="${at}">⏱ Chrono</button></div>` : '';
   h += rappelPrec(at, ex) + prevuTexte(a, p, btHaut) + partLigne(at) + uniSerie(a);
   if(a.type === 'charge' && !(p && p.charge))h += `<p class="small">Pas encore de charge max sur cet atelier : <button type="button" class="lien" data-direct="${at}">saisie directe</button> (une série réussie entre 3 et 10 répétitions).</p>`;
   if(a.type === 'variante' && a.niveaux)h += `<div class="chips">${a.niveaux.map((t, i) => `<button type="button" class="${p && p.niv === i ? 'ici' : ''}" data-niv="${i}" data-at="${at}" title="${esc(t)}">Niv. ${i + 1}</button>`).join('')}</div>`;
   if(n >= 4 && aut){const av = ex.avis || {};
     if(ex.real && coachFini(ex, estCle) && !OUVERT.has('c-' + at))h += `<button type="button" class="resume coachR" data-ouvrir="c-${at}"><span>⏱</span><span><b>${esc(prenom(aut.nom))}</b> : ${av.cle === '1' ? 'tenu ✓' : 'à revoir'}${av.conseil ? `<br><small>« ${esc(av.conseil)} »</small>` : ''}</span><span class="small">✎</span></button>`;
-    else h += carteCoachM(at, ex, p, a, aut, estCle) + (ex.real && coachFini(ex, estCle) ? `<button type="button" class="lien" data-replier="c-${at}">Replier le coaching</button>` : '');}
+    else h += carteCoachM(at, ex, p, a, aut, estCle) + (ex.real && coachFini(ex, estCle) && av.cle !== '1' ? `<button type="button" class="lien" data-replier="c-${at}">Replier le coaching</button>` : '');}
   /* v2.69 (13/12/2026) : le chrono seul en gros bouton ; « Fait comme prévu » devient un lien discret, à côté de « Fait autrement » (le chrono enregistre déjà l'exercice) */
   if(!ex.real)h += n >= 4 && p && window.MinuteurM
     ? `<p class="small" style="margin:6px 0 0"><button type="button" class="lien small" data-fait="${at}">✓ Fait comme prévu</button> · <button type="button" class="lien small" data-modif="${at}">Fait autrement</button></p>`
@@ -1428,7 +1428,7 @@ function carteMoi(at, ex, p, estCle){
   const sl = r.sens ? ((SENSATIONS.find(z => z[0] === r.sens) || [])[1] || '') : '', rq = (RIR_Q.find(q => q[0] === ex.rir) || [])[1] || '';
   const q1 = !r.note || (!r.sens && !ex.rir) || OUVERT.has('q1-' + at), q2 = !!r.note && (!ex.rir || OUVERT.has('q2-' + at)), voir3 = !!r.note && !!ex.rir;
   return `<div class="bcm moi"><h4><span>✎</span> Fin de l'exercice · ${esc(prenom(e.nom))}</h4>
-   ${q1 ? `<p class="bti">1. Mon ressenti</p>${ressentiHTML('exos.' + at + '.ressenti', r, true, false)}` : res('q1-' + at, `1. Ressenti : <b>${r.note}/10</b>${sl ? ' · ' + esc(sl) : ''}`)}${coh && coh.stop ? `<p class="retour stop">⛔ ${esc(coh.msg)}</p>` : ''}
+   ${q1 ? `<p class="bti">1. Mon ressenti</p>${ressentiHTML('exos.' + at + '.ressenti', r, true, false)}` : res('q1-' + at, `1. Ressenti : <b>${r.note}/10</b>${sl ? ' · ' + esc(sl) : ''}${p && MOBILES[p.mob] ? ` <small class="muted">(visé ${MOBILES[p.mob].ressenti.join(' à ')})</small>` : ''}`)}${coh && coh.stop ? `<p class="retour stop">⛔ ${esc(coh.msg)}</p>` : ''}
    ${!r.note ? '' : q2 ? `<p class="bti">2. Combien aurais-tu pu en faire encore, propres ?</p><div class="seg">${RIR_Q.map(([k, t]) => `<button type="button" class="${ex.rir === k ? 'ici' : ''}" data-rir="${at}" data-v="${k}">${t}</button>`).join('')}</div>` : res('q2-' + at, `2. Réserve : <b>${esc(rq)}</b>`)}
    ${(() => {const sg = ex.rir ? suggestionRM(e, at, ex, p) : null;return sg ? `<div class="rappel"><p class="small">📈 <b>Ta charge max semble avoir monté</b> : ${sg.reps} rép. à ${fmtKg(sg.charge)} avec de la réserve, soit environ <b>${fmtKg(sg.cm)} → ${fmtKg(sg.est)}</b>. Les charges prévues monteront.</p><div class="rangee"><button type="button" class="bt mini ok" data-majrm="${at}">Mettre à jour</button><button type="button" class="bt mini" data-nonrm="${at}">Non, pas sûr</button></div></div>` : ''})()}
    ${voir3 ? `<p class="bti">3. La prochaine fois, ${atelier(at).type === 'variante' ? 'le niveau' : 'la charge'} :</p><div class="seg trois">${SUITE3.map(([k, t]) => `<button type="button" class="${nx.c === k ? 'ici' : ''}" data-next="${at}" data-v="${k}">${esc(atelier(at).type === 'variante' ? t.replace('léger', 'facile').replace('lourd', 'difficile') : t)}</button>`).join('')}</div>` : ''}</div>`;
@@ -1438,11 +1438,12 @@ function carteMoi(at, ex, p, estCle){
 function carteCoachM(at, ex, p, a, aut, estCle){
   const e = EL(), av = ex.avis || {}, P_ = esc(prenom(e.nom)), C_ = esc(prenom(aut.nom)), pc = POINT_CLE[at] || (a.crit || [])[0] || '';
   const etat = av.cle === '1' ? ' · ✓ tenu' : av.cle === '0' ? ' · à revoir' : '', manque = !!ex.real && !coachFini(ex);
-  return `<details class="bcm coach${manque ? ' a-remplir' : ''}" data-garde="co:${at}"${manque || av.cle === '0' || OUV_G.has('co:' + at) ? ' open' : ''}><summary><span>👀</span> <b>${C_} coache ${P_}</b><small>${etat}</small>${manque ? '<em class="arem">⚠️ à remplir</em>' : ''}<i aria-hidden="true">›</i></summary>
+  return `<details class="bcm coach${manque ? ' a-remplir' : ''}" data-garde="co:${at}"${manque || av.cle === '0' || OUVERT.has('c-' + at) || OUV_G.has('co:' + at) ? ' open' : ''}><summary><span>👀</span> <b>${C_} coache ${P_}</b><small>${etat}</small>${manque ? '<em class="arem">⚠️ à remplir</em>' : ''}<i aria-hidden="true">›</i></summary>
    <p class="bti">${C_}, pendant les séries, ${P_} a-t-il tenu la respiration et les points observés ?</p>
    <p class="small muted">🫁 ${esc(a.resp || 'Souffler pendant l\'effort')} · 🎯 ${esc(pc)}</p>
    <div class="seg deux">${[['1','✓ Tenu'],['0','À revoir']].map(([v, t]) => `<button type="button" class="${av.cle === v ? 'ici' + (v === '0' ? ' rouge' : '') : ''}" data-clevu="${at}" data-v="${v}">${t}</button>`).join('')}</div>
-   ${av.cle === '0' ? `<p class="bti">Ton conseil à ${P_}</p><div class="chips">${conseilsPour(ex).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}</div>` : ''}</details>`;
+   ${av.cle === '0' ? `<p class="bti">Ton conseil à ${P_}</p><div class="chips">${conseilsPour(ex).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}</div>` : ''}
+   ${av.cle === '1' ? `<p class="bti">Un conseil pour progresser ? <small class="muted">(facultatif)</small></p><div class="chips">${conseilsPour(ex).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}<button type="button" data-replier="c-${at}">Rien à ajouter</button></div>` : ''}</details>`;
 }
 function modifierExo(at){
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at) || {}, ex = (sea(e, SEANCE).exos || {})[at] || {}, re = ex.real || {};
@@ -1465,7 +1466,7 @@ function changerListe(){
 function statsMobile(e, S){
   const ex = Object.values((e.seances[S] || {}).exos || {}).filter(x => x.ressenti && x.ressenti.note);
   if(!ex.length)return null;
-  const moy = ex.reduce((a, x) => a + x.ressenti.note, 0) / ex.length, ok = ex.filter(x => x.coh && x.coh.ok).length;
+  const moy = ex.reduce((a, x) => a + x.ressenti.note, 0) / ex.length, mob = MOBILE_DU_JOUR[S], ok = ex.filter(x => {const c = mob ? coherence(mob, x.ressenti.note, x.ressenti.sens) : x.coh;return c && c.ok}).length;   /* 22/12/2026 : recalculé, pour que les séances déjà notées suivent les nouveaux seuils */
   const mots = [...new Set(ex.map(x => x.ressenti.mot).filter(Boolean))].slice(0, 4);
   return {moy:Math.round(moy * 10) / 10, ok, n:ex.length, mots};
 }
@@ -1761,7 +1762,7 @@ document.addEventListener('click', async ev => {
   if(d.next && d.v){choisirSuite(d.next, d.v);return}
   if(d.rir && d.v){const x = exoCourant(d.rir);x.rir = x.rir === d.v ? '' : d.v;majOk(d.rir);sauver();rendre();return}
   if(d.aide && d.v){const x = exoCourant(d.aide);x.aide = x.aide === d.v ? '' : d.v;sauver();rendre();return}
-  if(d.clevu){const v = avisDe(d.clevu);v.cle = v.cle === d.v ? '' : d.v;sauver();rendre();return}
+  if(d.clevu){const v = avisDe(d.clevu);v.cle = v.cle === d.v ? '' : d.v;OUVERT[v.cle === '1' && !v.conseil ? 'add' : 'delete']('c-' + d.clevu);/* « Tenu » : on propose un conseil facultatif avant de replier */sauver();rendre();return}
   if(d.propres){const v = avisDe(d.propres), p = prevuDe(EL(), SEANCE, d.propres), mx = p ? p.reps : 30;v.propres = Math.max(0, Math.min(mx, (v.propres != null ? v.propres : mx) + (v.propres != null ? +d.d : 0)));sauver();rendre();return}
   if(d.objk){const v = avisDe(d.objk);v.obj = v.obj && v.obj.k === d.v ? null : {k:d.v, v:''};sauver();rendre();return}
   if(d.majrm){const e = EL(), x = exoCourant(d.majrm), p = prevuDe(e, SEANCE, d.majrm), sg = suggestionRM(e, d.majrm, x, p);if(sg){majRM(e, d.majrm, {cm:sg.est, charge:sg.charge, reps:x.real.reps, date:jour(), mode:'seance', S:SEANCE});x.rmMaj = sg.est;sauver();toast('Charge max : ' + fmtKg(sg.est))}rendre();return}
@@ -1814,7 +1815,7 @@ document.addEventListener('click', async ev => {
     ex.real = {series:p ? p.series : 3, reps:p ? p.reps : 10, charge:p && p.charge ? p.charge.charge : null, niv:p ? p.niv : null, diff:false};sauver();rendre();rappelCoach(d.fait);return}
   if(d.modif){modifierExo(d.modif);return}
   if(d.signe){const v = avisDe(d.at);v.signes = v.signes || [];const i = v.signes.indexOf(d.signe);i < 0 ? v.signes.push(d.signe) : v.signes.splice(i, 1);sauver();rendre();return}
-  if(d.conseil){const v = avisDe(d.at);v.conseil = v.conseil === d.conseil ? '' : d.conseil;sauver();rendre();return}
+  if(d.conseil){const v = avisDe(d.at);v.conseil = v.conseil === d.conseil ? '' : d.conseil;if(v.conseil)OUVERT.delete('c-' + d.at);sauver();rendre();return}
   if(d.choix && !d.aj){const e = EL();if(e.projet && e.projet.exos && e.projet.exos.length)return toast('Mobile définitif : ton projet est construit.');if(d.choix === 'puiss' && !e.puissOk)return toast('Puissance : demande à ton professeur de débloquer le niveau confirmé.');e.choix = Object.assign(e.choix || {}, {mob:d.choix, date:jour()});sauver();rendre();return}
   if(d.aj){const e = EL(), pr = e.projet, x = pr.exos.find(z => z.at === d.aj), s = sea(e, SEANCE), coh = s.exos[d.aj].coh, prop = ajuster(pr.mob, x, coh.sens), pq = ($('pq-' + d.aj) || {}).value || '';
     if(!pq.trim() && !confirm('Sans justification, cet ajustement ne compte pas dans ton analyse. Continuer ?'))return;

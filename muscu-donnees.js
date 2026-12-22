@@ -236,7 +236,7 @@ const MOBILES = {
    forme:"Les séries d'un exercice à la suite, le partenaire travaille pendant la récupération."},
  puiss:{nom:"Puissance", theme:"Sportif", court:"Puiss.", coul:"#1e40af", deg:"linear-gradient(120deg,#6f8fe8 0%,#2a3f9e 45%,#1b1450 100%)",
    pct:[30,60], series:[3,5], reps:[3,6], couples:[[30,6],[45,5],[60,3]], recup:"2 à 3 min", recupS:150, tempsSerie:15,
-   exec:"Montée la plus rapide possible, descente contrôlée ; arrêt dès que la vitesse baisse", ressenti:[5,6], sensation:"tension",
+   exec:"Montée la plus rapide possible, descente contrôlée ; arrêt dès que la vitesse baisse", ressenti:[3,6], sensation:"tension",   /* 22/12/2026 : 3 à 6 (avant 5 à 6) : à 30 % × 6, un ressenti honnête est souvent de 3 ou 4 */
    attendu:"Tension générale, sensation de « compacité », sans brûlure.",
    ordre:["charge","series"], ordreTxt:"Charge (tant que la vitesse reste), puis séries", nbEx:[4,5],
    forme:"6 ateliers seulement : développé couché (barre ou haltères sur steps), développé militaire, rowing haltère, saut sur box, hip thrust. Le partenaire dit STOP dès que la vitesse baisse."}
