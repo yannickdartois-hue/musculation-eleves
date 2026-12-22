@@ -220,7 +220,7 @@ async function recevoirClasse(o){
 }
 /* v1.7 : QR « charges max » d'un élève, affiché par l'outil prof (fiche de l'élève) — après un téléphone oublié et un groupe recréé.
    Ne remplace une charge du carnet que si celle du prof a un historique plus long (le carnet garde ce qu'il a de plus récent). */
-const rmDeCourt = a => Array.isArray(a) ? {cm:a[0], dix:a[1] || null, mode:a[2] || '', S:a[3] || '', date:a[4] || '', hist:(a[5] || []).map(h => ({cm:h[0], S:h[1] || '', date:h[2] || '', mode:h[3] || ''}))} : a;
+const rmDeCourt = a => Array.isArray(a) ? {cm:a[0], dix:a[1] || null, mode:a[2] || '', S:a[3] || '', date:a[4] || '', hist:(a[5] || []).map(h => ({cm:h[0], S:h[1] || '', date:h[2] || '', mode:h[3] || ''})), ...(a[6] ? {min:1} : {})} : a;
 function recevoirRM(o){
   if(!B)throw new Error('Ouvre d\'abord ton carnet, puis scanne le QR de tes charges max.');
   const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
@@ -947,7 +947,7 @@ function protocole10RM(ouvert){
    <li><b>Avant de commencer</b> : lis la fiche de l'exercice (touche l'image ou le titre).</li>
    <li><b>Première charge</b> : légère, une charge que tu pourrais soulever 15 fois (l'appli en propose une).</li>
    <li><b>Les 10 répétitions</b> : amplitude complète, montée et descente contrôlées. Ton partenaire compte à voix haute et touche <b>No REP</b> si une répétition est mal faite.</li>
-   <li><b>La charge était-elle adaptée ?</b> Après 10 répétitions, dis combien tu aurais encore pu en faire : <b>5 ou plus</b> → on ajoute 5 kg de chaque côté ; <b>2 à 4</b> → 2 kg de chaque côté (1 kg sur un haltère) ; <b>0 ou 1</b> → c'est ton 10 RM.</li>
+   <li><b>La charge était-elle adaptée ?</b> Après 10 répétitions, dis combien tu aurais encore pu en faire : <b>5 ou plus</b> → grosse montée ; <b>2 à 4</b> → petite montée ; <b>0 ou 1</b> → c'est ton 10 RM. L'appli calcule la charge et te montre les disques à mettre.</li>
    <li><b>Diminuer</b> : si tu n'arrives pas à 10 répétitions propres, la série s'arrête ; ta dernière charge réussie 10 fois compte.</li>
    <li><b>Quand arrêter</b> : à la première série ratée, dès que la technique se dégrade, ou après 5 séries. 2 min de récupération entre deux séries. <b>Jamais de répétition forcée, jamais d'aide pour finir.</b></li>
    <li><b>Enregistrer</b> : ton partenaire valide. L'appli garde ton 10 RM et en déduit ta charge max estimée, qui sert à calculer tes charges en % dans les séances suivantes.</li></ol></details>`;
@@ -956,7 +956,7 @@ let TEST_ONG = 'faire';   // onglet des tests 10 RM : 'faire' ou 'val'
 /* 04/12/2026 : ateliers déjà validés toujours visibles, une ligne chacun : charge, « Refaire », « ✎ » (corriger ou supprimer) */
 function ligneValide(id){
   const a = atelier(id), r = EL().rm[id];
-  return `<div class="val-l"><div class="val-h">${vignette(id)}<div class="val-t"><b>${numF(id)}${esc(a.nom)}</b><span>${r.dix ? `10 RM <b>${fmtKg(r.dix)}</b> · ` : ''}max <b>${fmtKg(r.cm)}</b></span></div></div><div class="val-bts"><button type="button" class="bt mini" data-test="${id}">Refaire</button><button type="button" class="bt mini" data-direct="${id}">Modifier</button></div></div>`;
+  return `<div class="val-l"><div class="val-h">${vignette(id)}<div class="val-t"><b>${numF(id)}${esc(a.nom)}</b><span>${r.dix ? `${lib10(r)} <b>${fmtKg(r.dix)}</b> · ` : ''}max <b>${fmtKg(r.cm)}</b></span></div></div><div class="val-bts"><button type="button" class="bt mini" data-test="${id}">Refaire</button><button type="button" class="bt mini" data-direct="${id}">Modifier</button></div></div>`;
 }
 /* v2.50 : lignes simples, communes à la séance et à l'onglet Charges max */
 function progCharges(e){const ats = ATELIERS.filter(a => a.menu), nb = ats.filter(a => e.rm[a.id]).length, t = ATELIERS_TEST.length ? ats.length : ats.length;
@@ -965,9 +965,9 @@ function ligneATrouver(id, e){const a = atelier(id), st = statutTest(e, id), v =
   return `<div class="cm-l cm-a"><span class="cm-v">${vignette(id)}</span><span class="cm-n">${titreFiche(id)}<small>${esc(SUPPORTS[supDe(e, id)] ? SUPPORTS[supDe(e, id)].nom : '')}</small><span class="cm-tag${st.k === 'cours' ? ' cours' : ''}">${st.k === 'cours' ? 'test en cours' : st.k === 'ratt' ? 'à rattraper' : 'à tester'}</span><button type="button" class="lien small cm-dir" data-direct="${id}"${v ? ' disabled' : ''}>je la connais déjà</button></span><button type="button" class="bt act cm-t" data-test="${id}"${v ? ' disabled' : ''}>▶ Tester</button></div>`}
 function ligneTrouvee(id, e){const a = atelier(id), r = e.rm[id], h = r.hist && r.hist.length ? r.hist : null, prog = h && r.cm > h[0].cm ? Math.round(100 * (r.cm / h[0].cm - 1)) : 0;
   const im = imgAtelier(id);
-  return `<button type="button" class="cm-l cm-ok" data-chfiche="${id}"><span class="cm-v">${im ? `<img class="vign" src="${im}" alt="" loading="lazy">` : ''}</span><span class="cm-n"><b>${numF(id)}${esc(a.nom)}</b><small>${r.S ? 'trouvée en ' + esc(r.S) : r.date ? 'trouvée le ' + esc(String(r.date).slice(0, 10).split('-').reverse().slice(0, 2).join('/')) : ''}${r.dix ? ` · 10 rép. à ${fmtKg(r.dix)}` : ''}${prog ? ` · <b class="okc">↗ +${prog} %</b>` : ''}</small></span><span class="cm-kg">${fmtKg(r.cm)}</span><span class="cm-chev" aria-hidden="true">›</span></button>`}
+  return `<button type="button" class="cm-l cm-ok" data-chfiche="${id}"><span class="cm-v">${im ? `<img class="vign" src="${im}" alt="" loading="lazy">` : ''}</span><span class="cm-n"><b>${numF(id)}${esc(a.nom)}</b><small>${r.S ? 'trouvée en ' + esc(r.S) : r.date ? 'trouvée le ' + esc(String(r.date).slice(0, 10).split('-').reverse().slice(0, 2).join('/')) : ''}${r.dix ? ` · 10 rép. à ${fmtKg(r.dix)}${r.min ? ' · <b>à refaire plus lourd</b>' : ''}` : ''}${prog ? ` · <b class="okc">↗ +${prog} %</b>` : ''}</small></span><span class="cm-kg">${fmtKg(r.cm)}</span><span class="cm-chev" aria-hidden="true">›</span></button>`}
 function ficheCharge(id){const e = EL(), a = atelier(id), r = e.rm[id];if(!r)return;const v = rmVerrou(e);
-  fenetre(`<h3>${numF(id)}${esc(a.nom)}</h3><p class="retour ok">${r.dix ? `10 RM : <b>${fmtKg(r.dix)}</b><br>` : ''}Charge max estimée : <b>${fmtKg(r.cm)}</b></p>
+  fenetre(`<h3>${numF(id)}${esc(a.nom)}</h3><p class="retour ok">${r.dix ? `${r.min ? '10 RM : au moins' : '10 RM :'} <b>${fmtKg(r.dix)}</b><br>` : ''}Charge max estimée : <b>${fmtKg(r.cm)}</b></p>
    <div class="cm-fiche"><button type="button" class="bt act pleine" data-calc="${id}">📊 Mes charges en %</button><button type="button" class="bt pleine" data-test="${id}"${v ? ' disabled' : ''}>▶ Refaire le test</button><button type="button" class="bt pleine" data-direct="${id}"${v ? ' disabled' : ''}>✎ Corriger la charge</button><button type="button" class="bt pleine" data-act="fermerFen">Fermer</button></div>`)}
 function carteTest(){
   const e = EL(), restants = ATELIERS_TEST.filter(id => !e.rm[id]), faits = ATELIERS_TEST.filter(id => e.rm[id]);
@@ -1023,7 +1023,12 @@ function repriseTests(){
 function nouveauTest(at, el){
   const a = atelier(at), sup = supDe(B.e[el], at), pas = pasMontee(sup);
   const dep = chargeReelle(sup, sup === a.support && !BARRE_LEGERE[at] ? (a.depart || SUPPORTS[sup].vide || 4) : SUPPORTS[sup].vide || 4);   /* v2.31 : ateliers 10 et 13 commencent à la barre seule */
-  return {at, el, sup, series:[], charge:dep ? dep.charge : 4, prop:dep ? dep.charge : 4, cpt:0, norep:0, suite:0, phase:'serie', pas, recupFin:0, reserve:''};
+  /* 22/12/2026 : test à refaire (« au moins ») : on repart à 80 % de la charge déjà réussie 10 fois */
+  const r0 = B.e[el].rm[at], re = r0 && r0.min && r0.dix ? chargeReelle(sup, r0.dix * 0.8) : null;if(re && (!dep || re.charge > dep.charge))return Object.assign(nouveauTest0(at, el, sup, pas), {charge:re.charge, prop:re.charge});
+  return Object.assign(nouveauTest0(at, el, sup, pas), {charge:dep ? dep.charge : 4, prop:dep ? dep.charge : 4});
+}
+function nouveauTest0(at, el, sup, pas){
+  return {at, el, sup, series:[], charge:4, prop:4, cpt:0, norep:0, suite:0, phase:'serie', pas, recupFin:0, reserve:''};
 }
 function changerTest(i){
   garderTests();
@@ -1105,12 +1110,15 @@ function alerteMontee(){
   return ecart > seuil ? `<p class="retour non alerte-montee">⚠️ <b>Grosse montée : +${fmtKg(ecart)}</b> par rapport à la charge proposée (${fmtKg(T.prop)}). Vérifie avec ton partenaire${sp.vide > 2 ? ', pareur en place' : ''}.</p>` : '';
 }
 function libTotal(sup){const s = SUPPORTS[sup];return !s ? '' : s.fixes ? 'par haltère' : s.un ? 'haltère comprise' : s.unite === 'par haltère' ? 'par haltère, haltère comprise' : 'au total, barre comprise'}
+const GRANDS_MVTS = ['dc', 'dch', 'dm', 'rowh', 'rowb', 'squath', 'ssb', 'fentes', 'sdtj', 'hip'];   // pas les bras ni les épaules isolées (curl, triceps, pull-over, oiseau, tirage menton)
 /* montée conseillée selon la réserve annoncée après 10 répétitions */
-function monteeConseillee(sup, base, reserve){
+function monteeConseillee(sup, base, reserve, at, nb){
   /* v6.32 : montée plus douce et plus sûre — haltère : +2 kg (5 ou plus) ou +1 kg (2 à 4) ; barre : +4 kg ou +2 kg ; haltères fixes : poids suivant */
   const s = SUPPORTS[sup], p = chargesPossibles(sup);if(!s || reserve === '01')return base;
   if(s.fixes){const i = p.indexOf(base);return p[Math.min(p.length - 1, i + 1)] != null ? p[Math.min(p.length - 1, i + 1)] : base}
-  const cote = s.vide <= 2 ? (reserve === '5' ? 1 : 0.5) : (reserve === '5' ? 2 : 1);
+  /* 22/12/2026 : « 5 ou plus » après la 1re ou la 2e série, sur les grands mouvements : montée doublée (barre + 8 kg, haltère + 4 kg), sinon un élève fort n'atteint jamais son 10 RM en 5 séries */
+  const vite = reserve === '5' && nb <= 2 && GRANDS_MVTS.includes(at) ? 2 : 1;
+  const cote = vite * (s.vide <= 2 ? (reserve === '5' ? 1 : 0.5) : (reserve === '5' ? 2 : 1));
   return +(base + 2 * cote).toFixed(1);
 }
 function rendreTest(){
@@ -1139,7 +1147,7 @@ function rendreTest(){
      <div class="rec-chrono"><span>⏱ Récupération</span><b class="chrono" id="tChrono">${(r => Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'))(Math.max(0, Math.round(((T.recupFin || Date.now()) - Date.now()) / 1000)))}</b></div>
      ${T.reserve ? `<div class="rec-q1"><span><span class="rec-n">1</span> Encore possible : <b>${R.find(x => x[0] === T.reserve)[1]}</b></span><button type="button" class="lien" data-act="tReserveRaz">changer</button></div>` : `<section class="rec-etape"><h4><span class="rec-n">1</span>Combien de répétitions propres aurais-tu encore pu faire ?</h4>
       <div class="seg trois rec-choix">${R.map(([k, t, d]) => `<button type="button" class="rr${k}${T.reserve === k ? ' ici' : ''}" data-treserve="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></section>`}
-     ${!T.reserve ? `<p class="small muted" style="text-align:center">Réponds d’abord à la question ① : l’appli te dira quoi faire ensuite.</p>`
+     ${!T.reserve ? `<p class="small muted" style="text-align:center">${T.series.length >= 5 ? 'C’était ta 5e et dernière série : réponds pour voir ton résultat.' : 'Réponds d’abord à la question ① : l’appli te dira quoi faire ensuite.'}</p>`
       : T.reserve === '01' ? `<section class="rec-etape rec-fin"><h4><span class="rec-n">2</span>🎯 Tu as trouvé ton 10 RM : ${fmtKg(T.base)}</h4><p class="small">Arrête-toi ici, inutile de forcer.</p><button type="button" class="bt ok pleine" data-act="tStop">✓ Terminer : ${fmtKg(T.base)} est mon 10 RM</button></section>`
       : `<section class="rec-etape"><h4><span class="rec-n">2</span>Ta prochaine série : <span class="rec-ch">${fmtKg(T.charge)}</span></h4>
          ${part ? `${boutonTour()}<p class="small muted" style="text-align:center;margin:4px 0 8px">Pendant ta récup, ${esc(part)} fait sa série. Ton chrono continue.</p>` : ''}
@@ -1148,13 +1156,13 @@ function rendreTest(){
          <button type="button" id="tReprendre" class="bt pleine${!part || (T.recupFin || 0) <= Date.now() ? ' act' : ''}" data-act="tSuivante">${part ? 'Je reprends : ' : ''}série suivante à ${fmtKg(T.charge)}</button>
          <button type="button" class="lien small" data-act="tStop" style="display:block;margin:10px auto 0">J’arrête ici (je garde ma meilleure série)</button></section>`}`;
   } else {
-    const best = meilleure(T.series), dix = dixRM(T.series), der = T.series[T.series.length - 1], sp = supT();
+    const best = bilanTest(T), dix = dixRM(T.series), der = T.series[T.series.length - 1], sp = supT();
     const tropLourde = BARRE_LEGERE[T.at] && sp === a.support && der && der.valides < 10 && der.charge <= SUPPORTS[sp].vide + 1e-9;
     if(tropLourde)
       h += `<section class="carte alerte-c barre-6"><h3>🏋️ Barre triceps trop lourde</h3><p>Pas de série de 10 avec la barre triceps <b>à vide (${fmtKg(SUPPORTS[sp].vide)})</b> : prends la <b>barre droite de 1,20 m (${fmtKg(SUPPORTS[BARRE_LEGERE[T.at]].vide)})</b> et refais le test avec elle.</p>
        <button type="button" class="bt act pleine" data-act="tBarre6">▶ Refaire le test avec la barre de ${fmtKg(SUPPORTS[BARRE_LEGERE[T.at]].vide)}</button>
        <p class="small muted">Tes charges des séances suivantes seront calculées pour cette barre.</p></section>`;
-    if(best || !tropLourde)h += best ? `<p class="retour ok">${dix ? `Ton 10 RM : <b style="font-size:26px">${fmtKg(dix)}</b><br>` : `Pas de série complète de 10 : estimation d'après ${fmtKg(best.charge)} × ${best.valides}.<br>`}<span class="small">Charge max estimée : <b>${fmtKg(best.cm)}</b> (elle sert à calculer tes charges en %).</span></p>` : `<p class="retour non">Pas de série d'au moins 3 répétitions : recommence plus léger.</p>`;
+    if(best || !tropLourde)h += best ? `<p class="retour ok">${dix ? `${best.min ? 'Ton 10 RM : au moins' : 'Ton 10 RM :'} <b style="font-size:26px">${fmtKg(dix)}</b><br>${best.min ? 'Il te restait des répétitions : ton vrai 10 RM est plus haut. Refais ce test une autre fois, l’appli partira de plus haut.<br>' : ''}` : `Pas de série complète de 10 : estimation d'après ${fmtKg(best.charge)} × ${best.valides}.<br>`}<span class="small">Charge max estimée : <b>${fmtKg(best.cm)}</b> (elle sert à calculer tes charges en %).</span></p>` : `<p class="retour non">Pas de série d'au moins 3 répétitions : recommence plus léger.</p>`;
     if(best || !tropLourde)h += best ? `<button type="button" class="bt ok pleine" data-act="tValider">✓ Je valide (partenaire)</button>` : `<button type="button" class="bt act pleine" data-act="tRecommencer">Recommencer plus léger</button>`;
   }
   el.innerHTML = h;
@@ -1165,6 +1173,14 @@ function meilleure(series){
   series.forEach(s => {const v = Math.min(10, s.valides), cm = brzycki(s.charge, v);if(cm && (!b || cm > b.cm))b = {cm, charge:s.charge, valides:v}});
   return b;
 }
+/* 22/12/2026 : si le test s'arrête alors qu'il restait des répétitions, le 10 RM est « au moins » cette charge ;
+   l'estimation compte la borne basse de la réserve (2 ou 5), comme suggestionRM */
+function bilanTest(t){
+  const b = meilleure(t.series), der = t.series[t.series.length - 1], plus = {24:2, 5:5}[t.reserve];
+  if(!b || !der || der.valides < 10 || !plus)return b;
+  return {cm:Math.max(b.cm, Math.round(der.charge * 36 / (37 - 10 - plus) * 2) / 2), charge:der.charge, valides:10, min:1};
+}
+const lib10 = r => r.min ? '10 RM : au moins' : '10 RM';
 /* v2.50 : la barre est partagée par le binôme — on retient la dernière charge chargée sur cet atelier (par qui, sur quel support) */
 function noterBarre(){B.barres = B.barres || {};B.barres[T.at] = {ch:T.charge, sup:supT(), el:T.el, t:Date.now()};sauver()}
 function barreDe(at, sup){const b = B && B.barres && B.barres[at];return b && b.sup === sup && Date.now() - b.t < 3 * 3600e3 ? b : null}
@@ -1179,7 +1195,7 @@ function finSerie(){
   noterBarre();
   T.series.push({charge:T.charge, valides:T.cpt, norep:T.norep});
   const ok = T.cpt >= 10;T.cpt = 0;T.norep = 0;T.suite = 0;
-  if(ok && T.series.length < 5){T.base = T.charge;T.reserve = '';T.phase = 'recup';T.recupFin = Date.now() + 120000;T.repSif = 0;rendreTest();return}
+  if(ok){T.base = T.charge;T.reserve = '';T.phase = 'recup';T.recupFin = Date.now() + 120000;T.repSif = 0;rendreTest();return}
   T.phase = 'fin';rendreTest();
 }
 setInterval(() => {if(!T)return;for(const k of [0, 1]){const st = k === T.el ? T : TS[k], b = $('tt-' + k);if(!b || !st)continue;const et = etatTest(st);
@@ -1187,9 +1203,9 @@ setInterval(() => {if(!T)return;for(const k of [0, 1]){const st = k === T.el ? T
   if(k !== T.el && et.k === 'pret' && !st.repSif){st.repSif = 1;garderTests();try{window.EPSSifflet && EPSSifflet.reprise()}catch(e){}toast(prenom(B.e[k].nom) + ' a fini sa récupération ✓')}}}, 500);
 setInterval(() => {const c = $('tChrono');if(!c || !T)return;const r = Math.max(0, Math.round((T.recupFin - Date.now()) / 1000));c.textContent = Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0');if(r === 0){c.style.color = 'var(--ok)';const j = $('tReprendre');if(j && !j.classList.contains('act')){j.classList.add('act');j.textContent = '▶ C’est reparti : ' + j.textContent.replace('Je reprends : ', '')}if(!T.repSif){T.repSif = 1;try{window.EPSSifflet && EPSSifflet.reprise()}catch(e){}}}}, 500);
 function validerTest(){
-  const e = B.e[T.el], best = meilleure(T.series);if(!best)return;
+  const e = B.e[T.el], best = bilanTest(T);if(!best)return;
   if(rmVerrou(e))return toast('Charges max bloquées pendant l\'évaluation (S9).');
-  majRM(e, T.at, {cm:best.cm, charge:best.charge, reps:best.valides, dix:dixRM(T.series), date:jour(), mode:'test', S:SEANCE});
+  majRM(e, T.at, {cm:best.cm, charge:best.charge, reps:best.valides, dix:dixRM(T.series), date:jour(), mode:'test', S:SEANCE, ...(best.min ? {min:1} : {})});
   const t = e.tests[T.at] = e.tests[T.at] || {ressentis:{}};t.series = T.series;t.date = jour();
   sauver();
   /* v6.26 : on passe au partenaire : son test en cours, ou le même atelier s'il n'a pas encore sa charge */
@@ -1222,7 +1238,7 @@ function svgQR(txt){const q = qrcode(0, 'M');q.addData(txt);q.make();return q.cr
 /* ---------- v6.4 : QR de séance pour le professeur (un par binôme et par séance) ----------
    Contient seulement la séance choisie, pour chaque élève (avec son nom), + ses charges de référence
    en abrégé, son projet / choix / répartition AFL dès la S7. Si c'est trop long : plusieurs QR à la suite. */
-const RM_COURT = r => {const h = (r.hist || []).map(x => [x.cm, x.S || '', x.date || '', x.mode || '']);return [r.cm, r.dix || 0, r.mode || '', r.S || '', r.date || '', h]};
+const RM_COURT = r => {const h = (r.hist || []).map(x => [x.cm, x.S || '', x.date || '', x.mode || '']);return [r.cm, r.dix || 0, r.mode || '', r.S || '', r.date || '', h, ...(r.min ? [1] : [])]};
 function donneesSeance(e, S){
   const s = JSON.parse(JSON.stringify(e.seances[S] || {}));delete s.seq;
   const o = {e:e.nom, D:s, rm:{}};
@@ -1254,10 +1270,24 @@ const GRIST = 'https://grist.numerique.gouv.fr';
 const gristDe = () => {const c = B && CLASSES[B.classe];return c && c.g && c.g.d && c.g.s ? c.g : null};
 const nCode = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 async function codeEleve(sel, classe, nom){const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sel + '|' + nCode(classe) + '|' + nCode(nom))));return 'E' + [...h.slice(0, 6)].map(x => x.toString(16).padStart(2, '0')).join('')}
+/* 22/12/2026 : le nom du coach (avis.par) partait en clair dans Donnees → remplacé par son code ; dans les textes libres, les noms du binôme deviennent des initiales */
+const TXT_LIBRES = new Set(['ameliorer', 'analyse', 'pourquoi', 'pq', 'mot', 'conseil']);
+function masquerNoms(t){
+  const sa = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), M = new Set(B.e.flatMap(e => String(e.nom).split(/[\s'’-]+/)).map(sa).filter(x => x.length >= 2 && !['de', 'du', 'des', 'le', 'la', 'les', 'el', 'al', 'ben', 'van', 'von', 'da', 'dos'].includes(x)));   // « le », « dos » ne sont pas masqués
+  return String(t).replace(/[\p{L}\p{M}]+/gu, m => M.has(sa(m)) ? m[0].toUpperCase() + '.' : m);
+}
+async function sansNoms(o, g, libre){
+  if(typeof o === 'string')return libre ? masquerNoms(o) : o;
+  if(!o || typeof o !== 'object')return o;
+  if(Array.isArray(o)){const l = [];for(const x of o)l.push(await sansNoms(x, g, libre));return l}
+  const r = {};for(const [k, v] of Object.entries(o))r[k] = k === 'par' ? (v ? await codeEleve(g.s, B.classe, v) : '') : await sansNoms(v, g, libre || TXT_LIBRES.has(k) || k === 'ec');
+  return r;
+}
 async function lignesGrist(S){
   const g = gristDe(), ts = Math.round(Date.now() / 1000), id = B.id.slice(0, 8) + S + ts.toString(36);
   const codes = await Promise.all(B.e.map(e => codeEleve(g.s, B.classe, e.nom)));
-  return B.e.map((e, i) => {const r = donneesSeance(e, S);delete r.e;
+  const R = [];for(const e of B.e){const r = donneesSeance(e, S);delete r.e;R.push(await sansNoms(r, g))}
+  return B.e.map((e, i) => {const r = R[i];
     return {fields:{Code:codes[i], Classe:B.classe || '', Seance:S, Envoi:id, Date:jour(), Source:'telephone', Donnees:JSON.stringify({v:1, ts, l:(B.listes || {})[S] || null, bin:codes, r})}}});
 }
 async function posterGrist(g, records){
@@ -1269,7 +1299,7 @@ async function posterGrist(g, records){
 async function renvoyerAttente(){
   if(!B || DEMO || !(B.attente || []).length || !navigator.onLine)return;
   const g = gristDe();if(!g)return;
-  for(const a of [...B.attente]){try{await posterGrist(g, a.rec);B.attente = B.attente.filter(x => x !== a);B.envois = (B.envois || []).concat(a.S + ' EN ' + new Date().toLocaleString('fr-FR'));sauver();toast('📤 ' + a.S + ' envoyée au prof')}catch(e){return}}
+  for(const a of [...B.attente]){try{await posterGrist(g, await lignesGrist(a.S));/* lignes refaites : un envoi mis en attente avant le 22/12/2026 contenait des noms */B.attente = B.attente.filter(x => x !== a);B.envois = (B.envois || []).concat(a.S + ' EN ' + new Date().toLocaleString('fr-FR'));sauver();toast('📤 ' + a.S + ' envoyée au prof')}catch(e){return}}
 }
 window.addEventListener('online', () => {renvoyerAttente()});
 setInterval(() => {renvoyerAttente()}, 60000);setTimeout(() => {renvoyerAttente()}, 4000);
@@ -1600,7 +1630,7 @@ function vueCarnet(){
       ${ex.length ? `<table class="tb"><tr><th>Exercice</th><th>Réalisé</th><th>Ressenti</th></tr>${ex.map(([at, x]) => `<tr><td>${esc(atelier(at).nom)}</td><td>${x.real ? `${x.real.series}×${x.real.reps}${x.real.charge ? ' · ' + fmtKg(x.real.charge) : ''}` : '—'}</td><td>${x.ressenti && x.ressenti.note ? `${x.ressenti.note}${x.ressenti.mot ? ' · ' + esc(x.ressenti.mot) : ''} ${x.coh ? (x.coh.ok ? '✅' : '⚠️') : ''}` : '—'}</td></tr>`).join('')}</table>` : ''}
       ${s.analyse ? `<p class="small"><b>Analyse :</b> ${esc(s.analyse)}</p>` : ''}${s.bilan ? `<p class="small"><b>Bilan :</b> ${resumeBilan(s.bilan)}</p>` : ''}</section>`}).join('')}
    ${carteHistoBilans(e)}
-   <section class="carte"><h3>Charges de référence</h3>${Object.keys(e.rm).length ? Object.entries(e.rm).map(([at, r]) => `<p class="small">${esc(atelier(at).nom)} : ${r.dix ? `10 RM <b>${fmtKg(r.dix)}</b> · ` : ''}charge max estimée <b>${fmtKg(r.cm)}</b> (${MODE_RM[r.mode] || r.mode}, ${esc(r.date)})</p>`).join('') : '<p class="small muted">Pas encore de test.</p>'}
+   <section class="carte"><h3>Charges de référence</h3>${Object.keys(e.rm).length ? Object.entries(e.rm).map(([at, r]) => `<p class="small">${esc(atelier(at).nom)} : ${r.dix ? `${lib10(r)} <b>${fmtKg(r.dix)}</b> · ` : ''}charge max estimée <b>${fmtKg(r.cm)}</b> (${MODE_RM[r.mode] || r.mode}, ${esc(r.date)})</p>`).join('') : '<p class="small muted">Pas encore de test.</p>'}
     ${ATELIERS_TEST.some(id => !e.rm[id]) ? `<p class="small">⏳ À rattraper : ${ATELIERS_TEST.filter(id => !e.rm[id]).map(id => esc(atelier(id).nom)).join(', ')}.</p>` : ''}</section>`;
 }
 
@@ -1764,7 +1794,7 @@ document.addEventListener('click', async ev => {
   if(d.tdisq){const sp = SUPPORTS[supT()];T.charge = Math.max(sp.vide, +(T.charge + 2 * +d.tdisq).toFixed(1));rendreTest();return}
   if(d.tkg){const sp = SUPPORTS[supT()];if(T.phase === 'recup')T.ouvCh = 1;T.charge = Math.max(sp.vide, +(T.charge + +d.tkg).toFixed(1));rendreTest();return}
   if(d.tfix){const p = chargesPossibles(supT()), k = p.indexOf(T.charge), n = p[Math.max(0, Math.min(p.length - 1, (k < 0 ? 0 : k) + +d.tfix))];if(n != null)T.charge = n;rendreTest();return}
-  if(d.treserve){T.reserve = d.treserve;T.charge = monteeConseillee(supT(), T.base, d.treserve);T.prop = T.charge;rendreTest();return}
+  if(d.treserve){T.reserve = d.treserve;T.charge = monteeConseillee(supT(), T.base, d.treserve, T.at, T.series.length);T.prop = T.charge;if(T.series.length >= 5)T.phase = 'fin';   /* 5e série : on demande la réserve, puis le résultat */rendreTest();return}
   if(d.seqgo){const sq = etatSeq(EL(), SEANCE);sq.ouv = d.seqgo;sauver();rendre();setTimeout(() => {const x = document.getElementById('seq-' + d.seqgo);if(x)x.scrollIntoView({block:'start'})}, 0);return}
   if(d.seq){const sq = etatSeq(EL(), SEANCE), L = sequences(+SEANCE.slice(1)), cur = seqOuverte(L, sq);sq.ouv = cur === d.seq ? '' : d.seq;sauver();rendre();return}
   if(d.seqfin){if(d.conf && !confirm(d.conf))return;const sq = etatSeq(EL(), SEANCE), L = sequences(+SEANCE.slice(1));sq.fini[d.seqfin] = jour();
