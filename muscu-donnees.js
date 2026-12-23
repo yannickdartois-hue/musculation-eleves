@@ -196,7 +196,11 @@ const ECHAUF_LIB = [
   ["rtwist","Russian twist sans charge","Assis, buste penché en arrière dos droit : tournez d'un côté puis de l'autre."]]}
 ];
 /* listes d'exercices par défaut des séances de mobiles (déplacées ici en v3.0 pour l'outil prof) */
-const LISTES_DEFAUT = {S4:['dch','rowh','squath'], S5:['dc','rowb','fentes'], S6:['dm','hip','sbox']};   // v5.0 : 3 exercices, différents d'une séance à l'autre
+/* 23/12/2026 (v4.00) : un exercice REPÈRE, le même en S4, S5 et S6, pour comparer les 3 mobiles à geste égal ; les autres restent tous différents. */
+const REPERE = 'dch';
+const LISTES_DEFAUT = {S4:['dch','rowh','squath'], S5:['dch','rowb','fentes'], S6:['dch','hip','sbox']};
+/* listes d'avant le 23/12/2026 : gardées pour les binômes qui avaient déjà commencé une de ces séances */
+const LISTES_AVANT_V4 = {S4:['dch','rowh','squath'], S5:['dc','rowb','fentes'], S6:['dm','hip','sbox']};
 /* v3.0 : bilan de l'échauffement guidé (parties faites), partagé par l'appli élève et l'outil prof */
 const ECH_PARTS = {P1:[['corde','jjack','genoux','talons','chasses','squatjack','burpee','fente_m','chenille','ours','crabe','sjump'], 2],
  P2:[['mob_cheville','mob_genou','mob_hanche','mob_buste','mob_epaule','mob_poignet'], 6],
@@ -274,9 +278,9 @@ const CONSEILS = ["Souffle sur l'effort","Amplitude complète","Ralentis la desc
 
 /* ---------- Évaluation (protocole CA5 réécrit, session 2026) ---------- */
 const EVAL = {
- afl1:[["Réalisation",6,["Charges adaptées","Respiration placée","Posture et trajet moteur","Vitesse d'exécution"]],["Analyse et régulation",6,["Ressentis précis","Cohérence avec le mobile","Ajustements justifiés"]]],
+ afl1:[["Réalisation",6,["Charges adaptées","Respiration placée","Posture et trajet moteur","Vitesse d'exécution"]],["Analyse et régulation",6,["Ressentis précis","Cohérence avec le mobile","Ajustements cohérents"]]],
  repartitions:[["6/2","AFL2 6 pts · AFL3 2 pts"],["4/4","AFL2 4 pts · AFL3 4 pts"],["2/6","AFL2 2 pts · AFL3 6 pts"]],
- roles:[["coach","Coach-sécurité","Pare, regarde le point clé, compte les répétitions propres, conseille et fixe un objectif à son partenaire."]],
+ roles:[["coach","Coach-sécurité","Pare, observe la respiration et les points techniques, dit si c'était tenu et donne un conseil."]],
  roleAncien:{juge:"Juge-observateur (ancien choix)"}
 };
 
@@ -386,37 +390,37 @@ const SEANCES = [
    fiche("Ressentis, envoi, rangement","Fin de séance",8,"Rangement puis bilan rapide.","Un élève du binôme envoie le carnet.",
     ["L'appli montre la cohérence de tes ressentis avec le mobile.","Rangement.","Envoi du carnet."],null,"Carnet envoyé.",null,null,null)
   ]},
- {id:"S5", titre:"Mobile Volume", obj:"Éprouver le volume sur 3 ou 4 AUTRES exercices (aucun de la S4) : 12 répétitions à 65 %, 10 à 70 % ou 8 à 75 %, mouvement lent, 1 min 30 à 2 min de récupération ; reconnaître la brûlure.",
-  install:"Chaque binôme choisit 3 ou 4 exercices, tous différents de ceux de la S4 (l'appli refuse les mêmes). Au moins un du haut et un du bas du corps.",
+ {id:"S5", titre:"Mobile Volume", obj:"Éprouver le volume sur 3 ou 4 exercices : le développé couché haltères (exercice repère) et d'autres que ceux de la S4 : 12 répétitions à 65 %, 10 à 70 % ou 8 à 75 %, mouvement lent, 1 min 30 à 2 min de récupération ; reconnaître la brûlure.",
+  install:"Chaque binôme choisit 3 ou 4 exercices, différents de ceux de la S4 (l'appli refuse les mêmes), sauf le développé couché haltères, repris aux 3 séances pour comparer les mobiles. Au moins un du haut et un du bas du corps.",
   bilan:"As-tu senti « ça brûle, ça gonfle » ? À quelle série ?",
   prepare:["Le deuxième mobile éprouvé.","L'évaluation AFL2 et AFL3."],
-  pronote:{bilan:"Deuxième mobile, le Volume, sur 3 ou 4 exercices différents de la S4 : tempo lent, fin de série proche de l'échec, reconnaître la brûlure.", contenu:"Contenu : Échauffement guidé et 1 série légère de 10 sur chaque exercice choisi. Mobile Volume : un couple au choix (65 % × 12, 70 % × 10 ou 75 % × 8), 3 à 5 séries, descente en 2-3 s et montée en 1-2 s, fin à 1-2 répétitions de l'échec, 1 min 30 à 2 min de récupération ; sensation attendue : brûlure, « ça gonfle ». 3 ou 4 exercices différents de la S4 ; le partenaire compte le tempo et coche le point clé. Ressenti après chaque exercice, rangement et envoi du carnet.", retenir:"À retenir / Préparation : Bilan : As-tu senti « ça brûle, ça gonfle » ? À quelle série ? L'évaluation AFL2 et AFL3 continue. Prochaine séance : mobile Puissance (S6)."},   /* chantier 14 : résumé pour le cahier de textes (Pronote), rédigé à partir de cette séance */
+  pronote:{bilan:"Deuxième mobile, le Volume, sur 3 ou 4 exercices, dont le développé couché haltères repris de la S4 : tempo lent, fin de série proche de l'échec, reconnaître la brûlure.", contenu:"Contenu : Échauffement guidé et 1 série légère de 10 sur chaque exercice choisi. Mobile Volume : un couple au choix (65 % × 12, 70 % × 10 ou 75 % × 8), 3 à 5 séries, descente en 2-3 s et montée en 1-2 s, fin à 1-2 répétitions de l'échec, 1 min 30 à 2 min de récupération ; sensation attendue : brûlure, « ça gonfle ». 3 ou 4 exercices différents de la S4 ; le partenaire compte le tempo et coche le point clé. Ressenti après chaque exercice, rangement et envoi du carnet.", retenir:"À retenir / Préparation : Bilan : As-tu senti « ça brûle, ça gonfle » ? À quelle série ? L'évaluation AFL2 et AFL3 continue. Prochaine séance : mobile Puissance (S6)."},   /* chantier 14 : résumé pour le cahier de textes (Pronote), rédigé à partir de cette séance */
   tl:[["Accueil, installation",8,"inst"],["Échauffement",12,"ech"],["Le mobile Volume",4,"ex"],["Mes 3 ou 4 exercices",38,"ex"],["Ressentis, envoi, rangement",8,"bil"]],
   fiches:[
    fiche("Échauffement","Échauffement",12,ECH_BASE,"À deux.",["Échauffement guidé dans l'appli.","Spécifique : 1 série légère de 10 sur chaque exercice choisi."],null,"Prêt.",null,null,null),
    fiche("Le mobile Volume","Consignes",4,"Regroupement : démonstration du tempo lent (2-3 s à la descente).","Le partenaire compte le tempo à voix haute.",
     ["Un couple au choix : 65 % × 12, 70 % × 10 ou 75 % × 8 ; 3 à 5 séries.","Descente en 2-3 s, montée en 1-2 s.","Finir à 1-2 répétitions de l'échec : la dernière est dure mais propre.","Récupération de 1 min 30 à 2 min : on attend, même si le partenaire a fini sa série."],
     null,"Chacun connaît ses charges.",null,null,"mobile:volume"),
-   fiche("Mes 3 ou 4 exercices","Volume",38,"Exercices différents de la S4. Chrono binôme : l'un travaille, l'autre récupère et coache.","Le partenaire compte le tempo et coche le point clé.",
+   fiche("Mes 3 ou 4 exercices","Volume",38,"Exercices différents de la S4, sauf le développé couché haltères. Chrono binôme : l'un travaille, l'autre récupère et coache.","Le partenaire compte le tempo et coche le point clé.",
     ["Séance préremplie dans l'appli : on ne note que les différences.","Ressenti après chaque exercice.","Brûlure trop tôt ou pas du tout : l'appli propose de changer de couple."],
     "Tempo lent tenu jusqu'à la dernière répétition.","3 ou 4 exercices faits, ressentis notés.","Une série de moins.","Une série de plus.","mobile:volume"),
    fiche("Ressentis, envoi, rangement","Fin de séance",8,"Rangement puis bilan.","Un élève envoie le carnet.",["Cohérence des ressentis avec le mobile.","Rangement, envoi."],null,"Carnet envoyé.",null,null,null)
   ]},
- {id:"S6", titre:"Mobile Puissance (2 niveaux)", obj:"Tout le monde éprouve la puissance, à son niveau : découverte (30 % × 6) ou confirmé sur avis du professeur (45 % × 5, puis 60 % × 3). 3 ou 4 exercices, aucun déjà fait en S4 ou en S5.",
-  install:"Ateliers de puissance : développé couché (barre ou haltères sur steps), développé militaire, rowing haltère, saut sur box (2 box en bois sur le sol dur, arête protégée, 40 ou 50 cm), hip thrust. Aucun exercice déjà fait en S4 ou en S5.",
+ {id:"S6", titre:"Mobile Puissance (2 niveaux)", obj:"Tout le monde éprouve la puissance, à son niveau : découverte (30 % × 6) ou confirmé sur avis du professeur (45 % × 5, puis 60 % × 3). 3 ou 4 exercices : le développé couché haltères (exercice repère), puis des exercices pas encore faits en S4 ni en S5.",
+  install:"Ateliers de puissance : développé couché (barre ou haltères sur steps), développé militaire, rowing haltère, saut sur box (2 box en bois sur le sol dur, arête protégée, 40 ou 50 cm), hip thrust. Aucun exercice déjà fait en S4 ou en S5, sauf le développé couché haltères.",
   bilan:"As-tu senti la « compacité », la vitesse ? Ce mobile te correspond-il ?",
-  prepare:["Le choix définitif du mobile en S7, après avoir éprouvé les trois.","L'échelle de ressentis personnelle."],
-  pronote:{bilan:"Troisième mobile, la Puissance, à son niveau : découverte pour tous, confirmé sur avis du professeur ; chacun construit son échelle de ressentis personnelle.", contenu:"Contenu : Échauffement progressif guidé (squat jump en mise en route). Mobile Puissance : niveau découverte (30 % × 6, trajet parfait d'abord, puis vitesse) ou confirmé sur avis du professeur (45 % × 5, puis 60 % × 3) ; montée la plus rapide possible, descente contrôlée, 2 à 3 min de récupération ; le partenaire dit STOP dès que la vitesse baisse. 3 ou 4 exercices, aucun déjà fait en S4 ou en S5. Échelle de ressentis personnelle (un mot à soi pour chaque niveau), rangement et envoi du carnet.", retenir:"À retenir / Préparation : Bilan : As-tu senti la « compacité », la vitesse ? Ce mobile te correspond-il ? Les trois mobiles ont été éprouvés. Prochaine séance : choix définitif du mobile et projet (S7)."},   /* chantier 14 : résumé pour le cahier de textes (Pronote), rédigé à partir de cette séance */
-  tl:[["Accueil, installation",8,"inst"],["Échauffement progressif",12,"ech"],["Le mobile Puissance, les 2 niveaux",4,"ex"],["Mes 3 ou 4 exercices",36,"ex"],["Mon échelle, envoi, rangement",10,"bil"]],
+  prepare:["Le choix définitif du mobile en S7, après avoir éprouvé les trois.","La comparaison des 3 mobiles sur le même exercice."],
+  pronote:{bilan:"Troisième mobile, la Puissance, à son niveau : découverte pour tous, confirmé sur avis du professeur ; comparaison des 3 mobiles sur l'exercice repère.", contenu:"Contenu : Échauffement progressif guidé (squat jump en mise en route). Mobile Puissance : niveau découverte (30 % × 6, trajet parfait d'abord, puis vitesse) ou confirmé sur avis du professeur (45 % × 5, puis 60 % × 3) ; montée la plus rapide possible, descente contrôlée, 2 à 3 min de récupération ; le partenaire dit STOP dès que la vitesse baisse. 3 ou 4 exercices : le développé couché haltères (exercice repère), puis des exercices pas encore faits en S4 ni en S5. Bilan : comparer ce qu'on a senti sur l'exercice repère en S4, S5 et S6, rangement et envoi du carnet.", retenir:"À retenir / Préparation : Bilan : As-tu senti la « compacité », la vitesse ? Ce mobile te correspond-il ? Les trois mobiles ont été éprouvés. Prochaine séance : choix définitif du mobile et projet (S7)."},   /* chantier 14 : résumé pour le cahier de textes (Pronote), rédigé à partir de cette séance */
+  tl:[["Accueil, installation",8,"inst"],["Échauffement progressif",12,"ech"],["Le mobile Puissance, les 2 niveaux",4,"ex"],["Mes 3 ou 4 exercices",36,"ex"],["Comparer, envoi, rangement",10,"bil"]],
   fiches:[
    fiche("Échauffement progressif","Échauffement",12,ECH_BASE,"À deux.",["Échauffement guidé, squat jump en mise en route."],"Réceptions silencieuses.","Prêt.",null,null,null),
    fiche("Le mobile Puissance, les 2 niveaux","Consignes",4,"Regroupement. Le professeur passe ensuite débloquer le niveau confirmé (QR « Niveau confirmé » scanné par le binôme).","Le partenaire regarde la vitesse : dès qu'elle baisse, il dit STOP.",
     ["Découverte (tout le monde) : 30 % × 6, trajet parfait d'abord, puis vitesse.","Confirmé (sur avis du professeur) : 45 % × 5, puis 60 % × 3.","Montée la plus rapide possible, descente contrôlée, pas de rebond.","2 à 3 min de récupération : on attend, même si le partenaire a fini."],
     null,"Chacun connaît son niveau.",null,null,"mobile:puiss"),
-   fiche("Mes 3 ou 4 exercices","Puissance",36,"Aucun exercice déjà fait en S4 ou en S5. Chrono binôme.","Le partenaire juge la vitesse et dit STOP ; il pare au développé couché barre.",
+   fiche("Mes 3 ou 4 exercices","Puissance",36,"Aucun exercice déjà fait en S4 ou en S5, sauf le développé couché haltères. Chrono binôme.","Le partenaire juge la vitesse et dit STOP ; il pare au développé couché barre.",
     ["Vitesse qui baisse : la série s'arrête.","Saut sur box : 3 à 5 sauts, réception silencieuse, redescente en marchant.","Ressenti après chaque exercice : tension générale ?"],
     "Vitesse maximale à chaque répétition.","3 ou 4 exercices, ressentis notés.","Niveau découverte.","Niveau confirmé.","mobile:puiss"),
-   fiche("Mon échelle, envoi, rangement","Fin de séance",10,"Chacun construit son échelle de ressentis.","Un élève envoie le carnet.",["Pour chaque niveau de l'échelle, ton mot à toi.","Rangement, envoi.","En S7 : choix définitif du mobile."],null,"Échelle faite, carnet envoyé.",null,null,"echelle")
+   fiche("Comparer, envoi, rangement","Fin de séance",10,"Chacun compare ce qu'il a senti sur le développé couché haltères en S4, S5 et S6.","Un élève envoie le carnet.",["Même exercice, 3 mobiles : qu'est-ce qui a changé dans ta réserve et ta sensation ?","Rangement, envoi.","En S7 : choix définitif du mobile."],null,"Comparaison faite, carnet envoyé.",null,null,null)
   ]},
  {id:"S7", titre:"Projet (1) : je me spécialise", obj:"Comparer les 3 mobiles éprouvés, choisir son mobile DÉFINITIF, construire son projet (3 à 6 exercices) et en réaliser 3.",
   install:"Les 14 ateliers sont accessibles. Banc de développé couché : 1 binôme ; barres triceps : 2 ; steps recouverts du tapis pour le rowing haltère, le pull-over et le développé couché haltères ; deux piles de steps à hauteur des genoux pour la barre du soulevé de terre.",
@@ -520,6 +524,20 @@ function coherence(mob, note, sensation){
   if(sensation === 'rien') return {ok:false, sens:+1, msg:"Tu ne sens presque rien : augmente le travail."};
   return {ok:true, sens:0, msg:`Cohérent avec le mobile ${m.nom} : ${m.attendu}`};
 }
+/* 23/12/2026 (v4.00) : plus de note sur 10 à partir de la S4. La RÉSERVE dit si la charge est juste, la SENSATION dit si l'effet du mobile est là.
+   Sans réserve (carnets d'avant), on garde l'ancienne lecture avec la note. Renvoie {ok, sens, msg, stop?}. */
+function coherenceX(mob, x){
+  const m = MOBILES[mob];if(!m || !x)return null;
+  const s = (x.ressenti || {}).sens || '', i = RIR_Q.findIndex(q => q[0] === x.rir), t = RIR_CIBLE[mob];
+  if(s === 'douleur')return {ok:false, sens:-1, stop:true, msg:"Douleur articulaire : arrête cet exercice et préviens le professeur."};
+  if(i < 0 || !t)return coherence(mob, (x.ressenti || {}).note, s);
+  if(mob === 'puiss' && x.vit)return {ok:false, sens:-1, msg:"La vitesse a baissé avant la fin : charge trop lourde ou série trop longue."};
+  if(i < t[0])return {ok:false, sens:-1, msg:msgReserve(mob, x.rir)};
+  if(i > t[1])return {ok:false, sens:+1, msg:msgReserve(mob, x.rir)};
+  if(s && s !== m.sensation)return {ok:false, sens:0, msg:`Charge juste, mais l'effet attendu n'est pas là : ${m.attendu}`};
+  return {ok:true, sens:0, msg:`Conforme au mobile ${m.nom}.`};
+}
+const reserveVisee = mob => {const t = RIR_CIBLE[mob];return !t ? '' : t[0] === t[1] ? RIR_Q[t[0]][1] : RIR_Q[t[0]][1] + ', ou ' + RIR_Q[t[1]][1]};
 /* Ajustement proposé pour la séance suivante, dans l'ordre de progression du mobile */
 function ajuster(mob, p, sens){
   const m = MOBILES[mob]; const n = Object.assign({}, p); if(!m || !sens) return {p:n, txt:"On garde les mêmes paramètres."};
@@ -558,22 +576,22 @@ const NIV_COACH_M = {S4:1, S5:1, S6:2, S7:3, S8:3, S9:3};
 const OBJ_M = [["charge","Charge (kg)"],["reps","Répétitions"],["series","Séries"]];
 /* sens de la régulation : +1 trop facile, −1 trop dur, 0 juste. Douleur et vitesse d'abord, puis la réserve, sinon le ressenti. */
 function sensSuite(mob, x){
-  const c = x.coh;if(c && c.stop)return -1;if(mob === 'puiss' && x.vit)return -1;
+  const c = coherenceX(mob, x);if(c && c.stop)return -1;if(mob === 'puiss' && x.vit)return -1;   /* v4.00 : recalculé ici (x.coh n'est plus envoyé au prof) */
   const i = RIR_Q.findIndex(q => q[0] === x.rir);if(i < 0 || !RIR_CIBLE[mob])return c ? c.sens : null;
   const [lo, hi] = RIR_CIBLE[mob];return i < lo ? -1 : i > hi ? 1 : 0;
 }
 function msgReserve(mob, rir){const i = RIR_Q.findIndex(q => q[0] === rir), t = RIR_CIBLE[mob];if(i < 0 || !t)return '';
-  const vise = t[0] === t[1] ? RIR_Q[t[0]][1] : RIR_Q[t[0]][1] + ' à ' + RIR_Q[t[1]][1];
+  const vise = reserveVisee(mob);
   return i < t[0] ? `Trop près de l'échec pour le mobile ${MOBILES[mob].nom} (visé : ${vise} en réserve).` : i > t[1] ? `Trop loin de l'échec pour le mobile ${MOBILES[mob].nom} (visé : ${vise} en réserve).` : `Réserve juste pour le mobile ${MOBILES[mob].nom}.`}
 /* le choix de l'élève va-t-il dans le sens attendu ? */
 function choixCoherent(sens, c){const q = NEXT_Q.find(x => x[0] === c);if(!q || sens == null)return null;
   if(c === 'posture')return true;if(sens > 0)return q[2] > 0;if(sens < 0)return q[2] < 0;return q[2] === 0}
 /* conseils proposés au coach, les plus utiles d'abord */
-function conseilsPour(ex){
+function conseilsPour(ex, mob){   /* v4.00 : « Plus vite à la montée » seulement en Puissance (contraire aux deux autres mobiles) */
   const av = ex.avis || {}, L = [];
   if(av.cle === '0' || (av.signes || []).length)L.push("Corrige d'abord la posture", "Ralentis la descente");
   if(ex.rir === '0')L.push("Baisse la charge");if(ex.rir === '5')L.push("Tu peux monter la charge");if(ex.vit)L.push("Plus vite à la montée");
-  return [...new Set(L.concat(CONSEILS))].slice(0, 5);
+  return [...new Set(L.concat(CONSEILS))].filter(c => !mob || mob === 'puiss' || !/plus vite/i.test(c)).slice(0, 5);
 }
 /* objectif du coach tenu ? obj = {k, v} ; real = réalisé de la séance suivante */
 function objTenuM(obj, real){if(!obj || !obj.k || obj.v == null || obj.v === '' || !real)return null;const v = +obj.v, r = obj.k === 'charge' ? +real.charge : obj.k === 'reps' ? +real.reps : +real.series;
@@ -585,7 +603,7 @@ const escM = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp
 const MOB_IMG = {tonif:'img/mobiles/tonif.jpg', volume:'img/mobiles/volume.jpg', puiss:'img/mobiles/puiss.jpg'};
 function mobileHTML(k){
   const m = MOBILES[k]; if(!m) return '';
-  const l = [["% de la charge max", `${m.pct[0]}-${m.pct[1]} %`],["Séries", `${m.series[0]}-${m.series[1]}`],["Répétitions", `${m.reps[0]}-${m.reps[1]}`],["Couples conseillés", m.couples.map((c, i) => (i + 1) + ") " + coupleTxt(c)).join("  ·  ")],["Récupération", m.recup],["Exécution", m.exec],["Ressenti visé", `${m.ressenti[0]} à ${m.ressenti[1]} sur 10`],["Sensation attendue", m.attendu],["Progression", m.ordreTxt]];
+  const l = [["% de la charge max", `${m.pct[0]}-${m.pct[1]} %`],["Séries", `${m.series[0]}-${m.series[1]}`],["Répétitions", `${m.reps[0]}-${m.reps[1]}`],["Couples conseillés", m.couples.map((c, i) => (i + 1) + ") " + coupleTxt(c)).join("  ·  ")],["Récupération", m.recup],["Exécution", m.exec],["Réserve visée", `${reserveVisee(k)} répétitions propres`],["Sensation attendue", m.attendu],["Progression", m.ordreTxt]];
   return `<div class="mob" style="--mc:${m.coul};--mg:${m.deg || m.coul}"><div class="mob-tete"><img src="${MOB_IMG[k]}" alt="Affiche du mobile ${escM(m.nom)}" loading="lazy"><div><h3>${escM(m.nom)}</h3><small>${escM(m.theme)}</small><p>${escM(m.pct[0])}-${escM(m.pct[1])} % · ${escM(m.reps[0])}-${escM(m.reps[1])} rép. · récup ${escM(m.recup)}</p></div></div><table>${l.map(([a, b]) => `<tr><th>${escM(a)}</th><td>${escM(b)}</td></tr>`).join('')}</table><p class="cap">${escM(m.forme)}</p></div>`;
 }
 function echelleHTML(){ return `<div class="ech">${ECHELLE.map(([n, t, d, c]) => `<div style="background:${c}"><b>${n}</b><span><b>${escM(t)}</b> ${escM(d)}</span></div>`).join('')}</div>`; }

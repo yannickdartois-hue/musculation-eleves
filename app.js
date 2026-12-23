@@ -92,7 +92,10 @@ function rendre(){
   const y = window.scrollY, main = $('main');let anc = null;
   try{if(ANCRE && main.contains(ANCRE)){const sel = selAncre(ANCRE);if(sel)anc = {sel, top:ANCRE.getBoundingClientRect().top}}}catch(e){}
   ANCRE = null;
-  if(!B){cadreEleve();$('nav').hidden = true;$('btMob').hidden = true;$('sous').textContent = 'Lycée Georges Pompidou · CA5 Terminale';$('main').innerHTML = FICHES_LIBRES ? `<button type="button" class="bt" data-act="fichesRetour" style="margin:4px 0 10px">← Retour</button>` + vueFiches() : accueil();return}
+  if(!B){document.body.classList.remove('exo-plein');cadreEleve();$('nav').hidden = true;$('btMob').hidden = true;$('sous').textContent = 'Lycée Georges Pompidou · CA5 Terminale';$('main').innerHTML = FICHES_LIBRES ? `<button type="button" class="bt" data-act="fichesRetour" style="margin:4px 0 10px">← Retour</button>` + vueFiches() : accueil();return}
+  /* v4.00 : écran d'exercice (exo.js) à la place de la séance quand une séquence « Je m'entraîne » est ouverte */
+  const exo = vueExo();document.body.classList.toggle('exo-plein', !!exo);
+  if(exo){$('nav').hidden = true;$('btMob').hidden = true;main.innerHTML = (DEMO ? `<div class="demo-bandeau"><span>👀 <b>Mode démo</b> : rien n'est enregistré.</span><button type="button" class="bt mini" data-act="quitterDemo">Quitter</button></div>` : '') + exo;cadreEleve();return}
   $('sous').textContent = (B.classe ? B.classe + ' · ' : '') + B.e.map(x => prenom(x.nom)).join(' & ');
   $('nav').hidden = false;$('btMob').hidden = false;
   $('nav').innerHTML = ONGLETS.map(([k, i, t]) => `<button type="button" data-onglet="${k}" class="${k === ONGLET ? 'ici' : ''}"><i>${i}</i>${t}</button>`).join('');
@@ -316,7 +319,7 @@ const MODE_RM = {test:'test', direct:'saisie directe', seance:'mise à jour en s
 function suggestionRM(e, at, ex, p){
   if(!ex.real || !p || p.mob !== 'volume' || rmVerrou(e) || ex.rmNon || ex.rmMaj)return null;
   const a = atelier(at), cm = cmDe(e, at), r = ex.real, plus = {12:1, 34:3, 5:5}[ex.rir];
-  if(a.type !== 'charge' || !cm || !plus || !(r.charge > 0) || r.reps < p.reps)return null;
+  if(a.type !== 'charge' || !cm || !plus || !(r.charge > 0) || r.reps < p.reps || r.l || (ex.ressenti || {}).sens === 'douleur')return null;
   const tot = r.reps + plus;if(tot > 15)return null;
   const est = Math.round(r.charge * 36 / (37 - tot) * 2) / 2;
   return est >= cm * 1.05 ? {cm, est, charge:r.charge, reps:r.reps} : null;
@@ -410,7 +413,7 @@ function objetCle(cle, creer){
 function apresRessenti(cle){
   const p = cle.split('.');
   if(p[0] === 'exos'){const ex = sea(EL(), SEANCE).exos[p[1]], pr = prevuDe(EL(), SEANCE, p[1]);
-    if(ex && ex.ressenti && ex.ressenti.note && pr){ex.coh = coherence(pr.mob, ex.ressenti.note, ex.ressenti.sens);majOk(p[1])}}
+    if(ex && ex.ressenti && pr)majCoh(p[1])}
   sauver();
 }
 
@@ -467,30 +470,32 @@ function controleFin(S){
     const s = e.seances[S] || {}, fini = (s.seq && s.seq.fini) || {}, m = [];
     if(!Object.keys(s).length)return {e, m:['rien de rempli']};
     const nf = L.filter(x => !fini[x.k]).map(x => L.indexOf(x) + 1);if(nf.length)m.push('séquence' + (nf.length > 1 ? 's ' : ' ') + nf.join(', ') + ' à terminer');
-    if(n >= SEANCE_MOBILE[0] && Object.values(s.exos || {}).some(x => x && x.real && !(x.ressenti && x.ressenti.note)))m.push('ressenti à noter');
+    if(n >= SEANCE_MOBILE[0] && Object.values(s.exos || {}).some(x => x && x.real && !repondu(x)))m.push('réponses de fin d\'exercice');
     if(n >= SEANCE_MOBILE[0] && !bilanComplet(e, S))m.push('bilan');
     return {e, m}});
 }
 function carteFinCours(S){
   const C = controleFin(S), ok = C.every(c => c.abs || !c.m.length), der = (B.envois || []).filter(x => String(x).startsWith(S + ' QR ') || String(x).startsWith(S + ' EN ')).slice(-1)[0];
-  return `<section class="carte fin-cours${ok ? ' ok' : ''}"><h3>📤 Fin de cours · ${S}</h3><ul class="fin-l">${C.map(c => `<li class="${c.abs ? 'abs' : c.m.length ? 'non' : 'ok'}">${c.abs ? '–' : c.m.length ? '⚠️' : '✓'} <b>${esc(prenom(c.e.nom))}</b> : ${c.abs ? 'absent(e)' : c.m.length ? esc(c.m.join(' · ')) : 'tout est rempli'}${!c.abs && c.m.length && c.e !== EL() ? (() => {const i = B.e.indexOf(c.e), sq = (c.e.seances[S] || {}).seq || {}, k = (sequences(+S.slice(1)).find(x => !(sq.fini || {})[x.k]) || {}).k || (c.m.includes('ressenti à noter') ? 'train' : '');return ` <button type="button" class="bt fin-go" data-tour="${i}" data-tseq="${k}">✏️ Compléter pour ${esc(prenom(c.e.nom))} ▶</button>`})() : ''}</li>`).join('')}</ul>
+  return `<section class="carte fin-cours${ok ? ' ok' : ''}"><h3>📤 Fin de cours · ${S}</h3><ul class="fin-l">${C.map(c => `<li class="${c.abs ? 'abs' : c.m.length ? 'non' : 'ok'}">${c.abs ? '–' : c.m.length ? '⚠️' : '✓'} <b>${esc(prenom(c.e.nom))}</b> : ${c.abs ? 'absent(e)' : c.m.length ? esc(c.m.join(' · ')) : 'tout est rempli'}${!c.abs && c.m.length && c.e !== EL() ? (() => {const i = B.e.indexOf(c.e), sq = (c.e.seances[S] || {}).seq || {}, k = (sequences(+S.slice(1)).find(x => !(sq.fini || {})[x.k]) || {}).k || (c.m.includes('réponses de fin d\'exercice') ? 'train' : '');return ` <button type="button" class="bt fin-go" data-tour="${i}" data-tseq="${k}">✏️ Compléter pour ${esc(prenom(c.e.nom))} ▶</button>`})() : ''}</li>`).join('')}</ul>
    ${ok ? '' : '<p class="small">Complète ce qui manque (30 secondes), puis montre le QR.</p>'}
    <button type="button" class="bt act pleine fin-qr" data-qrseance="${S}">${gristDe() ? '📤 Envoyer au prof' : '▦ Montrer le QR au prof'}</button>${der ? `<p class="small muted">${String(der).startsWith(S + ' EN ') ? 'Déjà envoyée' : 'QR déjà montré'} (${esc(String(der).replace(S + ' QR ', '').replace(S + ' EN ', ''))}). Recommence si le prof te le demande.</p>` : ''}</section>`;
 }
 function etatSeq(e, S){const s = sea(e, S);s.seq = s.seq || {fini:{}};s.seq.fini = s.seq.fini || {};return s.seq}
 function seqOuverte(L, sq){if(sq.ouv !== undefined && (sq.ouv === '' || L.some(x => x.k === sq.ouv)))return sq.ouv;const x = L.find(z => !sq.fini[z.k]);return x ? x.k : ''}
-function ressentiManquant(ids){const ex = sea(EL(), SEANCE).exos || {};return ids.filter(at => ex[at] && ex[at].real && !(ex[at].ressenti && ex[at].ressenti.note)).map(at => atelier(at).nom)}
+/* v4.00 : réponses de fin d'exercice complètes (réserve, sensation, suite) ; un carnet d'avant avec une note sur 10 reste valable */
+const repondu = x => x.rir ? !!((x.ressenti || {}).sens && (x.next || {}).c) || !!(x.ressenti || {}).note : !!(x.ressenti || {}).note;
+function ressentiManquant(ids){const ex = sea(EL(), SEANCE).exos || {};return ids.filter(at => ex[at] && ex[at].real && !repondu(ex[at])).map(at => atelier(at).nom)}
 function exosFaits(ids){const ex = sea(EL(), SEANCE).exos || {};return ids.filter(at => ex[at] && ex[at].real).length}
 /* v6.55 : au moment où l'exercice est fait, dire de tendre le téléphone au coach (s'il est là et n'a pas encore rempli) */
-function rappelCoach(at){const ot = autre();if(+SEANCE.slice(1) < 4 || !ot || absent(ot))return;const ex = (sea(EL(), SEANCE).exos || {})[at];if(!ex || (ex.avis || {}).cle)return;
+function rappelCoach(at){if(document.body.classList.contains('exo-plein'))return;const ot = autre();if(+SEANCE.slice(1) < 4 || !ot || absent(ot))return;const ex = (sea(EL(), SEANCE).exos || {})[at];if(!ex || (ex.avis || {}).cle)return;
   toast('📱 Tends le téléphone à ' + prenom(ot.nom) + ' : à son tour de remplir ton coaching', 4500)}
 function coachManquant(ids){if(+SEANCE.slice(1) < 4 || !autre() || absent(autre()))return [];const ex = sea(EL(), SEANCE).exos || {};return ids.filter(at => ex[at] && ex[at].real && !(ex[at].avis || {}).cle).map(at => atelier(at).nom)}
 function boutonEntrainement(ids){
   const f = exosFaits(ids), r = ids.length - f, cm = coachManquant(ids);
   /* v6.55 : rappel écrit quand le coach n'a pas rempli sa partie */
-  /* 11/12/2026 : le ressenti (1 à 10) sert à comparer les mobiles en S7 : sans lui, le tableau de comparaison reste vide */
+  /* 11/12/2026 : la réserve et la sensation servent à comparer les mobiles en S7 : sans lui, le tableau de comparaison reste vide */
   const rm = +SEANCE.slice(1) >= 4 ? ressentiManquant(ids) : [];
-  if(r <= 0 && rm.length)return {txt:'✓ J\'ai fini mes exercices', ok:true, conf:`Ton ressenti (1 à 10) n'est pas noté pour : ${rm.join(', ')}. Il te servira en S7 pour choisir ton mobile. Terminer quand même ?`, aide:`⚠️ Ressenti à noter (touche un visage) : ${esc(rm.join(', '))}.`};
+  if(r <= 0 && rm.length)return {txt:'✓ J\'ai fini mes exercices', ok:true, conf:`Tu n'as pas répondu aux 3 questions pour : ${rm.join(', ')}. Elles te serviront en S7 pour choisir ton mobile. Terminer quand même ?`, aide:`⚠️ Réserve, sensation et suite à noter : ${esc(rm.join(', '))}.`};
   if(r <= 0 && cm.length)return {txt:'✓ J\'ai fini mes exercices', ok:true, conf:`Le coaching n'est pas rempli pour : ${cm.join(', ')}. Terminer quand même ?`, aide:`⚠️ Coaching à remplir par ${esc(prenom(autre().nom))} : ${esc(cm.join(', '))}.`};
   return r <= 0 ? {txt:'✓ J\'ai fini mes exercices', ok:true} : {txt:`Terminer quand même (${r} exercice${r > 1 ? 's' : ''} non fait${r > 1 ? 's' : ''})`, conf:`${r} exercice(s) ne sont pas notés comme faits. Terminer quand même ?`, aide:'Coche « Fait comme prévu » ou lance le chrono sur chaque exercice.'};
 }
@@ -517,8 +522,8 @@ function sequences(n){
     adapterListe(S);
     const mob = MOBILE_DU_JOUR[S], ids = listeDe(S);
     L.push({k:'train', t:`Je m'entraîne · ${MOBILES[mob].nom}`, obj:`Découvrir le mobile ${MOBILES[mob].nom} (${MOBILES[mob].theme.toLowerCase()}) et ressentir ses effets.`,
-      faire:'Vérifie tes charges, lance le chrono (binôme ou séries), puis note ton ressenti après chaque exercice. Ton partenaire coache.',
-      valid:'chaque exercice noté comme fait, ressenti rempli.', commence:() => exosFaits(ids) > 0,
+      faire:'Vérifie tes charges, lance le chrono (binôme ou séries), puis réponds aux 3 questions après chaque exercice (réserve, sensation, suite). Ton partenaire coache.',
+      valid:'chaque exercice noté comme fait, 3 réponses données.', commence:() => exosFaits(ids) > 0,
       corps:() => carteMobile(mob) + (n === 6 ? carteNiveauPuiss() : '') + carteSansMax(S) + carteReglesListe() + carteRattrapage(ids) + listeExos(LISTES_DEFAUT[S]),
       bouton:() => boutonEntrainement(ids)});
   }
@@ -526,10 +531,10 @@ function sequences(n){
     faire:'Compare les 3 mobiles, choisis le tien et explique pourquoi, puis construis ton projet (3 à 6 exercices) dans l\'onglet Projet.', valid:'mobile choisi et justifié, projet construit (3 exercices au moins).',
     corps:() => carteComparer() + (e.projet && e.projet.exos.length ? `<p class="retour ok">Projet construit : ${e.projet.exos.length} exercices. <button type="button" class="lien" data-onglet="projet">le voir</button></p>` : (e.choix && e.choix.mob ? `<button type="button" class="bt act pleine" data-nouveau-projet="${e.choix.mob}" data-vers="projet">🎯 Construire mon projet</button>` : `<button type="button" class="bt act pleine" data-onglet="projet">🎯 Construire mon projet</button>`)),   /* 11/12/2026 : mobile déjà choisi ici → le projet s'ouvre directement (avant : il fallait toucher le mobile une 2e fois) */
     commence:() => !!(e.choix && e.choix.mob), bouton:() => !(e.projet && e.projet.exos.length >= 3) ? {txt:'Construis d\'abord ton projet (3 exercices au moins)', bloque:true}
-      : !justifOk(e) ? {txt:'Écris d\'abord pourquoi tu choisis ce mobile', bloque:true} : {txt:'✓ Mon projet est prêt', ok:true}});   /* 11/12/2026 : justification obligatoire */
+      : !justifOk(e) ? {txt:(e.choix && e.choix.pourquoi) ? 'Explique un peu plus ton choix (une phrase)' : 'Écris d\'abord pourquoi tu choisis ce mobile', bloque:true} : {txt:'✓ Mon projet est prêt', ok:true}});   /* 11/12/2026 : justification obligatoire */
   if(n >= SEANCE_PROJET && n < SEANCE_EVAL){
     const pr = e.projet, ids = pr && pr.exos.length ? jourDe(e, S) : [];
-    L.push({k:'train', t:'Je m\'entraîne · mon projet', obj:'Réaliser ton programme et observer si tes sensations correspondent à ton mobile.', faire:'Choisis tes 3 exercices du jour, lance le chrono, note tes ressentis. Ton partenaire coache.',
+    L.push({k:'train', t:'Je m\'entraîne · mon projet', obj:'Réaliser ton programme et observer si tes sensations correspondent à ton mobile.', faire:'Choisis tes 3 exercices du jour, lance le chrono, réponds aux 3 questions. Ton partenaire coache.',
       valid:'tes 3 exercices notés comme faits.', commence:() => exosFaits(ids) > 0,
       corps:() => !pr || !pr.exos.length ? (n === SEANCE_PROJET && !(e.choix && e.choix.mob)   /* 11/12/2026 : le partenaire arrivé ici par « Passer à … » n'a pas encore comparé ni justifié son choix */
           ? `<section class="carte act"><h3>🎯 Choisis d'abord ton mobile</h3><p>Compare tes 3 mobiles et dis pourquoi tu choisis le tien.</p><button type="button" class="bt act" data-seqgo="choix">Choisir mon mobile</button></section>`
@@ -547,7 +552,7 @@ function sequences(n){
     L.push({k:'bilan', t:'Je fais mon bilan', obj:'Observer, analyser et réguler : savoir quoi changer la prochaine fois.',
       faire:'Réponds en touchant les choix (30 secondes). C\'est ton bilan à toi, même en binôme.', valid:'les questions OBSERVER, ANALYSER et RÉGULER remplies.',
       commence:() => !!sea(e, S).bilan,
-      corps:() => carteBilan() + (n >= SEANCE_PROJET && n < SEANCE_EVAL && sea(e, S).ajust && Object.keys(sea(e, S).ajust).length ? carteAjustements() : '') + (n >= SEANCE_PROJET ? carteAnalyse() : '') + (n === SEANCE_MOBILE[1] ? carteEchelle() : '') + (n >= 4 && n <= 8 ? carteAfl() : ''),
+      corps:() => carteBilan() + (n >= SEANCE_PROJET && n < SEANCE_EVAL && sea(e, S).ajust && Object.keys(sea(e, S).ajust).length ? carteAjustements() : '') + (n >= SEANCE_PROJET ? carteAnalyse() : '') + (n === SEANCE_MOBILE[1] ? carteRepere(e) : '') + (n >= 4 && n <= 8 ? carteAfl() : ''),
       bouton:() => bilanComplet(e, S) ? {txt:'✓ Valider mon bilan', ok:true} : {txt:'Valider mon bilan', bloque:true, aide:'Réponds d\'abord à chaque question.'}});
   }
   return L;
@@ -595,7 +600,7 @@ function carteEchauffement(s1){   // v3.0 : échauffement guidé en 5 parties, c
    <p class="small"><a class="lien small" href="fiche-echauffement-musculation.pdf" target="_blank" rel="noopener">📄 Fiche illustrée (PDF)</a></p>
    <div class="wtimer" id="wtimer"${WT ? '' : ' hidden'}><span id="wtt">0:00</span><button type="button" class="bt mini" data-wta="stop">Arrêter</button></div>
    ${parts}
-   <details class="wdet renf"${OUV_ECH.has('renf') ? ' open' : ''} data-wdet="renf"><summary>💪 Exercices au poids du corps (facultatifs)</summary><p class="small muted">Pompes, gainage, abdominaux : en complément, si tu as le temps. Ils ne comptent pas dans les 4 étapes.</p><div class="wgrid">${renf.map(id => carte(id)).join('')}</div></details>
+   <details class="wdet renf"${OUV_ECH.has('renf') ? ' open' : ''} data-wdet="renf"><summary>💪 Exercices au poids du corps (facultatifs)</summary><p class="small muted">Pompes, gainage, abdominaux : en complément, si tu as le temps. Ils ne comptent pas dans les 3 étapes.</p><div class="wgrid">${renf.map(id => carte(id)).join('')}</div></details>
    <div class="rangee" style="margin-top:8px"><button type="button" class="bt mini" data-act="pouls">❤️ Prendre mon pouls</button>${ech.pouls ? `<b>${ech.pouls} puls/min</b>` : ''}</div>
    ${(() => {const ks = autresPresents();if(!ks.length)return '';
      /* v2.33 : bouton toujours visible (grisé tant que rien n'est coché), en bas de la carte, juste au-dessus de « Terminer l'échauffement » */
@@ -659,9 +664,14 @@ function ouvrirFiche(id){
    La liste du professeur est adaptée UNE fois (remplacement par un exercice de la même zone, avec charge max pour les deux, pas déjà fait),
    puis enregistrée comme liste du binôme : elle ne bouge plus ensuite (les séances suivantes s'appuient dessus). */
 const sansMaxPour = (at, S) => atelier(at).type === 'charge' ? B.e.filter(e => !absent(e, S) && !cmDe(e, at)) : [];
+/* v4.00 : un binôme qui avait déjà commencé la S5 ou la S6 avec les listes d'avant garde ces exercices (sinon ils disparaîtraient de l'écran) */
+function garderListesAvant(b){if(!b || !b.e)return;b.listes = b.listes || {};['S4', 'S5', 'S6'].forEach(S => {if(b.listes[S])return;
+  const faits = new Set(b.e.flatMap(e => Object.entries((e.seances[S] || {}).exos || {}).filter(([, x]) => x && x.real).map(([at]) => at)));
+  if([...faits].some(at => !LISTES_DEFAUT[S].includes(at)) && [...faits].every(at => LISTES_AVANT_V4[S].includes(at)))b.listes[S] = LISTES_AVANT_V4[S].slice()})}
 function adapterListe(S){
+  garderListesAvant(B);
   if(!B || DEMO || S !== SEANCE || (B.listes && B.listes[S]) || !LISTES_DEFAUT[S])return;
-  const base = LISTES_DEFAUT[S].slice(), avant = S === 'S5' ? listeDe('S4') : S === 'S6' ? listeDe('S4').concat(listeDe('S5')) : [];
+  const base = LISTES_DEFAUT[S].slice(), avant0 = S === 'S5' ? listeDe('S4') : S === 'S6' ? listeDe('S4').concat(listeDe('S5')) : [], avant = avant0.filter(at => at !== REPERE);   /* l'exercice repère revient aux 3 séances */
   const mauvais = at => sansMaxPour(at, S).length || avant.includes(at);   // sans charge max, ou déjà fait (liste adaptée d'une séance précédente)
   if(!base.some(mauvais))return;
   const plusTard = Object.entries(LISTES_DEFAUT).filter(([k]) => +k.slice(1) > +S.slice(1)).flatMap(([, v]) => v);
@@ -678,29 +688,25 @@ function adapterListe(S){
   if(reglesListe(S).err.some(x => !/charge max/.test(x))){delete B.listes[S];return}   // liste adaptée non conforme : on garde celle du professeur
 B.listesAuto = B.listesAuto || {};B.listesAuto[S] = rempl;sauver();
 }
+/* 22/12/2026 : l'alerte ne parle plus que des exercices DU JOUR (avant : la liste de tous les ateliers sans charge max) ; elle est dans « À corriger avant de commencer ».
+   Ici, seulement un mot si la liste a été adaptée. */
 function carteSansMax(S){
-  const pres = B.e.filter(e => !absent(e, S)), atC = ATELIERS.filter(a => a.type === 'charge' && a.menu && a.n);
-  const lignes = pres.map(e => [e, atC.filter(a => !cmDe(e, a.id))]).filter(([, m]) => m.length);
   const R = (B.listesAuto || {})[S] || [];
-  if(!lignes.length && !R.length)return '';
-  return `<section class="carte alerte-c"><h3>⚠️ Charges max manquantes</h3>
-   ${lignes.map(([e, m]) => `<p><b>${esc(prenom(e.nom))}</b>, tu n'as pas encore de charge max sur <b>${m.length} atelier${m.length > 1 ? 's' : ''}</b> : ${m.map(a => esc(a.nom)).join(', ')}.</p>`).join('')}
-   ${R.length ? `<p class="small">Ces ateliers sont évités quand c'est possible. Exercice${R.length > 1 ? 's' : ''} remplacé${R.length > 1 ? 's' : ''} : ${R.map(([a, b]) => `${esc(atelier(a).nom)} → <b>${esc(atelier(b).nom)}</b>`).join(' · ')}.</p>` : `<p class="small">Évite ces ateliers tant que la charge max n'est pas trouvée.</p>`}
-   <p class="small muted">Pour la trouver : onglet <b>Charges max</b> → test 10 RM (5 min environ), en début de séance ou quand ton professeur le demande.</p></section>`;
+  return R.length ? `<p class="small muted">Adapté à vos charges max : ${R.map(([a, b]) => `${esc(atelier(a).nom)} → <b>${esc(atelier(b).nom)}</b>`).join(' · ')}.</p>` : '';
 }
 
 const listeDe = S => (B.listes && B.listes[S]) || LISTES_DEFAUT[S] || [];
-const dejaFait = at => SEANCE === 'S5' ? listeDe('S4').includes(at) : SEANCE === 'S6' ? listeDe('S4').concat(listeDe('S5')).includes(at) : false;
+const dejaFait = at => at === REPERE ? false : SEANCE === 'S5' ? listeDe('S4').includes(at) : SEANCE === 'S6' ? listeDe('S4').concat(listeDe('S5')).includes(at) : false;
 function reglesListe(S){
   const l = listeDe(S), err = [], ok = [];
   if(l.length < 3 || l.length > 4)err.push(`3 ou 4 exercices (vous en avez ${l.length}).`);
   const z = new Set(l.map(at => atelier(at).zone));if(!z.has('haut') || !z.has('bas'))err.push('Au moins un exercice du haut et un du bas du corps.');
-  if(S === 'S5'){const d = l.filter(at => listeDe('S4').includes(at));if(d.length)err.push(`Interdit : déjà fait en S4 (${d.map(at => atelier(at).nom).join(', ')}). Changez-le.`);else ok.push('Tous différents de la S4 ✓')}
+  if(S === 'S5'){const d = l.filter(at => at !== REPERE && listeDe('S4').includes(at));if(d.length)err.push(`Interdit : déjà fait en S4 (${d.map(at => atelier(at).nom).join(', ')}). Changez-le.`);else ok.push(l.includes(REPERE) ? 'Exercice repère, puis des exercices nouveaux ✓' : 'Tous différents de la S4 ✓')}
   /* 11/12/2026 (demande du prof) : S4, S5 et S6 sur des ateliers tous différents ; à partir de la S7, choix libre */
-  if(S === 'S6'){const av = listeDe('S4').concat(listeDe('S5')), d = l.filter(at => av.includes(at));if(d.length)err.push(`Interdit : déjà fait en S4 ou S5 (${d.map(at => atelier(at).nom).join(', ')}). Changez-le.`);else ok.push('Tous différents de la S4 et de la S5 ✓')}
+  if(S === 'S6'){const av = listeDe('S4').concat(listeDe('S5')), d = l.filter(at => at !== REPERE && av.includes(at));if(d.length)err.push(`Interdit : déjà fait en S4 ou S5 (${d.map(at => atelier(at).nom).join(', ')}). Changez-le.`);else ok.push(l.includes(REPERE) ? 'Exercice repère, puis des exercices nouveaux ✓' : 'Tous différents de la S4 et de la S5 ✓')}
   /* en S4 et S5 : garder assez d'ateliers de Puissance (au moins 3, dont un du haut et un du bas) pour pouvoir faire la S6 */
-  if(S === 'S4' || S === 'S5'){const pris = new Set(l.concat(S === 'S5' ? listeDe('S4') : [])), r6 = dispoPour('puiss').filter(a => !pris.has(a.id)), zz = new Set(r6.map(a => a.zone));
-    if(r6.length < 3 || !zz.has('haut') || !zz.has('bas'))err.push(`Il ne resterait plus assez d’exercices de Puissance pour la S6 (il en faut 3 nouveaux, dont un du haut du corps). Gardez pour la S6 au moins un de ceux-ci : ${dispoPour('puiss').filter(a => a.zone === 'haut' && l.includes(a.id)).map(a => a.nom).join(', ')}.`)}
+  if(S === 'S4' || S === 'S5'){const pris = new Set(l.concat(S === 'S5' ? listeDe('S4') : [])), r6 = dispoPour('puiss').filter(a => a.id === REPERE || !pris.has(a.id)), zz = new Set(r6.map(a => a.zone));
+    if(r6.length < 3 || !zz.has('haut') || !zz.has('bas'))err.push(`Il ne resterait plus assez d’exercices de Puissance pour la S6 (il en faut 3 nouveaux, dont un du haut du corps). Gardez pour la S6 au moins un de ceux-ci : ${dispoPour('puiss').filter(a => a.zone === 'haut' && a.id !== REPERE && l.includes(a.id)).map(a => a.nom).join(', ')}.`)}
   B.e.forEach(e => {const sans = l.filter(at => atelier(at).type === 'charge' && !cmDe(e, at));if(sans.length)err.push(`${prenom(e.nom)} n'a pas de charge max sur : ${sans.map(at => atelier(at).nom).join(', ')}.`)});
   return {err, ok};
 }
@@ -709,18 +715,18 @@ function reglesListe(S){
 function boutonsListe(ids){const finis = ids.every(at => etatBin(at).tous), plein = ids.length >= 4;
   return `<div class="liste-bt">${finis && !plein ? '<p class="retour ok">✓ Vos exercices sont faits. Il reste du temps ? Ajoutez-en un 4e.</p>' : ''}
    <div class="rangee">${plein ? '' : `<button type="button" class="bt ${finis ? 'act' : ''}" data-act="ajouterExo">＋ Ajouter un exercice</button>`}<button type="button" class="bt" data-act="changerListe">🔄 Changer un exercice</button></div>
-   ${plein ? '<p class="small muted">4 exercices : c’est le maximum pour une séance.</p>' : '<p class="small muted">Attention : un exercice fait aujourd’hui ne pourra plus être choisi aux séances suivantes (S4, S5, S6 tous différents).</p>'}</div>`}
+   ${plein ? '<p class="small muted">4 exercices : c’est le maximum pour une séance.</p>' : '<p class="small muted">Un exercice fait aujourd’hui ne pourra plus être choisi en S4, S5 et S6, sauf l’exercice repère (${esc(atelier(REPERE).nom.toLowerCase())}).</p>'}</div>`}
 function choixExosHTML(){
   const S = SEANCE, auto = !!(B.listesAuto && B.listesAuto[S]), perso = !!(B.listes && B.listes[S]) && !(B.listesAuto && B.listesAuto[S]), av = S === 'S5' ? 'de la S4' : S === 'S6' ? 'de la S4 et de la S5' : '';
   return `<details class="choix-exos"><summary>📋 ${perso ? 'Exercices choisis par votre binôme' : auto ? 'Exercices adaptés à vos charges max' : 'Exercices proposés par ton professeur'} : <u>pourquoi ceux-là ?</u></summary><ul class="ats small">
    <li>${perso ? 'Votre binôme a modifié la liste proposée par le professeur.' : auto ? 'La liste du professeur a été adaptée : un exercice sans charge max pour l’un de vous a été remplacé par un exercice de la même zone.' : 'Ton professeur propose 3 exercices : au moins un pour le <b>haut</b> et un pour le <b>bas du corps</b>.'}</li>
    <li>Le binôme peut <b>en changer</b>, en gardant : 3 ou 4 exercices, au moins un du haut et un du bas, et une charge max pour chacun de vous deux.</li>
-   ${av ? `<li>Ils doivent être <b>différents ${av}</b>.</li>` : '<li>Les exercices de la S4, de la S5 et de la S6 seront tous différents.</li>'}
+   ${av ? `<li>Ils doivent être <b>différents ${av}</b>, sauf l’<b>exercice repère</b> (${esc(atelier(REPERE).nom.toLowerCase())}) : le même aux 3 séances, pour comparer les mobiles.</li>` : `<li>Les exercices de la S4, de la S5 et de la S6 seront différents, sauf l’<b>exercice repère</b> (${esc(atelier(REPERE).nom.toLowerCase())}), pour comparer les mobiles.</li>`}
    <li>Chaque exercice se fait avec les réglages du mobile du jour (séries, répétitions, % de ta charge max).</li></ul>
    <button type="button" class="bt mini" data-act="changerListe">Changer un exercice</button></details>`;
 }
 function carteReglesListe(){const r = reglesListe(SEANCE);
-  return r.err.length ? `<section class="carte alerte-c"><h3>⚠️ À corriger avant de commencer</h3><ul class="ats small">${r.err.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button type="button" class="bt act" data-act="changerListe">Changer les exercices</button></section>` : r.ok.length ? `<p class="retour ok">${r.ok.map(esc).join(' · ')}</p>` : ''}
+  return r.err.length ? `<section class="carte alerte-c"><h3>⚠️ À corriger avant de commencer</h3><ul class="ats small">${r.err.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${r.err.some(t => /charge max/.test(t)) ? '<p class="small">Change l’exercice, ou trouve la charge : onglet <b>Charges max</b> → test 10 RM (5 min environ).</p>' : ''}<button type="button" class="bt act" data-act="changerListe">Changer les exercices</button></section>` : r.ok.length ? `<p class="retour ok">${r.ok.map(esc).join(' · ')}</p>` : ''}
 /* S6 : niveau de puissance (découverte pour tous, confirmé débloqué par le professeur avec son QR) */
 function carteNiveauPuiss(){
   const e = EL(), c = MOBILES.puiss.couples;
@@ -791,7 +797,7 @@ function choixBinome(pref){
     return `<label class="ch">${esc(prenom(e.nom))}</label><select id="cb${i}">${l.map(at => `<option value="${at}"${at === def ? ' selected' : ''}>${esc(atelier(at).nom)}${s[at] && s[at].real ? ' ✓ fait' : ''}</option>`).join('')}</select>`};
   fenetre(`<div class="rangee" style="justify-content:space-between"><h3>⏱ Chrono binôme</h3><button type="button" class="bt mini" data-act="fermerFen">Fermer</button></div>
    <p class="small">Choisissez l'exercice de chacun. ${prenom(B.e[0].nom)} commence.</p>${B.e.slice(0, 2).map(opt).join('')}
-   ${B.e.slice(0, 2).every(e => exosEleve(e).length) ? `<button type="button" class="bt act pleine" data-act="goBinome" style="margin-top:12px">▶ Lancer</button>` : ''}`);
+   ${B.e.slice(0, 2).every(e => exosEleve(e).length) ? `<button type="button" class="bt act pleine" data-act="goBinome" style="margin-top:12px">▶ Lancer</button>` : pref ? `<button type="button" class="bt act pleine" style="margin-top:12px" data-x="seul" data-at="${pref}">▶ Chrono pour ${esc(prenom(EL().nom))} seul(e)</button>` : ''}`);   /* v4.00 : plus d'impasse quand le partenaire n'a pas encore de projet */
 }
 function lancerBinome(force){
   const ats = Array.isArray(force) ? force : $('cbm') ? [$('cbm').value, $('cbm').value] : [$('cb0').value, $('cb1').value];
@@ -812,7 +818,7 @@ function lancerBinome(force){
     E2.forEach((e, i) => {const at = ats[i], s = sea(e, SEANCE);s.exos = s.exos || {};const x = s.exos[at] = s.exos[at] || {}, p = prevuDe(e, SEANCE, at);
       if(r.faites[i] > 0)x.real = {series:r.faites[i], reps:p ? p.reps : 10, charge:p && p.charge ? p.charge.charge : null, niv:p ? p.niv : null, diff:!!(p && r.faites[i] !== p.series), ...repsFaites(r.reps && r.reps[i])};
       if(r.cle[i]){x.avis = x.avis || {signes:[], conseil:''};x.avis.par = E2[1 - i].nom;x.avis.cle = r.cle[i]}});
-    sauver();rendre();toast('Enregistré pour vous deux : notez vos ressentis et vos conseils.')}});
+    sauver();rendre();if(!document.body.classList.contains('exo-plein'))toast('Enregistré pour vous deux : répondez aux questions.')}});
 }
 /* v6.0 : rappel court des attendus du mobile, affiché pendant le chrono */
 /* 18/12/2026 (demande du prof) : dans le chrono, le rappel du mobile en liste à points, plus lisible qu'une longue phrase */
@@ -825,9 +831,9 @@ function rappelMobile(mob){const M = MOBILES[mob];return M ? `${M.nom} (${M.them
 /* 22/12/2026 : répétitions réellement faites → l = détail par série, reps = moyenne arrondie (ce que lisent les autres écrans) ; rien si tout a été fait */
 function repsFaites(l){return l && l.length ? {l:l.slice(), reps:Math.round(l.reduce((a, b) => a + b, 0) / l.length), diff:true} : {}}
 const reelDetail = r => r.l ? `${r.series} séries : ${r.l.join(' · ')}` : `${r.series} séries × ${r.reps}`;
-function lancerChrono(at){
+function lancerChrono(at, seul){
   /* v2.65 : partenaire présent → le chrono binôme (les deux élèves à l'écran), exercice déjà choisi ; seul → chrono des séries */
-  if(B.e.length > 1 && P < 2 && B.e.slice(0, 2).every(x => !absent(x)) && window.MinuteurM && MinuteurM.binome)return choixBinome(at);
+  if(!seul && B.e.length > 1 && P < 2 && B.e.slice(0, 2).every(x => !absent(x)) && window.MinuteurM && MinuteurM.binome)return choixBinome(at);
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at);if(!p)return toast('Pas de paramètres prévus pour cet exercice.');
   const M = MOBILES[p.mob] || {}, aut = autre();
   const ch = p.charge && p.charge.charge ? fmtKg(p.charge.charge) : (a.type === 'variante' && a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
@@ -925,7 +931,7 @@ function carteSitue(){
   const m = suggestion(r);
   return `<section class="carte act"><h3>Je me situe · ${esc(prenom(e.nom))}</h3>
    ${QUESTIONS.map(Q => `<p><b>${esc(Q.q)}</b></p><div class="chips">${Q.o.map(o => {const [k, t] = Array.isArray(o) ? o : [o, o];const on = Q.multi ? (r[Q.k] || []).includes(k) : r[Q.k] === k;return `<button type="button" class="${on ? 'ici' : ''}" data-situe="${Q.k}" data-v="${esc(k)}"${Q.multi ? ' data-multi="1"' : ''}>${esc(t)}</button>`}).join('')}</div>`).join('')}
-   ${m ? `<p class="retour ok">Mobile suggéré : <b>${MOBILES[m].nom}</b> (${MOBILES[m].theme}). Tu les essaieras tous les trois (S4 à S6) avant de choisir en S6.</p>` : ''}</section>`;
+   ${m ? `<p class="retour ok">Mobile suggéré : <b>${MOBILES[m].nom}</b> (${MOBILES[m].theme}). Tu les essaieras tous les trois (S4 à S6) avant de choisir en S7.</p>` : ''}</section>`;
 }
 /* ---------- Test 10 RM ---------- */
 /* ---------- v6.0 : absences et rattrapage (suivi individuel) ---------- */
@@ -1146,7 +1152,8 @@ function rendreTest(){
   } else if(T.phase === 'recup'){
     /* v6.30 : écran de récupération en 3 étapes, dans l'ordre où l'élève les vit (plus lisible) */
     const R = [['5', '5 ou plus', 'trop facile'], ['24', '2 à 4', 'presque'], ['01', '0 ou 1', 'c’est mon maximum']];
-    const part = iPartenaire(T.el) >= 0 ? prenom(B.e[iPartenaire(T.el)].nom) : '';
+    /* v4.00 : le partenaire qui a déjà trouvé sa charge ici n'est plus appelé (« Au tour de… » relançait un test complet) */
+    const ip = iPartenaire(T.el), part = ip >= 0 && (TS[ip] || !B.e[ip].rm[T.at]) ? prenom(B.e[ip].nom) : '';
     h += `<p class="retour ok rec-titre">✓ Série réussie : <b>10 répétitions à ${fmtKg(T.base)}</b></p>
      <div class="rec-chrono"><span>⏱ Récupération</span><b class="chrono" id="tChrono">${(r => Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'))(Math.max(0, Math.round(((T.recupFin || Date.now()) - Date.now()) / 1000)))}</b></div>
      ${T.reserve ? `<div class="rec-q1"><span><span class="rec-n">1</span> Encore possible : <b>${R.find(x => x[0] === T.reserve)[1]}</b></span><button type="button" class="lien" data-act="tReserveRaz">changer</button></div>` : `<section class="rec-etape"><h4><span class="rec-n">1</span>Combien de répétitions propres aurais-tu encore pu faire ?</h4>
@@ -1245,24 +1252,25 @@ function svgQR(txt){const q = qrcode(0, 'M');q.addData(txt);q.make();return q.cr
 const RM_COURT = r => {const h = (r.hist || []).map(x => [x.cm, x.S || '', x.date || '', x.mode || '']);return [r.cm, r.dix || 0, r.mode || '', r.S || '', r.date || '', h, ...(r.min ? [1] : [])]};
 function donneesSeance(e, S){
   const s = JSON.parse(JSON.stringify(e.seances[S] || {}));delete s.seq;
+  Object.values(s.exos || {}).forEach(x => {if(x){delete x.coh;delete x.stopVu;delete x.vu;if(x.next){delete x.next.avant;delete x.next.ok}if(x.avis){if(!(x.avis.signes || []).length)delete x.avis.signes;if(!x.avis.conseil)delete x.avis.conseil;delete x.avis.rien}if(x.real){if(x.real.niv == null)delete x.real.niv;if(!x.real.diff)delete x.real.diff}}});   /* v4.00 : l'outil prof recalcule la cohérence ; son texte grossissait le QR (2 QR au lieu d'un) */
   const o = {e:e.nom, D:s, rm:{}};
   Object.entries(e.rm || {}).forEach(([at, r]) => {if(r && r.cm)o.rm[at] = RM_COURT(r)});
   if(absent(e, S))o.ab = 1;
   if(e.barre && Object.keys(e.barre).length)o.br = e.barre;   /* 12/12/2026 : barre de 6 kg aux ateliers 10 et 13 */
-  if(+S.slice(1) >= SEANCE_PROJET){if(e.projet)o.pr = e.projet;if(e.choix)o.ch = e.choix;const aj = (e.ajust || []).filter(a => a.S === S);if(aj.length)o.aj = aj}
+  if(+S.slice(1) >= SEANCE_PROJET){if(e.projet)o.pr = Object.assign({}, e.projet, {exos:e.projet.exos.map(z => {const y = Object.assign({}, z);delete y.repris;if(y.niv == null)delete y.niv;return y})});if(e.choix)o.ch = e.choix;const aj = (e.ajust || []).filter(a => a.S === S && a.pourquoi);if(aj.length)o.aj = aj}
   if(e.afl && (e.afl.rep || e.afl.role))o.af = e.afl;
   if(e.tirage && S === 'S9')o.ti = e.tirage.l;
   if(e.echelle && Object.values(e.echelle).some(Boolean))o.ec = e.echelle;   /* 17/12/2026 : son échelle de mots, lue par l'outil prof */
   return o;
 }
-const QR_MAX = 900;
+const QR_MAX = 900, QR_MAX_UN = 1050;   /* v4.00 : un seul QR un peu plus serré (121 carrés au lieu de 113) plutôt qu'un 2e QR presque vide en S7, S8 et S9 */
 async function qrsSeance(S){
   const ts = Math.round(Date.now() / 1000), o = {a:'MUS', v:1, t:'G', c:B.classe || '', s:S, d:jour(), ts, id:B.id.slice(0, 8) + S + ts.toString(36), b:B.id, R:B.e.map(e => donneesSeance(e, S))};
   if(B.listes && B.listes[S])o.l = B.listes[S];
   let txt = await chaineQR(o);
   if(txt.length > QR_MAX){const o2 = JSON.parse(JSON.stringify(o));o2.R.forEach((r, i) => {const e = B.e[i];Object.keys(r.rm).forEach(at => {const x = e.rm[at] || {};if(x.S !== S && !(x.hist || []).some(h => h.S === S))delete r.rm[at]})});o2.rmc = 1;
     const t2 = await chaineQR(o2);if(t2.length < txt.length)txt = t2}   /* v1.6 : un trinôme tient presque toujours en un seul QR */
-  if(txt.length <= QR_MAX)return [txt];
+  if(txt.length <= QR_MAX_UN)return [txt];
   const n = Math.ceil(txt.length / QR_MAX), k8 = o.id.slice(-6), L = [];
   for(let i = 0;i < n;i++)L.push(`MUSP:${k8}:${i + 1}/${n}:` + txt.slice(i * QR_MAX, (i + 1) * QR_MAX));
   return L;
@@ -1342,7 +1350,8 @@ function listeExos(ids, projet){
   const pres = B.e.slice(0, 2).filter(x => !absent(x));
   /* v2.66 : un seul chrono — le bouton « ⏱ Chrono » de chaque exercice (binôme si le partenaire est là, seul sinon) ; plus de « Lancer le chrono binôme » en haut */
   const bin = B.e.length > 1 && pres.length < 2 ? `<p class="small muted">Partenaire absent : le bouton « ⏱ Chrono » de chaque exercice lance ton chrono seul.</p>` : '';
-  return bin + `<h3 style="margin-top:16px">Les exercices · <span class="ex-qui" style="--ce:${B.e.length > 1 ? COUL_EL[P] || COUL_EL[0] : 'inherit'}">${esc(prenom(e.nom))}</span></h3>${projet ? '' : choixExosHTML()}` + (() => {const cle = s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0], o = +S.slice(1) >= 4 ? ids.filter(at => !etatBin(at).tous).concat(ids.filter(at => etatBin(at).tous)) : ids;   /* 17/12/2026 : ateliers faits par le binôme en bas */
+  const simple = +S.slice(1) >= 4 && CLASSIQUE && exoPossible() ? `<button type="button" class="bt act pleine" data-x="simple">← Revenir à l'écran simple</button>` : '';   /* v4.00 */
+  return simple + bin + `<h3 style="margin-top:16px">Les exercices · <span class="ex-qui" style="--ce:${B.e.length > 1 ? COUL_EL[P] || COUL_EL[0] : 'inherit'}">${esc(prenom(e.nom))}</span></h3>${projet ? '' : choixExosHTML()}` + (() => {const cle = s.exCle && ids.includes(s.exCle) ? s.exCle : ids[0], o = +S.slice(1) >= 4 ? ids.filter(at => !etatBin(at).tous).concat(ids.filter(at => etatBin(at).tous)) : ids;   /* 17/12/2026 : ateliers faits par le binôme en bas */
     return o.map(at => carteExo(at, at === cle)).join('')})() + (+S.slice(1) >= 4 && +S.slice(1) <= 6 ? boutonsListe(ids) : '');
 }
 const OUVERT = new Set();   // fiches terminées rouvertes à la main
@@ -1406,13 +1415,13 @@ function niveauCoach(){return NIV_COACH_M[SEANCE] || 1}
 function coachFini(ex, estCle){const av = ex.avis || {};return av.cle === '1' || (av.cle === '0' && !!(av.conseil || '').trim())}
 function ficheFinie(ex, p, aut, estCle){
   const nx = ex.next || {}, av = ex.avis || {}, niv = niveauCoach();
-  const moi = ex.ressenti && ex.ressenti.note && ex.rir && nx.c;   /* 18/12/2026 : ressenti, réserve et suite pour chaque exercice */
+  const moi = ex.ressenti && (ex.ressenti.sens || ex.ressenti.note) && ex.rir && nx.c;   /* v4.00 : réserve, sensation et suite pour chaque exercice */
   const coach = !aut || coachFini(ex, estCle);
   return !!(moi && coach);
 }
 function resumeFiche(at, ex, p){
   const nx = ex.next || {}, av = ex.avis || {}, rq = RIR_Q.find(q => q[0] === ex.rir) || [], nq = NEXT_Q.find(q => q[0] === nx.c) || [];
-  return `<button type="button" class="resume" data-ouvrir="${at}"><span class="rN" style="background:${couleurNote(ex.ressenti.note)}">${ex.ressenti.note}</span><span>réserve ${esc(rq[1] || '')} · <b>${esc(nq[1] || '')}</b>${av.conseil ? `<br><small>Coach : ${av.cle === '0' ? 'point clé à revoir · ' : ''}« ${esc(av.conseil)} »</small>` : ''}</span><span class="small">✎</span></button>`;
+  return `<button type="button" class="resume" data-ouvrir="${at}"><span>${ex.coh ? (ex.coh.stop ? '⛔' : ex.coh.ok ? '✅' : '⚠️') : '✓'}</span><span>réserve ${esc(rq[1] || '')} · ${esc((SENSATIONS.find(z => z[0] === ex.ressenti.sens) || [])[1] || '')} · <b>${esc(nq[1] || '')}</b>${av.conseil ? `<br><small>Coach : ${av.cle === '0' ? 'point clé à revoir · ' : ''}« ${esc(av.conseil)} »</small>` : ''}</span><span class="small">✎</span></button>`;
 }
 /* séance précédente sur le même atelier : conseil et objectif du coach */
 function precedent(at){const n = +SEANCE.slice(1), e = EL();for(let k = n - 1;k >= 4;k--){const x = ((e.seances['S' + k] || {}).exos || {})[at];if(x && x.avis && (x.avis.conseil || (x.avis.obj && x.avis.obj.k)))return {S:'S' + k, x}}return null}
@@ -1426,16 +1435,17 @@ function rappelPrec(at, ex){
    ressenti 1-10, sensation, réserve, puis la suite en une touche parmi trois. Plus de mots, plus de message « dis pourquoi ». */
 const SUITE3 = [['chargeM', '⬇️ Plus léger'], ['garde', '= Pareil'], ['chargeP', '⬆️ Plus lourd']];
 function carteMoi(at, ex, p, estCle){
-  const e = EL(), r = ex.ressenti || {}, nx = ex.next || {}, coh = ex.coh;
-  /* 19/12/2026 (lisibilité) : une question à la fois ; une question répondue devient une ligne résumée qu'on touche pour la changer */
+  /* v4.00 : plus de note sur 10 ; 1. réserve, 2. sensation, 3. suite. Une question à la fois ; une question répondue devient une ligne qu'on touche pour la changer. */
+  const e = EL(), r = ex.ressenti || {}, nx = ex.next || {}, coh = ex.coh, va = atelier(at).type === 'variante';
   const res = (k, txt) => `<button type="button" class="qres" data-ouvrir="${k}"><span>✓</span><span>${txt}</span><span class="small">✎</span></button>`;
-  const sl = r.sens ? ((SENSATIONS.find(z => z[0] === r.sens) || [])[1] || '') : '', rq = (RIR_Q.find(q => q[0] === ex.rir) || [])[1] || '';
-  const q1 = !r.note || (!r.sens && !ex.rir) || OUVERT.has('q1-' + at), q2 = !!r.note && (!ex.rir || OUVERT.has('q2-' + at)), voir3 = !!r.note && !!ex.rir;
+  const sl = (SENSATIONS.find(z => z[0] === r.sens) || [])[1] || '', rq = (RIR_Q.find(q => q[0] === ex.rir) || [])[1] || '';
+  const q1 = !ex.rir || OUVERT.has('q1-' + at), q2 = !!ex.rir && (!r.sens || OUVERT.has('q2-' + at)), voir3 = !!ex.rir && !!(r.sens || r.note);
+  const sg = voir3 ? suggestionRM(e, at, ex, p) : null;
   return `<div class="bcm moi"><h4><span>✎</span> Fin de l'exercice · ${esc(prenom(e.nom))}</h4>
-   ${q1 ? `<p class="bti">1. Mon ressenti</p>${ressentiHTML('exos.' + at + '.ressenti', r, true, false)}` : res('q1-' + at, `1. Ressenti : <b>${r.note}/10</b>${sl ? ' · ' + esc(sl) : ''}${p && MOBILES[p.mob] ? ` <small class="muted">(visé ${MOBILES[p.mob].ressenti.join(' à ')})</small>` : ''}`)}${coh && coh.stop ? `<p class="retour stop">⛔ ${esc(coh.msg)}</p>` : ''}
-   ${!r.note ? '' : q2 ? `<p class="bti">2. Combien aurais-tu pu en faire encore, propres ?</p><div class="seg">${RIR_Q.map(([k, t]) => `<button type="button" class="${ex.rir === k ? 'ici' : ''}" data-rir="${at}" data-v="${k}">${t}</button>`).join('')}</div>` : res('q2-' + at, `2. Réserve : <b>${esc(rq)}</b>`)}
-   ${(() => {const sg = ex.rir ? suggestionRM(e, at, ex, p) : null;return sg ? `<div class="rappel"><p class="small">📈 <b>Ta charge max semble avoir monté</b> : ${sg.reps} rép. à ${fmtKg(sg.charge)} avec de la réserve, soit environ <b>${fmtKg(sg.cm)} → ${fmtKg(sg.est)}</b>. Les charges prévues monteront.</p><div class="rangee"><button type="button" class="bt mini ok" data-majrm="${at}">Mettre à jour</button><button type="button" class="bt mini" data-nonrm="${at}">Non, pas sûr</button></div></div>` : ''})()}
-   ${voir3 ? `<p class="bti">3. La prochaine fois, ${atelier(at).type === 'variante' ? 'le niveau' : 'la charge'} :</p><div class="seg trois">${SUITE3.map(([k, t]) => `<button type="button" class="${nx.c === k ? 'ici' : ''}" data-next="${at}" data-v="${k}">${esc(atelier(at).type === 'variante' ? t.replace('léger', 'facile').replace('lourd', 'difficile') : t)}</button>`).join('')}</div>` : ''}</div>`;
+   ${q1 ? `<p class="bti">1. Combien aurais-tu pu en faire encore, ${p && p.mob === 'puiss' ? 'aussi vite' : 'bien faites'} ?</p><div class="seg">${RIR_Q.map(([k, t]) => `<button type="button" class="${ex.rir === k ? 'ici' : ''}" data-rir="${at}" data-v="${k}">${t}</button>`).join('')}</div>${atelier(at).temps ? '' : `<button type="button" class="lien small" data-rates="${at}">Je n'ai pas tout fini</button>`}` : res('q1-' + at, `1. Réserve : <b>${esc(rq)}</b>${p ? ` <small class="muted">(visé ${esc(reserveVisee(p.mob))})</small>` : ''}`)}
+   ${!ex.rir ? '' : q2 ? `<p class="bti">2. Qu'est-ce que tu sens ?</p><div class="chips">${SENSATIONS.map(([k, t]) => `<button type="button" class="${r.sens === k ? 'ici' : ''}${k === 'douleur' ? ' stop' : ''}" data-sens="${k}" data-cle="exos.${at}.ressenti">${esc(t)}</button>`).join('')}</div>` : res('q2-' + at, `2. Sensation : <b>${esc(sl)}</b>`)}${coh && coh.stop ? `<p class="retour stop">⛔ ${esc(coh.msg)}</p>` : ''}
+   ${sg ? `<div class="rappel"><p class="small">📈 <b>Ta charge max semble avoir monté</b> : ${sg.reps} rép. à ${fmtKg(sg.charge)} avec de la réserve, soit environ <b>${fmtKg(sg.cm)} → ${fmtKg(sg.est)}</b>. Les charges prévues monteront.</p><div class="rangee"><button type="button" class="bt mini ok" data-majrm="${at}">Mettre à jour</button><button type="button" class="bt mini" data-nonrm="${at}">Non, pas sûr</button></div></div>` : ''}
+   ${voir3 ? `<p class="bti">3. La prochaine fois, ${va ? 'le niveau' : 'la charge'} :</p><div class="seg trois">${SUITE3.filter(([k]) => !(k === 'chargeP' && r.sens === 'douleur')).map(([k, t]) => `<button type="button" class="${nx.c === k ? 'ici' : ''}" data-next="${at}" data-v="${k}">${esc(va ? t.replace('léger', 'facile').replace('lourd', 'difficile') : t)}</button>`).join('')}</div>${nx.c && coh && !coh.stop ? `<p class="retour ${coh.ok ? 'ok' : 'non'}">${esc(coh.msg)}</p>` : ''}` : ''}</div>`;
 }
 /* 18/12/2026 (simplification) : une touche « Tenu / À revoir » sur la respiration et les points observés pendant les séries ;
    un conseil seulement si « À revoir ». Plus de signes, de répétitions propres, d'objectif ni de « conseil utile ». */
@@ -1446,8 +1456,8 @@ function carteCoachM(at, ex, p, a, aut, estCle){
    <p class="bti">${C_}, pendant les séries, ${P_} a-t-il tenu la respiration et les points observés ?</p>
    <p class="small muted">🫁 ${esc(a.resp || 'Souffler pendant l\'effort')} · 🎯 ${esc(pc)}</p>
    <div class="seg deux">${[['1','✓ Tenu'],['0','À revoir']].map(([v, t]) => `<button type="button" class="${av.cle === v ? 'ici' + (v === '0' ? ' rouge' : '') : ''}" data-clevu="${at}" data-v="${v}">${t}</button>`).join('')}</div>
-   ${av.cle === '0' ? `<p class="bti">Ton conseil à ${P_}</p><div class="chips">${conseilsPour(ex).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}</div>` : ''}
-   ${av.cle === '1' ? `<p class="bti">Un conseil pour progresser ? <small class="muted">(facultatif)</small></p><div class="chips">${conseilsPour(ex).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}<button type="button" data-replier="c-${at}">Rien à ajouter</button></div>` : ''}</details>`;
+   ${av.cle === '0' ? `<p class="bti">Ton conseil à ${P_}</p><div class="chips">${conseilsPour(ex, p && p.mob).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}</div>` : ''}
+   ${av.cle === '1' ? `<p class="bti">Un conseil pour progresser ? <small class="muted">(facultatif)</small></p><div class="chips">${conseilsPour(ex, p && p.mob).map(c => `<button type="button" class="${av.conseil === c ? 'ici' : ''}" data-conseil="${esc(c)}" data-at="${at}">${esc(c)}</button>`).join('')}<button type="button" data-replier="c-${at}">Rien à ajouter</button></div>` : ''}</details>`;
 }
 function modifierExo(at){
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at) || {}, ex = (sea(e, SEANCE).exos || {})[at] || {}, re = ex.real || {};
@@ -1462,24 +1472,33 @@ function changerListe(){
   const dispo = dispoPour(mob);
   /* 17/12/2026 : exercice sans charge max pour un élève présent = grisé (sauf s'il ne reste pas assez de choix) */
   const sm = id => sansMaxPour(id, S).map(e => prenom(e.nom)), okN = dispo.filter(a => !dejaFait(a.id) && !sm(a.id).length).length, bloqueSM = okN >= 3;
-  fenetre(`<h3>Exercices de ${S} (${esc(MOBILES[mob].nom)})</h3><p class="small muted">3 ou 4 exercices. ${S === 'S5' ? 'Aucun exercice de la S4. ' : S === 'S6' ? 'Aucun exercice de la S4 ni de la S5. ' : ''}Gardez au moins un exercice du haut du corps et un du bas${mob === 'puiss' ? ' (en Puissance : squat haltères ou hip thrust)' : ''}.</p>
+  fenetre(`<h3>Exercices de ${S} (${esc(MOBILES[mob].nom)})</h3><p class="small muted">3 ou 4 exercices. ${S === 'S5' ? 'Aucun exercice de la S4, sauf l’exercice repère. ' : S === 'S6' ? 'Aucun exercice de la S4 ni de la S5, sauf l’exercice repère. ' : ''}Gardez si possible le ${esc(atelier(REPERE).nom.toLowerCase())} : il sert à comparer les 3 mobiles en S7. Gardez au moins un exercice du haut du corps et un du bas${mob === 'puiss' ? ' (en Puissance : squat haltères ou hip thrust)' : ''}.</p>
    ${[0, 1, 2, 3].map(i => {const id = l[i] || '';return `<label class="ch">Exercice ${i + 1}${i === 3 ? ' (facultatif)' : ''}</label><select data-liste="${i}">${i === 3 ? '<option value="">— aucun —</option>' : ''}${dispo.map(a => `<option value="${a.id}"${a.id === id ? ' selected' : ''}${(dejaFait(a.id) || bloqueSM && sm(a.id).length) && a.id !== id ? ' disabled' : ''}>${esc(a.nom)} · ${a.zone}${dejaFait(a.id) ? ' · déjà fait' : ''}${sm(a.id).length ? ' · pas de charge max : ' + sm(a.id).join(', ') : ''}</option>`).join('')}</select>`}).join('')}
    <div class="rangee" style="margin-top:12px"><button type="button" class="bt act" data-act="valListe">Enregistrer</button><button type="button" class="bt" data-act="fermerFen">Annuler</button></div>`);
 }
 /* ---------- S6 : comparer, choisir, échelle ---------- */
+/* v4.00 : la réserve et la sensation remplacent la note moyenne. Réserve et sensation = les plus fréquentes de la séance. */
+const plusFreq = l => {const n = {};l.filter(Boolean).forEach(x => n[x] = (n[x] || 0) + 1);return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ''};
+const libRir = k => (RIR_Q.find(q => q[0] === k) || [])[1] || '';
+const libSensX = k => (SENSATIONS.find(q => q[0] === k) || [])[1] || '';
 function statsMobile(e, S){
-  const ex = Object.values((e.seances[S] || {}).exos || {}).filter(x => x.ressenti && x.ressenti.note);
+  const ex = Object.values((e.seances[S] || {}).exos || {}).filter(x => x.real && (x.rir || (x.ressenti && x.ressenti.note)));
   if(!ex.length)return null;
-  const moy = ex.reduce((a, x) => a + x.ressenti.note, 0) / ex.length, mob = MOBILE_DU_JOUR[S], ok = ex.filter(x => {const c = mob ? coherence(mob, x.ressenti.note, x.ressenti.sens) : x.coh;return c && c.ok}).length;   /* 22/12/2026 : recalculé, pour que les séances déjà notées suivent les nouveaux seuils */
-  const mots = [...new Set(ex.map(x => x.ressenti.mot).filter(Boolean))].slice(0, 4);
-  return {moy:Math.round(moy * 10) / 10, ok, n:ex.length, mots};
+  const mob = MOBILE_DU_JOUR[S], ok = ex.filter(x => {const c = coherenceX(mob, x);return c && c.ok}).length;
+  return {rir:plusFreq(ex.map(x => x.rir)), sens:plusFreq(ex.map(x => (x.ressenti || {}).sens)), ok, n:ex.length};
+}
+/* l'exercice repère, fait dans les 3 mobiles : la comparaison la plus juste (seul le mobile change) */
+function carteRepere(e){
+  const L = Object.keys(MOBILE_DU_JOUR).map(S => [S, ((e.seances[S] || {}).exos || {})[REPERE]]).filter(([, x]) => x && x.real && (x.rir || (x.ressenti || {}).sens));
+  if(L.length < 2)return '';
+  return `<section class="carte"><h3>Même exercice, mobiles différents</h3><p class="small">${esc(atelier(REPERE).nom)} · ${esc(prenom(e.nom))}</p><table class="tb"><tr><th>Mobile</th><th>Réserve</th><th>Sensation</th></tr>${L.map(([S, x]) => `<tr><td><b style="color:${MOBILES[MOBILE_DU_JOUR[S]].coul}">${MOBILES[MOBILE_DU_JOUR[S]].nom}</b><br><small class="muted">${x.real.series} × ${x.real.reps}${x.real.charge ? ' à ' + fmtKg(x.real.charge) : ''}</small></td><td>${esc(libRir(x.rir)) || '—'}</td><td>${esc(libSensX((x.ressenti || {}).sens)) || '—'}</td></tr>`).join('')}</table></section>`;
 }
 function carteComparer(){
-  const e = EL(), c = e.choix || {};
-  return `<section class="carte act"><h3>Comparer les 3 mobiles et choisir · ${esc(prenom(e.nom))}</h3><table class="tb"><tr><th>Mobile</th><th>Note moyenne</th><th>Cohérent</th></tr>
-   ${Object.keys(MOBILE_DU_JOUR).map(S => {const m = MOBILE_DU_JOUR[S], st = statsMobile(e, S);return `<tr><td><b style="color:${MOBILES[m].coul}">${MOBILES[m].nom}</b></td><td>${st ? st.moy : '—'}</td><td>${st ? st.ok + '/' + st.n : '—'}</td></tr>`}).join('')}</table>
-   <p class="small muted">Cohérent : exercices où ton ressenti était dans la zone visée du mobile.${Object.keys(MOBILE_DU_JOUR).some(S => !statsMobile(e, S)) ? ' « — » : séance manquée ou ressenti non noté.' : ''}</p>
-   ${e.situe && suggestion(e.situe) ? `<p class="small muted">En S1, « Je me situe » suggérait : ${MOBILES[suggestion(e.situe)].nom}.</p>` : ''}
+  const e = EL(), c = e.choix || {}, Ss = Object.keys(MOBILE_DU_JOUR);
+  return carteRepere(e) + `<section class="carte act"><h3>Comparer les 3 mobiles et choisir · ${esc(prenom(e.nom))}</h3><table class="tb"><tr><th>Mobile</th><th>Réserve</th><th>Sensation</th><th>Effet obtenu</th></tr>
+   ${Ss.map(S => {const m = MOBILE_DU_JOUR[S], st = statsMobile(e, S);return `<tr><td><b style="color:${MOBILES[m].coul}">${MOBILES[m].nom}</b></td><td>${st ? esc(libRir(st.rir)) || '—' : '—'}</td><td>${st ? esc(libSensX(st.sens)) || '—' : '—'}</td><td>${st ? st.ok + ' sur ' + st.n : '—'}</td></tr>`}).join('')}</table>
+   <p class="small muted">Réserve et sensation les plus fréquentes. Effet obtenu : exercices où ta réserve et ta sensation étaient celles du mobile.${Ss.some(S => !statsMobile(e, S)) ? ' « — » : séance manquée ou réponses non notées.' : ''}</p>
+   ${e.situe && (e.situe.envie || []).length ? `<p class="small">En S1, tu voulais : <b>${e.situe.envie.map(k => esc((QUESTIONS[3].o.find(o => o[0] === k) || [])[1] || '')).filter(Boolean).join(', ')}</b>${suggestion(e.situe) ? ` (mobile ${MOBILES[suggestion(e.situe)].nom})` : ''}. C'est toujours ton but ?</p>` : ''}
    <h4>Mon mobile pour le projet</h4>${e.projet && e.projet.exos && e.projet.exos.length ? `<p class="retour ok">Mobile définitif : <b>${MOBILES[c.mob || e.projet.mob].nom}</b>. Il ne change plus.</p>` : `<div class="mob-choix">${MOBILES_ORDRE.map(m => {const bloque = m === 'puiss' && !e.puissOk;return `<button type="button" class="${c.mob === m ? 'ici' : ''}${bloque ? ' bloque' : ''}" style="--mc:${MOBILES[m].coul}" data-choix="${m}"><img src="${MOB_IMG[m]}" alt=""><span>${c.mob === m ? '✓ ' : bloque ? '🔒 ' : ''}${MOBILES[m].nom}</span></button>`}).join('')}</div>
    ${!e.puissOk ? `<p class="small muted">🔒 Puissance : seulement si ton professeur a validé le niveau confirmé (en S6, ou maintenant avec son QR « Niveau confirmé »).</p><button type="button" class="bt mini" data-act="debloquerPuiss">Le professeur débloque (QR)</button>` : ''}<p class="small"><b>Attention :</b> ce choix est définitif dès que ton projet est construit.</p>`}
    <label class="ch" for="choixPq">Pourquoi ? Quelle sensation te le dit ?</label><textarea id="choixPq" data-texte="choix">${esc(c.pourquoi || '')}</textarea></section>`;
@@ -1495,13 +1514,19 @@ function carteEchelle(){
 /* v2.1 : « La prochaine fois, je… ». En projet (S7-S9), le choix modifie les paramètres du projet (annulable). */
 function exoCourant(at){const s = sea(EL(), SEANCE);s.exos = s.exos || {};return s.exos[at] = s.exos[at] || {}}
 function avisDe(at){const x = exoCourant(at);x.avis = x.avis || {par:autre() ? autre().nom : '', signes:[], conseil:''};if(autre())x.avis.par = autre().nom;return x.avis}
+/* v4.00 : cohérence = réserve + sensation (coherenceX) ; anciens carnets sans réserve : note + sensation */
+function majCoh(at){const x = exoCourant(at), p = prevuDe(EL(), SEANCE, at);if(!p)return;const c = coherenceX(p.mob, x);if(c)x.coh = c;else delete x.coh;majOk(at)}
+function majRMSeance(at){const e = EL(), x = exoCourant(at), p = prevuDe(e, SEANCE, at), sg = suggestionRM(e, at, x, p);
+  if(sg){majRM(e, at, {cm:sg.est, charge:sg.charge, reps:x.real.reps, date:jour(), mode:'seance', S:SEANCE});x.rmMaj = sg.est;sauver();toast('Charge max : ' + fmtKg(sg.est))}}
 function majOk(at){const x = exoCourant(at), p = prevuDe(EL(), SEANCE, at);if(x.next && x.next.c)x.next.ok = choixCoherent(p ? sensSuite(p.mob, x) : null, x.next.c)}
+/* v4.00 : en S9 le choix ne change plus le projet (sinon la fiche d'épreuve du prof affichait une charge prévue différente de celle que l'élève avait eue) */
 function choisirSuite(at, v){
   const e = EL(), s = sea(e, SEANCE);s.exos = s.exos || {};const x = s.exos[at] = s.exos[at] || {};
-  const nx = x.next = x.next || {}, pr = e.projet, px = +SEANCE.slice(1) >= SEANCE_PROJET && pr && pr.exos ? pr.exos.find(z => z.at === at) : null;
+  const nx = x.next = x.next || {}, pr = e.projet, px = +SEANCE.slice(1) >= SEANCE_PROJET && +SEANCE.slice(1) < SEANCE_EVAL && pr && pr.exos ? pr.exos.find(z => z.at === at) : null;
   if(px && nx.avant){Object.assign(px, nx.avant);delete nx.avant;const i = e.ajust.map(z => z.S + z.at).lastIndexOf(SEANCE + at);if(i >= 0)e.ajust.splice(i, 1)}
   nx.c = nx.c === v ? '' : v;majOk(at);
-  if(px && nx.c){
+  /* v4.00 : la charge max vient d'être relevée → « plus lourd » est déjà obtenu, on ne monte pas en plus d'un couple */
+  if(px && nx.c && !(nx.c === 'chargeP' && x.rmMaj)){
     const m = MOBILES[pr.mob] || {}, b = (k, d) => Math.min(m[k][1], Math.max(m[k][0], px[k] + d));nx.avant = Object.assign({}, px);
     if(nx.c === 'serie')px.series = b('series', 1);
     if(nx.c === 'reps')px.reps = b('reps', 2);
@@ -1528,7 +1553,7 @@ function carteAnalyse(){
 function carteAfl(){
   const e = EL(), verrou = e.seances.S9 && Object.keys(e.seances.S9).length, rep = EVAL.repartitions.find(r => r[0] === e.afl.rep);
   if(rep && !OUVERT.has('afl'))return `<section class="carte"><button type="button" class="resume" data-ouvrir="afl"><span>🎯</span><span><b>Mon évaluation :</b> ${esc(rep[1])}<br><span class="afl-s">AFL2 S'entraîner : mon carnet · AFL3 Coopérer : mon coaching${verrou ? '' : ' · modifiable jusqu\'à la S9'}</span></span><span class="small">✎</span></button></section>`;
-  return `<section class="carte act"><h3>Ton évaluation AFL2 et AFL3 (8 points)</h3><p class="small"><b>AFL2 – S'entraîner :</b> ce que tu notes dans ton carnet (ressenti, réserve, choix de la suite).<br><b>AFL3 – Coopérer :</b> ton coaching du partenaire.<br>Choisis ta répartition. ${verrou ? '<b>Verrouillée depuis le début de la S9.</b>' : 'Tu peux la changer jusqu\'au début de la S9.'}</p>
+  return `<section class="carte act"><h3>Ton évaluation AFL2 et AFL3 (8 points)</h3><p class="small"><b>AFL2 – S'entraîner :</b> ce que tu notes dans ton carnet (réserve, sensation, choix de la suite).<br><b>AFL3 – Coopérer :</b> ton coaching du partenaire.<br>Choisis ta répartition. ${verrou ? '<b>Verrouillée depuis le début de la S9.</b>' : 'Tu peux la changer jusqu\'au début de la S9.'}</p>
    <div class="choix2">${EVAL.repartitions.map(([k, t]) => `<button type="button" class="${e.afl.rep === k ? 'ici' : ''}" data-afl="${k}"${verrou ? ' disabled' : ''}>${esc(t)}</button>`).join('')}</div>
    <p class="small muted">Rôle AFL3 : ${esc(EVAL.roles[0][1])} pour tous. ${esc(EVAL.roles[0][2])}</p>${rep ? `<button type="button" class="lien" data-replier="afl">Replier</button>` : ''}</section>`;
 }
@@ -1583,6 +1608,16 @@ function rendreCalc(){
 function majCalcLibre(){rendreCalc()}
 
 /* ================== Vue : projet ================== */
+/* v4.00 : « la prochaine fois, plus lourd / plus léger » dit en S4-S6 est repris quand le même exercice entre dans un projet du MÊME mobile */
+function reprendreChoix(e, mob, x){
+  const S = Object.keys(MOBILE_DU_JOUR).find(k => MOBILE_DU_JOUR[k] === mob), d = ((e.seances[S] || {}).exos || {})[x.at], c = d && d.real && d.next && d.next.c;
+  if(!c)return x;const a = atelier(x.at), pas = c === 'chargeP' ? 1 : c === 'chargeM' ? -1 : 0, L = MOBILES[mob].couples;
+  if(a.type === 'variante'){const n0 = d.real.niv != null ? d.real.niv : x.niv, n = Math.min(a.niveaux.length - 1, Math.max(0, n0 + pas));x.niv = n;x.repris = {S, c, bute:pas && n === n0 ? 1 : 0};return x}
+  const rm = e.rm[x.at], monte = !!d.rmMaj || !!(rm && [rm].concat(rm.hist || []).some(h => h.mode === 'seance' && h.S === S));   /* charge max relevée ce jour-là (retrouvé aussi après un changement de téléphone) */
+  /* point de départ : le couple fait ce jour-là (en Puissance, il dépend du niveau) */
+  const i0 = Math.max(0, L.findIndex(k => k[1] === (d.real.l ? Math.max(...d.real.l) : d.real.reps))), i = c === 'chargeP' && monte ? i0 : Math.min(L.length - 1, Math.max(0, i0 + pas));
+  x.pct = L[i][0];if(!a.temps)x.reps = L[i][1];x.repris = {S, c, bute:pas && i === i0 && !(c === 'chargeP' && monte) ? 1 : 0, rm:c === 'chargeP' && monte ? 1 : 0};return x;
+}
 function controleProjet(pr){
   const m = MOBILES[pr.mob], l = [], zones = new Set(pr.exos.map(x => atelier(x.at).zone));
   const n = pr.exos.length;
@@ -1608,7 +1643,7 @@ function vueProjet(){
    ${pr.exos.map((x, i) => {const a = atelier(x.at);return `<div class="ex"><header><b>${i + 1}. ${esc(a.nom)}</b></header><p class="small muted">${esc(a.groupe)} · ${a.zone}</p>
      <div class="rangee">${pasHTML(i, 'series', x.series, 'séries')}${a.temps || a.type === 'charge' ? '' : pasHTML(i, 'reps', x.reps, 'rép.')}</div>
      ${a.type === 'charge' ? `<div class="chips couples">${m.couples.map((c, k) => `<button type="button" class="${x.pct === c[0] && x.reps === c[1] ? 'ici' : ''}" data-couple="${i}" data-k="${k}">${k + 1}) ${coupleTxt(c)}</button>`).join('')}</div>${m.couples.some(c => x.pct === c[0] && x.reps === c[1]) ? '' : `<p class="small muted">Actuellement ${x.pct} % × ${x.reps} : choisis un couple.</p>`}` : ''}
-     ${a.niveaux ? `<div class="chips">${a.niveaux.map((t, k) => `<button type="button" class="${x.niv === k ? 'ici' : ''}" data-pniv="${i}" data-k="${k}" title="${esc(t)}">Niv. ${k + 1}</button>`).join('')}</div>` : ''}<p style="margin:8px 0 0;text-align:right"><button type="button" class="lien small retirer-l" data-retirer="${i}">Retirer cet exercice</button></p></div>`}).join('')}
+     ${a.niveaux ? `<div class="chips">${a.niveaux.map((t, k) => `<button type="button" class="${x.niv === k ? 'ici' : ''}" data-pniv="${i}" data-k="${k}" title="${esc(t)}">Niv. ${k + 1}</button>`).join('')}</div>` : ''}${x.repris ? `<p class="small">Tu avais dit en ${x.repris.S} : <b>${SUITE_TXT[x.repris.c] || 'pareil'}</b>${x.repris.rm ? '. Ta charge max a déjà monté.' : x.repris.bute ? x.repris.c === 'chargeM' ? '. C’est déjà le réglage le plus léger de ce mobile : si c’était trop dur, refais ton test 10 RM.' : '. C’est déjà le réglage le plus lourd de ce mobile.' : x.repris.c === 'garde' ? '.' : ' : c’est repris ici.'}</p>` : ''}<p style="margin:8px 0 0;text-align:right"><button type="button" class="lien small retirer-l" data-retirer="${i}">Retirer cet exercice</button></p></div>`}).join('')}
    <section class="carte"><label class="ch" for="ajEx">Ajouter un exercice</label><select id="ajEx"><option value="">—</option>${['haut', 'bas'].map(z => `<optgroup label="${z === 'haut' ? 'Haut du corps' : 'Bas du corps'}">${dispo.filter(a => a.zone === z).map(a => `<option value="${a.id}">${esc(a.nom)}</option>`).join('')}</optgroup>`).join('')}</select></section>
    <section class="carte ${ctrl.every(c => c[0] === true || c[0] === 'info') ? 'info' : ''}"><h3>Vérification</h3>${ctrl.map(([ok, t]) => `<p class="small">${ok === 'info' ? 'ℹ️' : ok ? '✅' : '⚠️'} ${esc(t)}</p>`).join('')}</section>
    ${e.ajust.length ? `<section class="carte"><h3>Mes ajustements</h3>${e.ajust.map(a => `<p class="small"><b>${a.S} · ${esc(atelier(a.at).nom)}</b> : ${esc(a.txt)}${a.pourquoi ? ' · « ' + esc(a.pourquoi) + ' »' : ''}</p>`).join('')}</section>` : ''}`;
@@ -1632,7 +1667,7 @@ function vueCarnet(){
    ${e.choix && e.choix.mob ? `<div class="mob-bandeau"><img src="${MOB_IMG[e.choix.mob]}" alt=""><span>Mon mobile : ${esc(MOBILES[e.choix.mob].nom)}</span></div><p>Mobile choisi : <b>${MOBILES[e.choix.mob].nom}</b>${e.choix.pourquoi ? ' · « ' + esc(e.choix.pourquoi) + ' »' : ''}</p>` : ''}
    ${SEANCES_IDS.map(S => {const s = e.seances[S];if(!s || !Object.keys(s).length)return '';const ex = Object.entries(s.exos || {});
      return `<section class="carte"><h3>${S} · ${esc(seanceById(S).titre)}</h3>${absent(e, S) ? '<p class="retour non">Absent(e) à cette séance.</p>' : ''}${s.forme ? `<p class="small">Forme : ${FORME[s.forme - 1][1]} ${FORME[s.forme - 1][2]}</p>` : ''}${s.ech && s.ech.pouls ? `<p class="small">Pouls d'échauffement : ${s.ech.pouls}</p>` : ''}
-      ${ex.length ? `<table class="tb"><tr><th>Exercice</th><th>Réalisé</th><th>Ressenti</th></tr>${ex.map(([at, x]) => `<tr><td>${esc(atelier(at).nom)}</td><td>${x.real ? `${x.real.l ? x.real.l.join('-') : `${x.real.series}×${x.real.reps}`}${x.real.charge ? ' · ' + fmtKg(x.real.charge) : ''}` : '—'}</td><td>${x.ressenti && x.ressenti.note ? `${x.ressenti.note}${x.ressenti.mot ? ' · ' + esc(x.ressenti.mot) : ''} ${x.coh ? (x.coh.ok ? '✅' : '⚠️') : ''}` : '—'}</td></tr>`).join('')}</table>` : ''}
+      ${ex.length ? `<table class="tb"><tr><th>Exercice</th><th>Réalisé</th><th>Réserve et sensation</th></tr>${ex.map(([at, x]) => `<tr><td>${esc(atelier(at).nom)}</td><td>${x.real ? `${x.real.l ? x.real.l.join('-') : `${x.real.series}×${x.real.reps}`}${x.real.charge ? ' · ' + fmtKg(x.real.charge) : ''}` : '—'}</td><td>${x.rir || (x.ressenti && (x.ressenti.note || x.ressenti.sens)) ? `${[x.rir ? 'encore ' + libRir(x.rir) : x.ressenti.note ? x.ressenti.note + '/10' : '', esc(libSensX((x.ressenti || {}).sens))].filter(Boolean).join(' · ')} ${x.coh ? (x.coh.stop ? '⛔' : x.coh.ok ? '✅' : '⚠️') : ''}` : '—'}</td></tr>`).join('')}</table>` : ''}
       ${s.analyse ? `<p class="small"><b>Analyse :</b> ${esc(s.analyse)}</p>` : ''}${s.bilan ? `<p class="small"><b>Bilan :</b> ${resumeBilan(s.bilan)}</p>` : ''}</section>`}).join('')}
    ${carteHistoBilans(e)}
    <section class="carte"><h3>Charges de référence</h3>${Object.keys(e.rm).length ? Object.entries(e.rm).map(([at, r]) => `<p class="small">${esc(atelier(at).nom)} : ${r.dix ? `${lib10(r)} <b>${fmtKg(r.dix)}</b> · ` : ''}charge max estimée <b>${fmtKg(r.cm)}</b> (${MODE_RM[r.mode] || r.mode}, ${esc(r.date)})</p>`).join('') : '<p class="small muted">Pas encore de test.</p>'}
@@ -1719,12 +1754,16 @@ function binomeDemo(){
   e1.seances.S4 = {forme:4, exos:{dch:{real:{series:3, reps:15, charge:7}, ressenti:{note:6, mot:'ça picote', sens:'locale'}}, rowh:{real:{series:3, reps:15, charge:7}, ressenti:{note:4, mot:'léger', sens:'rien'}}}};
   e1.seances.S5 = {forme:3, exos:{dch:{real:{series:4, reps:10, charge:10}, ressenti:{note:8, mot:'ça gonfle', sens:'brulure'}}, squath:{real:{series:4, reps:10, charge:11}, ressenti:{note:8, mot:'ça brûle', sens:'brulure'}}}};
   e1.seances.S6 = {forme:4, exos:{hip:{real:{series:4, reps:5, charge:14}, ressenti:{note:6, mot:'compact', sens:'tension'}}}};
-  [['S4', 'tonif'], ['S5', 'volume'], ['S6', 'puiss']].forEach(([S, m]) => Object.values(e1.seances[S].exos).forEach(x => x.coh = coherence(m, x.ressenti.note, x.ressenti.sens)));
+  [['S4', 'tonif'], ['S5', 'volume'], ['S6', 'puiss']].forEach(([S, m]) => Object.values(e1.seances[S].exos).forEach(x => {delete x.ressenti.note;delete x.ressenti.mot}));
   const H = 'Hugo BERNARD';   // v2.1 : analyses et coaching de démonstration
   Object.assign(e1.seances.S4.exos.dch, {rir:'34', next:{c:'garde', ok:true}, avis:{par:H, cle:'0', signes:[], conseil:'Ralentis la descente'}});
   Object.assign(e1.seances.S4.exos.rowh, {rir:'5', next:{c:'reps', ok:true}, avis:{par:H, cle:'1', signes:[], conseil:'Tu peux monter la charge'}});
   Object.assign(e1.seances.S5.exos.dch, {aide:'1', rir:'0', next:{c:'chargeP', ok:false, pq:''}, avis:{par:H, cle:'0', signes:["Dos qui s'arrondit ou se creuse"], conseil:''}});
   Object.assign(e1.seances.S6.exos.hip, {rir:'34', next:{c:'garde', ok:true}, avis:{par:H, cle:'1', signes:[], propres:5, conseil:'Plus vite à la montée', obj:{k:'reps', v:12}}});
+  e1.seances.S4.exos.rowh.next.c = 'chargeP';
+  Object.assign(e1.seances.S5.exos.squath, {rir:'12', next:{c:'garde', ok:true}, avis:{par:H, cle:'1', signes:[], conseil:'Ralentis la descente'}});
+  e1.seances.S6.exos.dch = {real:{series:4, reps:6, charge:4}, ressenti:{sens:'tension'}, rir:'5', next:{c:'garde', ok:true}, avis:{par:H, cle:'1', signes:[], rien:1}};
+  [['S4', 'tonif'], ['S5', 'volume'], ['S6', 'puiss']].forEach(([S, m]) => Object.values(e1.seances[S].exos).forEach(x => x.coh = coherenceX(m, x)));
   e1.afl = {rep:'4/4', role:'coach'};
   e1.choix = {mob:'volume', pourquoi:"C'est en Volume que j'ai senti mes muscles gonfler, et c'est ce que je cherche."};
   e1.echelle = {3:'léger', 5:'chaud', 6:'ça picote', 7:'ça brûle', 8:'ça gonfle', 10:'je bloque'};
@@ -1738,6 +1777,7 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('button,[data-fond]');if(!t)return;
   if(t.matches('[data-fond]')){if(ev.target === t)fermerFen();return}
   const d = t.dataset;ANCRE = t;
+  if(d.x){ANCRE = null;exoClic(d);return}
   if(d.onglet){ONGLET = d.onglet;rendre();window.scrollTo(0, 0);return}
   if(d.qui != null){P = +d.qui;rendre();return}
   /* v2.67 : « Sa fiche › » : la fiche du partenaire pour le même exercice, même séquence ouverte, l'écran se place dessus */
@@ -1761,15 +1801,16 @@ document.addEventListener('click', async ev => {
   if(t.hasAttribute('data-autremot')){const m = (prompt('Ton mot :') || '').trim().slice(0, 30);if(!m)return;B.motsClasse = [...new Set((B.motsClasse || []).concat(m))];
     if(d.cle !== 'echelle'){const o = objetCle(d.cle, true);o.mot = m;apresRessenti(d.cle)}else sauver();T ? rendreTest() : rendre();return}
   if(d.rnote && d.cle){const o = objetCle(d.cle, true);o.note = +d.rnote;apresRessenti(d.cle);T ? rendreTest() : rendre();return}
-  if(d.sens && d.cle){const o = objetCle(d.cle, true);o.sens = d.sens;apresRessenti(d.cle);rendre();return}
+  if(d.sens && d.cle){const o = objetCle(d.cle, true);o.sens = d.sens;if(d.cle.startsWith('exos.'))OUVERT.delete('q2-' + d.cle.split('.')[1]);apresRessenti(d.cle);rendre();return}
   if(d.forme){sea(EL(), SEANCE).forme = +d.forme;sauver();rendre();return}
   if(d.next && d.v){choisirSuite(d.next, d.v);return}
-  if(d.rir && d.v){const x = exoCourant(d.rir);x.rir = x.rir === d.v ? '' : d.v;majOk(d.rir);sauver();rendre();return}
+  if(d.rir && d.v){poserRir(d.rir, d.v);OUVERT.delete('q1-' + d.rir);sauver();rendre();return}
+  if(d.rates){fenRates(d.rates);return}
   if(d.aide && d.v){const x = exoCourant(d.aide);x.aide = x.aide === d.v ? '' : d.v;sauver();rendre();return}
   if(d.clevu){const v = avisDe(d.clevu);v.cle = v.cle === d.v ? '' : d.v;OUVERT[v.cle === '1' && !v.conseil ? 'add' : 'delete']('c-' + d.clevu);/* « Tenu » : on propose un conseil facultatif avant de replier */sauver();rendre();return}
   if(d.propres){const v = avisDe(d.propres), p = prevuDe(EL(), SEANCE, d.propres), mx = p ? p.reps : 30;v.propres = Math.max(0, Math.min(mx, (v.propres != null ? v.propres : mx) + (v.propres != null ? +d.d : 0)));sauver();rendre();return}
   if(d.objk){const v = avisDe(d.objk);v.obj = v.obj && v.obj.k === d.v ? null : {k:d.v, v:''};sauver();rendre();return}
-  if(d.majrm){const e = EL(), x = exoCourant(d.majrm), p = prevuDe(e, SEANCE, d.majrm), sg = suggestionRM(e, d.majrm, x, p);if(sg){majRM(e, d.majrm, {cm:sg.est, charge:sg.charge, reps:x.real.reps, date:jour(), mode:'seance', S:SEANCE});x.rmMaj = sg.est;sauver();toast('Charge max : ' + fmtKg(sg.est))}rendre();return}
+  if(d.majrm){majRMSeance(d.majrm);rendre();return}
   if(d.nonrm){exoCourant(d.nonrm).rmNon = true;sauver();rendre();return}
   if(d.excle){sea(EL(), SEANCE).exCle = d.excle;sauver();rendre();return}
   if(d.ouvrir){OUVERT.add(d.ouvrir);rendre();return}
@@ -1833,7 +1874,7 @@ document.addEventListener('click', async ev => {
   if(d.calc){calcAtelier(d.calc);return}
   if(d.nouveauProjet){const m = d.nouveauProjet, dp = DEF_PARAM[m];if(m === 'puiss' && !EL().puissOk)return toast('Puissance : sur avis du professeur.');EL().choix = Object.assign(EL().choix || {}, {mob:m, date:EL().choix && EL().choix.date || jour()});EL().projet = {mob:m, exos:[], cree:jour()};if(d.vers)ONGLET = d.vers;sauver();rendre();if(d.vers)window.scrollTo(0, 0);return}
   if(d.retirer != null){if(!DEMO && !confirm('Retirer cet exercice de ton projet ?'))return;EL().projet.exos.splice(+d.retirer, 1);sauver();rendre();return}
-  if(d.couple != null){const pr = EL().projet, x = pr.exos[+d.couple], c = MOBILES[pr.mob].couples[+d.k];x.pct = c[0];x.reps = c[1];sauver();rendre();return}
+  if(d.couple != null){const pr = EL().projet, x = pr.exos[+d.couple], c = MOBILES[pr.mob].couples[+d.k];x.pct = c[0];x.reps = c[1];delete x.repris;sauver();rendre();return}
   if(d.pas != null){const pr = EL().projet, x = pr.exos[+d.pas], k = d.k, [lo, hi] = bornes(pr.mob, k), step = k === 'pct' ? 5 : k === 'reps' ? 1 : 1;
     x[k] = Math.max(lo, Math.min(hi, x[k] + step * +d.d));sauver();rendre();return}
   if(d.pniv != null){EL().projet.exos[+d.pniv].niv = +d.k;sauver();rendre();return}
@@ -1880,6 +1921,8 @@ document.addEventListener('click', async ev => {
     case 'changerListe': changerListe();break;
     case 'ajouterExo': {changerListe();const q = document.querySelector('[data-liste="3"]');if(q){q.closest('.fen') && q.scrollIntoView({block:'center'});q.focus();q.classList.add('a-remplir')}break}
     case 'valListe': {const l = [...new Set([...document.querySelectorAll('[data-liste]')].map(s => s.value).filter(Boolean))];if(l.length < 3)return toast('3 exercices différents au minimum.');
+      /* v4.00 : on ne retire pas un exercice déjà fait aujourd'hui (ses réponses disparaîtraient de l'écran) */
+      {const f = listeDe(SEANCE).filter(at => !l.includes(at) && B.e.some(e => ((e.seances[SEANCE] || {}).exos || {})[at] && e.seances[SEANCE].exos[at].real));if(f.length)return alert('Déjà fait aujourd’hui, à garder : ' + f.map(at => atelier(at).nom).join(', ') + '.')}
       /* 11/12/2026 : S4, S5, S6 : un atelier déjà fait est refusé (avant : simple avertissement) */
       const av = B.listes[SEANCE];B.listes[SEANCE] = l;const bl = reglesListe(SEANCE).err.filter(x => !/charge max/.test(x));if(bl.length){if(av)B.listes[SEANCE] = av;else delete B.listes[SEANCE];return alert(bl.join('\n'))}
       if(B.listesAuto)delete B.listesAuto[SEANCE];sauver();fermerFen();rendre();break}
@@ -1919,16 +1962,27 @@ document.addEventListener('click', async ev => {
   }
   if(d.chgMob){const pr = EL().projet;pr.mob = d.chgMob;const dp = DEF_PARAM[d.chgMob];pr.exos.forEach(x => Object.assign(x, {pct:dp.pct, series:dp.series, reps:dp.reps}));sauver();fermerFen();rendre()}
 });
+/* v4.00 : textes enregistrés à chaque lettre, et seul le bouton de fin de séquence est mis à jour (la page n'est pas réécrite).
+   Avant : « Valider mon bilan » restait gris après la phrase ; et la page réécrite au moment du toucher faisait perdre l'appui (« Construire mon projet »). */
+function saisieTexte(t){const d = t.dataset || {}, v = String(t.value || '').trim();
+  if(d.texte === 'choix')EL().choix = Object.assign(EL().choix || {}, {pourquoi:v});
+  else if(d.biltxt){const s = sea(EL(), SEANCE);s.bilan = s.bilan || {};s.bilan[d.biltxt] = v}
+  else if(d.texte === 'analyse')sea(EL(), SEANCE).analyse = v;
+  else return false;
+  sauver();const q = t.closest('.seq-corps'), z = q && q.querySelector('.seq-fin'), L = z ? sequences(+SEANCE.slice(1)) : [], x = L.find(k => k.k === seqOuverte(L, etatSeq(EL(), SEANCE)));
+  if(x && x.bouton && !etatSeq(EL(), SEANCE).fini[x.k]){const b = x.bouton(), bt = z.querySelector('.seq-bt'), p = z.querySelector(':scope > p');
+    if(bt){bt.disabled = !!b.bloque;bt.classList.toggle('ok', !!b.ok);bt.textContent = b.txt;if(b.conf)bt.dataset.conf = b.conf;else delete bt.dataset.conf}
+    if(p)p.hidden = !b.aide}
+  return true}
+document.addEventListener('input', ev => {saisieTexte(ev.target)});
 document.addEventListener('change', ev => {
   const t = ev.target, d = t.dataset;ANCRE = t;
-  if(d.texte === 'choix'){const e = EL(), av = justifOk(e);e.choix = Object.assign(e.choix || {}, {pourquoi:t.value.trim()});sauver();if(av !== justifOk(e))rendre();return}
-  if(d.biltxt){const s = sea(EL(), SEANCE), b = s.bilan = s.bilan || {};b[d.biltxt] = t.value.trim();sauver();return}
-  if(d.texte === 'analyse'){sea(EL(), SEANCE).analyse = t.value.trim();sauver();return}
+  if(saisieTexte(t)){ANCRE = null;return}
   if(d.echelle){EL().echelle[d.echelle] = t.value;sauver();return}
   if(d.pq){const x = sea(EL(), SEANCE).exos[d.pq];if(x){x.next = Object.assign(x.next || {}, {pq:t.value.trim()});sauver()}return}
   if(d.objv){const x = sea(EL(), SEANCE).exos[d.objv];if(x && x.avis && x.avis.obj){x.avis.obj.v = num(t.value);sauver()}return}
   if(t.classList.contains('rSR') && d.cle){const o = objetCle(d.cle, true);o.note = +t.value;apresRessenti(d.cle);T ? rendreTest() : rendre();return}
-  if(t.id === 'ajEx' && t.value){const pr = EL().projet, a = atelier(t.value), dp = DEF_PARAM[pr.mob];pr.exos.push({at:t.value, series:dp.series, reps:dp.reps, pct:dp.pct, niv:a.niveaux ? Math.min(1, a.niveaux.length - 1) : null});sauver();rendre();return}
+  if(t.id === 'ajEx' && t.value){const pr = EL().projet, a = atelier(t.value), dp = DEF_PARAM[pr.mob];pr.exos.push(reprendreChoix(EL(), pr.mob, {at:t.value, series:dp.series, reps:dp.reps, pct:dp.pct, niv:a.niveaux ? Math.min(1, a.niveaux.length - 1) : null}));sauver();rendre();return}
   if(t.id === 'lSup')majCalcLibre();
   if(t.id === 'cAt'){CALC.at = t.value;if(t.value){CALC.sup = supDe(B ? EL() : null, t.value);const cm = B && cmDe(EL(), t.value);if(cm)CALC.cm = cm}rendreCalc()}
   if(t.id === 'cSup'){CALC.sup = t.value;rendreCalc()}
@@ -1953,7 +2007,7 @@ function classeQR(o){
 }
 if(window.EPSCode)EPSCode.eleve({qrRelai:async o=>svgQR(await chaineQR(o)),app:'mue', qrApp:'MUS', scanner:v => scanner(async t => {let o;try{o = await decoderQR(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}classeQR(o);await v(o);return recevoirClasse(o)}, '📷 QR du cours'), classe:() => B && !DEMO ? B.classe || '—' : '', cleObligatoire:true, seance:() => SEANCE, seances:() => SEANCES_IDS,
   nom:x => x + ' · ' + (seanceById(x) || {titre:''}).titre, ouvrir:x => {SEANCE = x;SEANCE_JOUR = x;SEANCE_JOUR_B = B;ONGLET = 'seance';rendre()}, zone:'#main',   /* 11/12/2026 : la séance du QR devient la séance du jour (plus de « Revenir à la S3 » pour un binôme absent la fois d'avant) */
-  actif:() => !!B && ONGLET === 'seance', libreSel:'.seq-tete,.sb2-c,.titre-fiche,.protocole summary,.puces button,.se-bt,.qui button,[data-fiche],[data-poster],[data-ech],[data-libre],details summary,[data-act="mobiles"]', demo:() => DEMO, bandeau:true});
+  actif:() => !!B && ONGLET === 'seance', libreSel:'.seq-tete,.sb2-c,.titre-fiche,.protocole summary,.puces button,.se-bt,.qui button,[data-fiche],[data-poster],[data-ech],[data-libre],details summary,[data-act="mobiles"],[data-x="menu"],[data-x="choisir"]', demo:() => DEMO, bandeau:true});
 
 /* ---------- Démarrage ---------- */
 if(/[?&]demo\b/.test(location.search)){DEMO = true;B = binomeDemo();SEANCE = 'S5'}
