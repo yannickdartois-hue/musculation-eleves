@@ -1626,6 +1626,7 @@ function controleProjet(pr){
   ['haut', 'bas'].forEach(z => {if(!zones.has(z))l.push([false, `Il manque un exercice ${z === 'haut' ? 'du haut du corps' : 'du bas du corps'} (développement harmonieux).`])});
   if(zones.has('haut') && zones.has('bas'))l.push([true, 'Haut et bas du corps : équilibré.']);
   pr.exos.forEach(x => {const a = atelier(x.at);if(a.plio){if(pr.mob !== 'puiss')l.push([false, `${a.nom} : réservé au mobile Puissance. Remplace-le.`])}else if(!a.menu)l.push([false, `${a.nom} : n'est plus proposé (poids du corps, à l'échauffement). Remplace-le.`]);else if(pr.mob === 'puiss' && !a.puissance)l.push([false, `${a.nom} : ne se travaille pas en Puissance (geste lent ou dos chargé).`])});
+  pr.exos.forEach(x => {if(x.series < m.series[0])l.push([false, `${atelier(x.at).nom} : ${m.series[0]} séries au minimum.`])});   /* v4.01 : projets d'avant avec 2 séries */
   const d = dureeProjet(pr.mob, pr.exos.slice(0, 3));l.push([d <= 60, `Durée de 3 exercices en binôme : ${d} min ${d <= 60 ? '(tient dans la séance)' : '(trop long : enlève un exercice ou une série)'}.`]);
   pr.exos.forEach(x => {const a = atelier(x.at);if(a.places)l.push(['info', `${a.nom} : ${a.places} binômes au maximum en même temps, prévois une variante.`]);
     if(a.type === 'charge' && !cmDe(EL(), x.at))l.push([false, `${a.nom} : pas de charge max (saisie directe dans Charges).`])});
