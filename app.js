@@ -45,7 +45,8 @@ const MOBILE_DU_JOUR = {S4:'tonif', S5:'volume', S6:'puiss'};
 const SEANCE_PROJET = 7, SEANCE_MOBILE = [4, 6], SEANCE_EVAL = 9;
 /* ateliers proposés pour un mobile : le menu (charges), et en Puissance seulement les 6 ateliers poussés vite */
 const dispoPour = mob => ATELIERS.filter(a => a.plio ? mob === 'puiss' : a.menu && (mob !== 'puiss' || a.puissance));   // v2.5 : saut sur box, Puissance seulement
-const DEF_PARAM = {tonif:{pct:50, series:3, reps:20}, volume:{pct:65, series:4, reps:12}, puiss:{pct:45, series:4, reps:5}};   // v4.1 : 1er couple (2e en Puissance)
+/* 23/12/2026 : Tonification à 55 % × 17 (avant 50 % × 20 : trop de réserve, constaté par le professeur). Couple du milieu : on peut encore monter ou descendre. */
+const DEF_PARAM = {tonif:{pct:55, series:3, reps:17}, volume:{pct:65, series:4, reps:12}, puiss:{pct:45, series:4, reps:5}};   // v4.1 : 1er couple (2e en Puissance)
 const TEMPS = {tonif:'30 à 45 s', volume:'40 à 60 s', puiss:'15 s'};
 const FORME = [[1,'😫','Très fatigué'],[2,'😕','Fatigué'],[3,'😐','Normal'],[4,'🙂','En forme'],[5,'😀','Très en forme']];
 
