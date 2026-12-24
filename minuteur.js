@@ -41,6 +41,8 @@ const CONSIGNE = {
 function ouvrir(o){
   const N = Math.max(1, nb(o.series)), PREP = 3;
   let serie = 1, phase = o.approche && o.echaufHtml ? 'echauf' : 'prep', t0 = Date.now(), recup = o.recupS || 90, tick = null, dernier = -1, voirCoach = true;
+  if(o.etat){serie = o.etat.serie;phase = o.etat.phase;t0 = o.etat.t0;recup = o.etat.recup || recup}   /* 24/12/2026 : chrono repris après un rechargement */
+  const garder = fin => {try{o.garder && o.garder(fin || phase === 'echauf' ? null : {serie, phase, t0, recup})}catch(e){}};
   const div = document.createElement('div');div.className = 'chm';div.setAttribute('role', 'dialog');div.setAttribute('aria-modal', 'true');
   document.body.appendChild(div);document.documentElement.classList.add('chrono-ouvert');eveil(true);
   const ecoule = () => (Date.now() - t0) / 1000;
@@ -49,7 +51,7 @@ function ouvrir(o){
      plus de retard qui s'ajoute à chaque transition. Après une mise en veille, toutes les phases dépassées
      sont rattrapées d'un coup et EN SILENCE (plus de rafale de bips au réveil). Un appui de l'élève part de maintenant. */
   const TARD = 1.5;   // secondes : au-delà, le signal est passé pendant la veille, on ne le joue plus
-  function changer(p, debut){phase = p;t0 = debut || Date.now();dernier = -1;miFait = false;rendu()}
+  function changer(p, debut){phase = p;t0 = debut || Date.now();dernier = -1;miFait = false;garder();rendu()}
   function etape(){   // true si une phase s'est terminée (il faut regarder la suivante)
     const e = ecoule();
     if(phase === 'prep'){const r = PREP - e;if(r <= 0){if(-r <= TARD && !SIF('depart'))go();changer('serie', t0 + PREP * 1000);return true}
@@ -73,7 +75,7 @@ function ouvrir(o){
     if(phase === 'repos')return mmss(recup - e);return ''}
   function progr(){const e = ecoule();return phase === 'repos' ? Math.min(100, e / recup * 100) : phase === 'serie' && o.temps ? Math.min(100, e / nb(o.reps) * 100) : 0}
   function finSerie(dejaSiffle, debut){if(serie >= N){if(!dejaSiffle && !SIF('fin'))fin();changer('fini', debut)}else changer('repos', debut)}
-  function fermer(){clearInterval(tick);eveil(false);document.removeEventListener('visibilitychange', vis);div.remove();document.documentElement.classList.remove('chrono-ouvert')}
+  function fermer(){garder(true);clearInterval(tick);eveil(false);document.removeEventListener('visibilitychange', vis);div.remove();document.documentElement.classList.remove('chrono-ouvert')}
   function vis(){if(document.visibilityState === 'visible'){eveil(true);boucle()}}
   function coach(){return obsHTML(o.partenaire, o.eleve || 'toi', o.resp, o.crit, serie)}
   function rendu(){
@@ -110,8 +112,8 @@ function ouvrir(o){
     if(c === 'finserie'){finSerie();return}
     if(c === 'echok'){changer('prep');return}
     if(c === 'pret'){serie++;changer('serie');if(!SIF('depart'))go();return}
-    if(c === 'moins'){recup = Math.max(15, recup - 15);boucle();return}
-    if(c === 'plus'){recup += 15;boucle();return}
+    if(c === 'moins'){recup = Math.max(15, recup - 15);garder();boucle();return}
+    if(c === 'plus'){recup += 15;garder();boucle();return}
     if(c === 'fait'){fermer();o.onFait && o.onFait(null);return}
   });
   document.addEventListener('visibilitychange', vis);
@@ -159,9 +161,11 @@ const dyn = t => `<span class="dyn">${esc(t)}</span>`;
 
 function binome(P, opts){
   const N = P.map(p => Math.max(1, nb(p.series)));
-  const st = P.map(() => ({faites:0, repos:null, bip:false, depart:null, trans:null, cle:null, finTr:false}));
-  let qui = 0, tick = null, TR = lireTr(), cleStruct = '', regl = false;
-  st[0].trans = Date.now();
+  const rep = opts.etat && Array.isArray(opts.etat.st) && opts.etat.st.length === P.length ? opts.etat : null;   /* 24/12/2026 : chrono repris après un rechargement */
+  const st = rep ? rep.st : P.map(() => ({faites:0, repos:null, bip:false, depart:null, trans:null, cle:null, finTr:false}));
+  let qui = rep ? rep.qui : 0, tick = null, TR = lireTr(), cleStruct = '', regl = false;
+  if(!rep)st[0].trans = Date.now();
+  const garder = fin => {try{opts.garder && opts.garder(fin ? null : {st, qui})}catch(e){}};   /* état gardé à chaque appui */
   const div = document.createElement('div');div.className = 'chb';div.setAttribute('role', 'dialog');div.setAttribute('aria-modal', 'true');document.body.appendChild(div);
   document.documentElement.classList.add('chrono-ouvert');eveil(true);
   const fini = i => st[i].faites >= N[i];
@@ -206,8 +210,8 @@ function binome(P, opts){
         return `<section class="chb-m prep c${'AB'[i]}"><div class="chb-l">${nomP(i)} Prépare ta charge</div><p class="chb-sous">${serieTxt(i)}${tr > 0 && (s.faites || st[o].faites) ? ` · ${dyn(mmss(tr))} pour changer` : ''}</p>
           ${avisSur(o)}${s.faites === 0 && p.approche && !p.echaufHtml ? `<p class="chb-rap">🔸 D'abord la série d'échauffement : ${esc(p.approche)}</p>` : ''}
           <div class="chb-vigb">${p.img ? `<img class="chb-vig" src="${esc(p.img)}" alt="" onerror="this.remove()">` : ''}${chargeBloc(i)}</div>
-          ${bloque ? `<p class="chb-att">⏸ Récupération obligatoire${p.bloque ? ' en ' + esc(p.mobNom || '') : ''} : encore ${dyn(mmss(r))}</p>` : attentionRec ? `<p class="chb-att">⚠️ Récupération conseillée : encore ${dyn(mmss(r))}</p>` : ''}
-          <button type="button" class="chb-bt" data-b="pret"${bloque ? ' disabled' : ''}>${bloque ? 'Attends la fin de ta récupération' : '✋ JE SUIS PRÊT'}</button></section>`;
+          ${attentionRec ? `<p class="chb-att">⚠️ Récupération conseillée : encore ${dyn(mmss(r))}</p>` : ''}
+          <button type="button" class="chb-bt" data-b="pret"${bloque ? ' disabled' : ''}>${bloque ? `⏸ Récupère encore ${dyn(mmss(r))}` : '✋ JE SUIS PRÊT'}</button></section>`;   /* 24/12/2026 : le temps restant est dans le bouton (une ligne de moins : la charge à monter reste visible) */
       }
       /* 2. décompte 3 s */
       if(now < s.depart)return `<section class="chb-m prep c${'AB'[i]}"><div class="chb-l">${nomP(i)} Attention…</div><div class="chb-t">${dyn(String(Math.max(1, Math.ceil((s.depart - now) / 1000))))}</div><p class="chb-sous">${serieTxt(i)} · ${esc(p.nom)}${p.chargeTxt ? ' · ' + esc(p.chargeTxt) : ''}</p></section>`;
@@ -234,18 +238,18 @@ function binome(P, opts){
     els.forEach((el, n) => {const t = (v[n] || '').replace(/&amp;/g, '&');if(el.textContent !== t)el.textContent = t});
   }
   function bascule(){const i = qui;try{opts.onSerie && opts.onSerie(i)}catch(e){}st[i].faites++;st[i].repos = Date.now();st[i].bip = false;st[i].depart = null;son(1320, .35);
-    const o = 1 - i;if(!fini(o))qui = o;st[qui].trans = Date.now();st[qui].finTr = false;st[qui].depart = null;if(fini(0) && fini(1) && !SIF('fin'))son(880, .6);rendu()}
+    const o = 1 - i;if(!fini(o))qui = o;st[qui].trans = Date.now();st[qui].finTr = false;st[qui].depart = null;if(fini(0) && fini(1) && !SIF('fin'))son(880, .6);garder();rendu()}
   div.addEventListener('click', ev => {const b = ev.target.closest('[data-b]');if(!b || b.disabled)return;const a = b.dataset.b;
     if(a === 'fin'){bascule();return}
-    if(a === 'echok'){st[qui].echOk = true;rendu();return}
-    if(a === 'pret'){st[qui].depart = Date.now() + 3000;son(880, .12);rendu();return}
+    if(a === 'echok'){st[qui].echOk = true;garder();rendu();return}
+    if(a === 'pret'){st[qui].depart = Date.now() + 3000;son(880, .12);garder();rendu();return}
     if(a === 'regl'){regl = !regl;rendu();return}
     if(a === 'tr'){TR = Math.max(0, Math.min(TR_MAX, TR + +b.dataset.v));ecrireTr(TR);rendu();return}
-    if(a === 'cle'){const o = +b.dataset.o;st[o].cle = st[o].cle === b.dataset.v ? null : b.dataset.v;rendu();return}
+    if(a === 'cle'){const o = +b.dataset.o;st[o].cle = st[o].cle === b.dataset.v ? null : b.dataset.v;garder();rendu();return}
     if(a === 'ok'){fermer();opts.onFin && opts.onFin({cle:st.map(s => s.cle), faites:st.map(s => s.faites)});return}
     if(a === 'quit'){if(!(fini(0) && fini(1)) && !confirm('Quitter le chrono binôme ? Rien ne sera enregistré.'))return;fermer();return}
   });
-  let dernier = -1;
+  let dernier = rep && st[qui].depart != null && st[qui].depart < Date.now() ? 0 : -1;
   function boucle(){const now = Date.now(), s = st[qui];
     if(s.depart != null && !fini(qui)){if(now < s.depart){const r = Math.ceil((s.depart - now) / 1000);if(r !== dernier){dernier = r;son(880, .12)}}else if(dernier !== 0){dernier = 0;if(!SIF('depart'))son(1320, .4)}}
     else dernier = -1;
@@ -253,7 +257,7 @@ function binome(P, opts){
     P.forEach((p, i) => {if(st[i].repos != null && !st[i].bip && reposRestant(i) <= 0){st[i].bip = true;son(660, .2)}});
     rendu()}
   function vis(){if(document.visibilityState === 'visible'){eveil(true);boucle()}}
-  function fermer(){clearInterval(tick);eveil(false);document.removeEventListener('visibilitychange', vis);div.remove();document.documentElement.classList.remove('chrono-ouvert')}
+  function fermer(){garder(true);clearInterval(tick);eveil(false);document.removeEventListener('visibilitychange', vis);div.remove();document.documentElement.classList.remove('chrono-ouvert')}
   document.addEventListener('visibilitychange', vis);
   tick = setInterval(boucle, 250);rendu(true);
 }

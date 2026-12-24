@@ -188,8 +188,25 @@ async function codeOubli(id){
 async function validerCode(id){
   const c = CARNETS[id];if(!c)return;
   if(await empreinte(id, $('oCode').value.trim()) !== c.code){$('oErr').textContent = 'Code faux.';return}
-  B = c;P = 0;reprendreTests();ONGLET = 'seance';SEANCE = seanceEnCours();ecrire(CLE_DERNIER, id);protegerStockage();fermerFen();rendre();window.scrollTo(0, 0);
+  B = c;P = 0;reprendreTests();ONGLET = 'seance';SEANCE = seanceDuQR() || seanceEnCours();ecrire(CLE_DERNIER, id);protegerStockage();fermerFen();rendre();window.scrollTo(0, 0);proposerChrono();
 }
+/* 24/12/2026 : séance ouverte aujourd'hui par le QR du cours (null sinon) : c'est elle qui s'affiche à l'ouverture du carnet */
+function seanceDuQR(){try{const o = window.EPSCode && EPSCode.trace && EPSCode.trace();return o && seanceById(String(o.s)) ? String(o.s) : null}catch(e){return null}}
+/* 24/12/2026 : chrono gardé sur le téléphone (page rechargée, appel, appli fermée) ; proposé à la réouverture du carnet, le même jour, pendant 2 h */
+const CLE_CHR = id => 'muscu-chrono-en-cours-' + id;
+let CHR = null;
+function garderChrono(infos){const id = B && B.id, S = SEANCE;return etat => {if(DEMO || !id)return;
+  try{etat ? localStorage.setItem(CLE_CHR(id), JSON.stringify({j:jour(), t:Date.now(), S, ...infos, etat})) : localStorage.removeItem(CLE_CHR(id))}catch(e){}}}
+function proposerChrono(){
+  CHR = null;if(!B || DEMO)return;let o = null;
+  try{o = JSON.parse(localStorage.getItem(CLE_CHR(B.id)) || 'null');if(o && (o.j !== jour() || Date.now() - o.t > 2 * 3600e3 || !seanceById(o.S))){localStorage.removeItem(CLE_CHR(B.id));o = null}}catch(e){o = null}
+  if(!o)return;CHR = o;
+  const l = o.type === 'b' ? o.etat.st.map((s, i) => `<li><b>${esc(prenom((B.e[i] || {}).nom || ''))}</b> · ${esc(atelier(o.ats[i]).nom)} : ${s.faites} série${s.faites > 1 ? 's' : ''} faite${s.faites > 1 ? 's' : ''}</li>`).join('')
+    : `<li><b>${esc(prenom((B.e[o.P] || {}).nom || ''))}</b> · ${esc(atelier(o.at).nom)} : série ${o.etat.serie}</li>`;
+  fenetre(`<h3>⏱ Un chrono était en cours</h3><ul>${l}</ul><button type="button" class="bt act pleine" data-act="chronoReprendre">Reprendre le chrono</button><button type="button" class="bt pleine" style="margin-top:8px" data-act="chronoOublier">Ne pas le reprendre</button>`);
+}
+function reprendreChrono(){const o = CHR;CHR = null;fermerFen();if(!o || !B)return;SEANCE = o.S;ONGLET = 'seance';rendre();
+  if(o.type === 'b')return lancerBinome(o.ats, o.etat);P = o.P;lancerChrono(o.at, true, o.etat)}
 function seanceEnCours(){ // première séance sans saisie, sinon la dernière
   for(const S of SEANCES_IDS)if(!B.e.some(e => (e.seances[S] && Object.keys(e.seances[S]).length) || (S === 'S2' && Object.keys(e.tests).length)))return S;
   return 'S9';
@@ -466,7 +483,7 @@ function vueSeance(){
 const DEMO_SANS_RAPPEL = () => false;
 function qrMontre(S){return (B.envois || []).some(x => String(x).startsWith(S + ' QR ') || String(x).startsWith(S + ' EN '))}
 function controleFin(S){
-  const n = +S.slice(1), L = sequences(n);
+  const n = +S.slice(1), L = sequences(n, S);
   return B.e.map(e => {if(absent(e, S))return {e, abs:true, m:[]};
     const s = e.seances[S] || {}, fini = (s.seq && s.seq.fini) || {}, m = [];
     if(!Object.keys(s).length)return {e, m:['rien de rempli']};
@@ -500,8 +517,9 @@ function boutonEntrainement(ids){
   if(r <= 0 && cm.length)return {txt:'✓ J\'ai fini mes exercices', ok:true, conf:`Le coaching n'est pas rempli pour : ${cm.join(', ')}. Terminer quand même ?`, aide:`⚠️ Coaching à remplir par ${esc(prenom(autre().nom))} : ${esc(cm.join(', '))}.`};
   return r <= 0 ? {txt:'✓ J\'ai fini mes exercices', ok:true} : {txt:`Terminer quand même (${r} exercice${r > 1 ? 's' : ''} non fait${r > 1 ? 's' : ''})`, conf:`${r} exercice(s) ne sont pas notés comme faits. Terminer quand même ?`, aide:'Coche « Fait comme prévu » ou lance le chrono sur chaque exercice.'};
 }
-function sequences(n){
-  const e = EL(), S = SEANCE, L = [];
+/* S : séance voulue (par défaut celle affichée). 24/12/2026 : elle était toujours lue sur l'écran, et l'envoi d'une S4, S5 ou S6 échouait à partir de la S7. */
+function sequences(n, S = SEANCE){
+  const e = EL(), L = [];
   /* Séquence 1 : échauffement (toutes les séances) */
   L.push({k:'ech', t:'Je prépare mon corps à l\'effort', obj:'Élever la température du corps, mobiliser les articulations et activer les muscles du jour pour travailler en sécurité.',
     faire:`Fais les ${partiesEch(n).length} étapes dans l'ordre et coche chacune quand elle est faite. Chacun coche sur son profil ; si vous avez fait le même échauffement, une touche reporte tes coches à ton partenaire.`,
@@ -800,11 +818,11 @@ function choixBinome(pref){
    <p class="small">Choisissez l'exercice de chacun. ${prenom(B.e[0].nom)} commence.</p>${B.e.slice(0, 2).map(opt).join('')}
    ${B.e.slice(0, 2).every(e => exosEleve(e).length) ? `<button type="button" class="bt act pleine" data-act="goBinome" style="margin-top:12px">▶ Lancer</button>` : pref ? `<button type="button" class="bt act pleine" style="margin-top:12px" data-x="seul" data-at="${pref}">▶ Chrono pour ${esc(prenom(EL().nom))} seul(e)</button>` : ''}`);   /* v4.00 : plus d'impasse quand le partenaire n'a pas encore de projet */
 }
-function lancerBinome(force){
+function lancerBinome(force, etat){
   const ats = Array.isArray(force) ? force : $('cbm') ? [$('cbm').value, $('cbm').value] : [$('cb0').value, $('cb1').value];
-  if(window.EPSSifflet && EPSSifflet.choix() === null)return EPSSifflet.demander(() => lancerBinome(ats));
+  if(window.EPSSifflet && EPSSifflet.choix() === null)return EPSSifflet.demander(() => lancerBinome(ats, etat));
   /* 19/12/2026 (lisibilité) : au tout premier chrono sur ce téléphone, le code des couleurs expliqué une fois */
-  if(!lire('mue-legende', false) && !DEMO_TEST()){LEG_ATS = ats;return fenetre(`<h3>⏱ Les couleurs du chrono</h3>
+  if(!etat && !lire('mue-legende', false) && !DEMO_TEST()){LEG_ATS = ats;return fenetre(`<h3>⏱ Les couleurs du chrono</h3>
     <ul class="leg"><li><span class="lg" style="background:#1d4ed8"></span><b>${esc(prenom(B.e[0].nom))}</b> : cadre bleu</li><li><span class="lg" style="background:#c2410c"></span><b>${esc(prenom((B.e[1] || {}).nom || ''))}</b> : cadre orange</li>
      <li><span class="lg" style="background:#12222b"></span>Foncé : tu prépares ta charge</li><li><span class="lg" style="background:#15803d"></span>Vert : tu fais ta série</li><li><span class="lg" style="background:#b91c1c"></span>Rouge : tu récupères</li></ul>
     <button type="button" class="bt act pleine" data-act="legendeOk">J'ai compris</button>`)}
@@ -815,7 +833,7 @@ function lancerBinome(force){
   /* v2.60 : barre / haltères partagés — même suivi que dans le test 10 RM (B.barres) */
   const barre = i => {const q = P[i], b = q.sup && B.barres && B.barres[q.at];return b && b.sup === q.sup && Date.now() - b.t < 3 * 3600e3 ? b : null};
   const onSerie = i => {const q = P[i];if(q.charge == null || !q.sup)return;B.barres = B.barres || {};B.barres[q.at] = {ch:q.charge, sup:q.sup, el:i, t:Date.now()};sauver()};
-  MinuteurM.binome(P, {barre, onSerie, onFin:r => {
+  MinuteurM.binome(P, {barre, onSerie, etat, garder:garderChrono({type:'b', ats}), onFin:r => {
     E2.forEach((e, i) => {const at = ats[i], s = sea(e, SEANCE);s.exos = s.exos || {};const x = s.exos[at] = s.exos[at] || {}, p = prevuDe(e, SEANCE, at);
       if(r.faites[i] > 0)x.real = {series:r.faites[i], reps:p ? p.reps : 10, charge:p && p.charge ? p.charge.charge : null, niv:p ? p.niv : null, diff:!!(p && r.faites[i] !== p.series), ...repsFaites(r.reps && r.reps[i])};
       if(r.cle[i]){x.avis = x.avis || {signes:[], conseil:''};x.avis.par = E2[1 - i].nom;x.avis.cle = r.cle[i]}});
@@ -832,14 +850,14 @@ function rappelMobile(mob){const M = MOBILES[mob];return M ? `${M.nom} (${M.them
 /* 22/12/2026 : répétitions réellement faites → l = détail par série, reps = moyenne arrondie (ce que lisent les autres écrans) ; rien si tout a été fait */
 function repsFaites(l){return l && l.length ? {l:l.slice(), reps:Math.round(l.reduce((a, b) => a + b, 0) / l.length), diff:true} : {}}
 const reelDetail = r => r.l ? `${r.series} séries : ${r.l.join(' · ')}` : `${r.series} séries × ${r.reps}`;
-function lancerChrono(at, seul){
+function lancerChrono(at, seul, etat){
   /* v2.65 : partenaire présent → le chrono binôme (les deux élèves à l'écran), exercice déjà choisi ; seul → chrono des séries */
   if(!seul && B.e.length > 1 && P < 2 && B.e.slice(0, 2).every(x => !absent(x)) && window.MinuteurM && MinuteurM.binome)return choixBinome(at);
   const e = EL(), a = atelier(at), p = prevuDe(e, SEANCE, at);if(!p)return toast('Pas de paramètres prévus pour cet exercice.');
   const M = MOBILES[p.mob] || {}, aut = autre();
   const ch = p.charge && p.charge.charge ? fmtKg(p.charge.charge) : (a.type === 'variante' && a.niveaux && p.niv != null ? 'Niv. ' + (p.niv + 1) : '');
-  if(window.EPSSifflet && EPSSifflet.choix() === null)return EPSSifflet.demander(() => lancerChrono(at));
-  MinuteurM.ouvrir({at, nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, rappel:rappelMobile(p.mob), rappelHtml:rappelListe(p.mob), series:p.series, reps:p.reps, temps:!!a.temps, chargeTxt:ch,
+  if(window.EPSSifflet && EPSSifflet.choix() === null)return EPSSifflet.demander(() => lancerChrono(at, seul, etat));
+  MinuteurM.ouvrir({etat, garder:garderChrono({type:'s', at, P}), at, nom:a.nom, img:imgAtelier(at), mob:p.mob, mobNom:M.nom, rappel:rappelMobile(p.mob), rappelHtml:rappelListe(p.mob), series:p.series, reps:p.reps, temps:!!a.temps, chargeTxt:ch,
     recupS:M.recupS || 90, echaufHtml:blocEchauf(approche(a, p), true), approche:(approche(a, p) || {}).txt || '', cle:POINT_CLE[at] || '', crit:a.crit || [], resp:a.resp || '', eleve:prenom(EL().nom), partenaire:aut ? prenom(aut.nom) : '',
     onFait:l => {const b = document.createElement('button');b.type = 'button';b.dataset.fait = at;b.hidden = true;document.body.appendChild(b);b.click();b.remove();
       if(l){Object.assign(exoCourant(at).real, repsFaites(l));sauver();rendre()}}});
@@ -1906,6 +1924,8 @@ document.addEventListener('click', async ev => {
         x.ech = x.ech || {};const av = (x.ech.wc || []).length;x.ech.wc = [...new Set((x.ech.wc || []).concat(src))];const n = x.ech.wc.length - av;msg.push(`${n} à ${prenom(ot.nom)}`)});
       if(!msg.length)break;sauver();toast(`✓ Coches reportées : ${msg.join(', ')}`);rendre();break}
     case 'goBinome': lancerBinome();break;
+    case 'chronoReprendre': reprendreChrono();return;
+    case 'chronoOublier': CHR = null;try{localStorage.removeItem(CLE_CHR(B.id))}catch(e){}fermerFen();return;
     case 'legendeOk': ecrire('mue-legende', true);fermerFen();lancerBinome(LEG_ATS);break;
     case 'calcUtiliser': CALC.cm = +d.cm;CALC.mode = 'pct';rendreCalc();break;
     case 'fichesLibres': FICHES_LIBRES = true;rendre();window.scrollTo(0, 0);break;

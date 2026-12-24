@@ -612,12 +612,16 @@ button.cm-l{cursor:pointer}.cm-l.cm-ok{background:#f0fdf4;border-color:#86efac}
 .cm-kg{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}.cm-kg small{font-size:13px;font-weight:600;color:#5b6470}
 .cm-n small{font-size:15px}
 .chb-m .chb-bt{position:sticky;bottom:0;z-index:2;box-shadow:0 -6px 14px rgba(0,0,0,.25)}   /* le bouton d'action reste toujours visible, même sur petit téléphone */
+/* 24/12/2026 : la charge à monter ne passe plus sous le bouton : le partenaire qui a fini laisse la place, et le bouton d'attente est opaque */
+.chb-m.fin{flex:0 1 auto;max-height:30%}.chb-m.prep .chb-bt:disabled{background:#475569;color:#fff}
 @media (max-height:720px){
  .chb-m{padding:8px 14px;gap:4px}.chb-m.coach,.chb-m.rep{max-height:36%}
  .chb-ligne img{max-height:16vh;width:30%}.chb-kg{font-size:32px}.chb-t{font-size:56px}
  .chb-rap,.chm-mob{font-size:17px!important}.echauf-d svg{max-height:70px}
  .chb-bt{padding:11px}
+ .chb-m.fin{max-height:25%}.chb-avis{padding:4px 8px}.chb-avis p{font-size:15px}.chb-cb{margin-top:4px}.chb-cb button{padding:6px;min-height:40px}.chb-vig{width:44px;height:44px}
 }
+.chb-m.fin:has(+.chb-m.trav),.chb-m.trav+.chb-m.fin{max-height:52%}   /* pendant la série du partenaire, le coach relit ses points à observer */
 </style>
 <link rel="stylesheet" href="exo.css">
 <link rel="stylesheet" href="eps-charte-v1.css">
